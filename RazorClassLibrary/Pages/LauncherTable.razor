@@ -54,20 +54,13 @@
                 <kbd>1</kbd>
             </label>
 
-            <InputSelect accesskey="@(IsActive ? "1" : "")"
-                        ValueExpression="@(() => CategoryId)"
-                        id="CategoryId"
-                        Value="@CategoryId"
-                        ValueChanged="@((int value) => OnCategorySelectedAsync(value))"
-                        class="form-select">
-                <option selected="selected" value="">Choose Category</option>
-                @foreach (var item in _categories)
-                {
-                    <option style="font-size:xx-large" value="@item.Id">
-                        @item.CategoryName
-                    </option>
-                }
-            </InputSelect>
+            <button type="button" accesskey="@(IsActive ? "1" : "")"
+                    id="CategoryId" class="form-select text-start text-truncate"
+                    title="Filter by Category" style="max-width: 220px;"
+                    @onclick="ShowCategoryFilterAsync">
+                <kbd>1</kbd> @SelectedCategoryLabel
+                <i class="bi bi-chevron-down float-end"></i>
+            </button>
         }
     </div>
     @if (string.IsNullOrWhiteSpace(GlobalSearchTerm))
@@ -257,3 +250,7 @@ else
         }
     </div>
 }
+
+
+@using RazorClassLibrary.Components
+<SelectionModal @ref="_selectionModal" Title="Select Launcher Category" Items="@_categorySelectionItems" OnSelected="OnCategoryFilterItemSelected" />
