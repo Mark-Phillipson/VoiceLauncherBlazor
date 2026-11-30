@@ -449,6 +449,19 @@ namespace RazorClassLibrary.Pages
 		{
 			CategoryId = value;
 			await LoadData(true); // Ensure data is reloaded and filtered by the new CategoryId
+
+			// The category modal has closed; move focus to the next useful control.
+			try
+			{
+				if (!_disposed && JSRuntime != null)
+				{
+					await JSRuntime.InvokeVoidAsync("setFocus", "SearchInput");
+				}
+			}
+			catch (Exception exception)
+			{
+				Logger?.LogDebug(exception, "Could not move focus to the launcher name filter.");
+			}
 		}
 		private async Task SaveDataToJsonFile(List<LauncherDTO> data)
 		{
