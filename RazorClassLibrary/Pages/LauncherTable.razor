@@ -1,4 +1,5 @@
 ﻿@page "/launcherstable/{CategoryID:int}"
+@using RazorClassLibrary.Components
 <PageTitle>Launchers</PageTitle>
 @if (!RunningInBlazorHybrid)
 {
@@ -252,5 +253,4 @@ else
 }
 
 
-@using RazorClassLibrary.Components
 <SelectionModal @ref="_selectionModal" Title="Select Launcher Category" Items="@_categorySelectionItems" OnSelected="OnCategoryFilterItemSelected" />
