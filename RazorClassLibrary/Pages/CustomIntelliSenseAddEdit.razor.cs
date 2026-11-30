@@ -28,8 +28,8 @@ namespace RazorClassLibrary.Pages
 		[Inject] public ILogger<CustomIntelliSenseAddEdit>? Logger { get; set; }
 		[Inject] public required IJSRuntime JSRuntime { get; set; }
 		[Parameter] public int? Id { get; set; }
-		[Parameter] public int CategoryID { get; set; }
-		[Parameter] public int LanguageId { get; set; }
+		[Parameter, SupplyParameterFromQuery(Name = "categoryId")] public int CategoryID { get; set; }
+		[Parameter, SupplyParameterFromQuery(Name = "languageId")] public int LanguageId { get; set; }
 		public CustomIntelliSenseDTO CustomIntelliSenseDTO { get; set; } = new CustomIntelliSenseDTO();//{ };
 		[Inject] public required ICategoryDataService CategoryDataService { get; set; }
 
@@ -234,6 +234,33 @@ namespace RazorClassLibrary.Pages
 		{
 			_saveOnly = !_saveOnly;
 		}
+		private void CreateAnotherSimilarSnippet()
+		{
+			var languageId = CustomIntelliSenseDTO.LanguageId;
+			var categoryId = CustomIntelliSenseDTO.CategoryId;
+
+			// Start a genuinely new record while carrying forward only the two selections
+			// that are shared by the batch. The saved record is left untouched.
+			CustomIntelliSenseDTO = new CustomIntelliSenseDTO
+			{
+				LanguageId = languageId,
+				CategoryId = categoryId,
+				DeliveryType = "Copy and Paste",
+				CommandType = "SendKeys"
+			};
+			Id = null;
+			Message = string.Empty;
+			example = string.Empty;
+			variable1 = string.Empty;
+			variable2 = string.Empty;
+			variable3 = string.Empty;
+			_saveOnly = false;
+
+			NavigationManager.NavigateTo(
+				$"/customintellisense?languageId={languageId}&categoryId={categoryId}",
+				forceLoad: true);
+		}
+
 		private void GoToCustomIntellisenseTable()
 		{
 			NavigationManager.NavigateTo("/intellisenses", true);
