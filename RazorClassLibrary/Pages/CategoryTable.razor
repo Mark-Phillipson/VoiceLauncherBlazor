@@ -109,11 +109,20 @@ else
 										}
 										@if (CategoryType == "Launch Applications")
 										{
-											<h4 class="card-title"><kbd>@counter</kbd> @category.CategoryName</h4>
+											<h4 class="card-title">@if (counter.HasValue)
+											{
+											<kbd>@counter</kbd>
+										} @category.CategoryName</h4>
 										}
 										else
 										{
+											@if (counter.HasValue)
+										{
+											@if (counter.HasValue)
+										{
 											<h6><kbd>@counter</kbd></h6>
+										}
+										}
 											<h6 class="card-title"> @category.CategoryName
 											</h6>
 										}
@@ -194,7 +203,10 @@ else
 								}
 								@if (CategoryType == "Launch Applications")
 								{
-									<h4 class="card-title"><kbd>@counter</kbd> @category.CategoryName <span>(@category.CountOfLaunchers)</span>
+									<h4 class="card-title">@if (counter.HasValue)
+											{
+											<kbd>@counter</kbd>
+										} @category.CategoryName <span>(@category.CountOfLaunchers)</span>
 									</h4>
 								}
 								else
