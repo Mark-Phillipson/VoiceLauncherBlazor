@@ -13,6 +13,8 @@ using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
 using RazorClassLibrary.helpers;
 using RazorClassLibrary.Shared;
+using RazorClassLibrary.Components;
+using RazorClassLibrary.Models;
 
 using System.Diagnostics;
 using System.Security.Claims;
@@ -54,6 +56,36 @@ namespace RazorClassLibrary.Pages
 #pragma warning restore 414, 649
 		private ElementReference searchInputLabel;
 		private int SearchResetVersion;
+		private SelectionModal? _selectionModal;
+		private List<SelectionItem> _categorySelectionItems = new();
+
+		private string SelectedCategoryLabel =>
+			CategoryId == 0
+				? "Choose Category"
+				: _categories.FirstOrDefault(category => category.Id == CategoryId)?.CategoryName ?? "Choose Category";
+
+		private async Task ShowCategoryFilterAsync()
+		{
+			_categorySelectionItems = new List<SelectionItem>
+			{
+				new SelectionItem { Id = "0", Label = "All Categories" }
+			};
+			_categorySelectionItems.AddRange(_categories
+				.OrderBy(category => category.CategoryName)
+				.Select(category => new SelectionItem
+				{
+					Id = category.Id.ToString(),
+					Label = category.CategoryName
+				}));
+			if (_selectionModal != null)
+				await _selectionModal.ShowAsync();
+		}
+
+		private async Task OnCategoryFilterItemSelected(SelectionItem item)
+		{
+			if (int.TryParse(item.Id, out var categoryId))
+				await OnCategorySelectedAsync(categoryId);
+		}
 		public string? SearchTerm {
 			get => searchTerm;
 			set {
