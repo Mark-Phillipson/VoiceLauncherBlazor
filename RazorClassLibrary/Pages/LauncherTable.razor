@@ -1,6 +1,12 @@
 ﻿@page "/launcherstable/{CategoryID:int}"
 @using RazorClassLibrary.Components
 <PageTitle>Launchers</PageTitle>
+@if (RunningInBlazorHybrid)
+{
+    <div class="alert alert-warning py-2 mb-2" role="note">
+        <strong>Note:</strong> In the Blazor hybrid app, tabbing out of the Search field will launch the item if there is only one matching result.
+    </div>
+}
 @if (!RunningInBlazorHybrid)
 {
     <h1>Launchers</h1>
