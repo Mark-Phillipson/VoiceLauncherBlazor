@@ -178,7 +178,10 @@
 			</div>
 			<div class="col-md-8 offset-md-4 mt-0 pt-0">
 				<div class="d-flex justify-content-start align-items-center gap-2">
-					<button accesskey="n" type='button' class="btn btn-outline-primary" @onclick="@CloseAsync">Cancel <kbd>N</kbd></button>
+					@if (ModalInstance != null)
+					{
+						<button accesskey="n" type='button' class="btn btn-outline-primary" @onclick="@CloseAsync">Cancel <kbd>N</kbd></button>
+					}
 					<label accesskey='o' class='form-label m-0' for='save-only'>Save Only? <kbd>O</kbd></label>
 					<input type='checkbox' class='form-checkbox ms-1' @bind='_saveOnly' id='save-only' />
 					@if (CustomIntelliSenseDTO.Id > 0)
