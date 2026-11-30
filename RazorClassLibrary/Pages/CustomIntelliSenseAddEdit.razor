@@ -183,12 +183,12 @@
 					<input type='checkbox' class='form-checkbox ms-1' @bind='_saveOnly' id='save-only' />
 					@if (CustomIntelliSenseDTO.Id > 0)
 					{
-								<button accesskey="e" class="btn btn-danger" type="button" @onclick="@( () => DeleteRecord() )"><i class="bi bi-trash me-1" aria-hidden="true"></i> D<u>e</u>lete Record</button>
+								<button accesskey="x" class="btn btn-danger" type="button" @onclick="@( () => DeleteRecord() )"><i class="bi bi-trash me-1" aria-hidden="true"></i> Delete Record (<u>X</u>)</button>
 					}
 						<button accesskey="k" type="button" class="btn btn-outline-secondary" @onclick="GoToCustomIntellisenseTable"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Bac<u>k</u></button>
 						@if (ModalInstance == null)
 						{
-							<button type="button" class="btn btn-outline-success" @onclick="CreateAnotherSimilarSnippet"><i class="bi bi-files me-1" aria-hidden="true"></i> New Similar Snippet</button>
+							<button accesskey="t" type="button" class="btn btn-outline-success" disabled="@(CustomIntelliSenseDTO.Id <= 0)" @onclick="CreateAnotherSimilarSnippet"><i class="bi bi-files me-1" aria-hidden="true"></i> New Similar Snippet</button>
 						}
 						<button accesskey="b" disabled="@TaskRunning" type="submit" class="btn btn-primary ms-auto"><i class="bi bi-save me-1" aria-hidden="true"></i> Save (su<u>b</u>mit)</button>
 				</div>
