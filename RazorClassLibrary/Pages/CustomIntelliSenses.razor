@@ -14,7 +14,7 @@
 }
 <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
 	<button title='Add New Snippet (Alt+0)' class="btn btn-outline-success" accesskey="@(IsActive ? "0" : "")"
-			@onclick="CreateNew">Add (<kbd>0</kbd>)</button>
+			@onclick="CreateNew">Add <kbd>0</kbd></button>
 	@if (!RunningInBlazorHybrid)
 	{
 		<kbd>1</kbd>
@@ -144,13 +144,22 @@
 					currentLetter = (IsActive ? Alphabet.AlphabetList?.Where(x => x.Id == alphabetCounter).FirstOrDefault()?.Letter : "");
 					<div class="card snippet-card">
 						<div class="snippet-card-metadata">
-							<span class="snippet-language" style="background-color:@intellisense.Language?.Colour">@intellisense.Language?.LanguageName</span>
+							<span class="snippet-language" style="background-color:@intellisense.Language?.Colour">
+								@if (intellisense.Language?.LanguageName == "Not Applicable")
+								{
+									<span>Snip</span>
+								}
+								else
+								{
+									<span>@intellisense.Language?.LanguageName</span>
+								}
+							</span>
 							<span class="snippet-category">@intellisense.Category?.CategoryName</span>
 						</div>
 						@if (!_showOnlyLanguageAndCategory)
 						{
 							<div class="snippet-display-value">
-								<button class="btn btn-outline-warning" @onclick="@(() => EditAsync(intellisense.Id))" @onfocus="@(()=> ShowValue(intellisense.Id))">
+								<button class="btn btn-outline-warning" @onclick="@(() => EditAsync(intellisense.Id))" @onfocus="@(()=> ShowValue(intellisense.Id))" title="Edit Snippet">
 									<span>@intellisense.DisplayValue</span>
 									<i class="fa-regular fa-edit ms-1"></i>
 								</button>
@@ -162,7 +171,8 @@
 								@if (!string.IsNullOrWhiteSpace(currentLetter))
 								{
 									<button accesskey="@currentLetter" title="@GetSnippetTooltip(intellisense)" class="btn btn-outline-primary px-2 py-1" @onclick="@(() => CopyItemAsync(intellisense.SendKeysValue ?? "",intellisense.Id))">
-										<kbd>@currentLetter</kbd> <i class="bi bi-clipboard ms-1"></i>
+										<i class="bi bi-clipboard ms-1"></i>
+										<kbd>@currentLetter</kbd> 
 									</button>
 								}
 							</div>

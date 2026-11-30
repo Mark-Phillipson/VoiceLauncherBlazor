@@ -569,7 +569,7 @@ namespace RazorClassLibrary.Pages
 				customIntelliSenseCurrent.SendKeysValue = "********";
 			}
 		}
-		private static string GetSnippetPreview(CustomIntelliSense snippet, int maximumLength = 220)
+		private static string GetSnippetPreview(CustomIntelliSense snippet, int maximumLength = 200)
 		{
 			if (snippet == null)
 				return string.Empty;
