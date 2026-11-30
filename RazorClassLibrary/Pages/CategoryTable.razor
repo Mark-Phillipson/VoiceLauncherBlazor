@@ -207,7 +207,7 @@ else
 									{
 										<kbd>@counter</kbd>
 									}
-									@category.CategoryName <span>(@category.CountOfLaunchers)</span>
+									@category.CategoryName <span class="badge bg-primary">@category.CountOfLaunchers</span>
 								</h4>
 							}
 							else
@@ -216,7 +216,7 @@ else
 								{
 									<h6><kbd>@counter</kbd></h6>
 								}
-								<h6 class="card-title">@category.CategoryName <span>(@category.CountOfCustomIntellisense)</span></h6>
+								<h6 class="card-title">@category.CategoryName <span class="badge bg-primary">@category.CountOfCustomIntellisense</span></h6>
 							}
 								<div class="card-text">
 									@if (category.Sensitive)
