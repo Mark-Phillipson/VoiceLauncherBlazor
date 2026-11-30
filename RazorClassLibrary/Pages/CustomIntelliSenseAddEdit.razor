@@ -186,7 +186,7 @@
 								<button accesskey="e" class="btn btn-danger" type="button" @onclick="@( () => DeleteRecord() )"><i class="bi bi-trash me-1" aria-hidden="true"></i> D<u>e</u>lete Record</button>
 					}
 						<button accesskey="k" type="button" class="btn btn-outline-secondary" @onclick="GoToCustomIntellisenseTable"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Bac<u>k</u></button>
-						@if (CustomIntelliSenseDTO.Id > 0 && ModalInstance == null)
+						@if (ModalInstance == null)
 						{
 							<button type="button" class="btn btn-outline-success" @onclick="CreateAnotherSimilarSnippet"><i class="bi bi-files me-1" aria-hidden="true"></i> New Similar Snippet</button>
 						}
