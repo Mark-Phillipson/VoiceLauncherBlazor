@@ -17,14 +17,16 @@
 			@onclick="CreateNew">Add <kbd>0</kbd></button>
 	@if (!RunningInBlazorHybrid)
 	{
-		<kbd>1</kbd>
-		<input title='Filter by Language' accesskey="@(IsActive ? "1" : "")" style="width: 200px;" id="languageFilter"
-			   @bind="_languageFilter" @bind:event="oninput" @bind:after="ApplyFilter" placeholder="Language Filter"
-			   class="form-control" />
-		<kbd>2</kbd>
-		<input title='Filter by Category' accesskey="@(IsActive ? "2" : "")" style="width: 200px;" id="categoryFilter"
-			   @bind="_categoryFilter" @bind:event="oninput" @bind:after="ApplyFilter" placeholder="Category Filter"
-			   class="form-control" />
+		<button type="button" title="Filter by Language" accesskey="@(IsActive ? "1" : "")"
+				style="width: 200px;" class="form-control text-start text-truncate" @onclick="ShowLanguageFilterAsync">
+			<kbd>1</kbd> @(string.IsNullOrWhiteSpace(_languageFilter) ? "Language Filter" : _languageFilter)
+			<i class="bi bi-chevron-down float-end"></i>
+		</button>
+		<button type="button" title="Filter by Category" accesskey="@(IsActive ? "2" : "")"
+				style="width: 200px;" class="form-control text-start text-truncate" @onclick="ShowCategoryFilterAsync">
+			<kbd>2</kbd> @(string.IsNullOrWhiteSpace(_categoryFilter) ? "Category Filter" : _categoryFilter)
+			<i class="bi bi-chevron-down float-end"></i>
+		</button>
 		<kbd>3</kbd>
 		<div class="input-group" style="width: 350px;">
 			<input title='Filter by Display and Send Keys' @bind="SearchTerm" @bind:event="oninput" @bind:after="ApplyFilter" id="SearchInput" type="text" class="form-control"
@@ -65,10 +67,16 @@
 	else
 	{
 		
-		<input accesskey="@(IsActive ? "1" : "")" style="max-width:25%;" id="languageFilter"
-			   @bind="_languageFilter" @bind:event="oninput" @bind:after="ApplyFilter" placeholder="Language Filter (1)"
-			   class="form-control" />
-		<input accesskey="@(IsActive ? "2" : "")" style="max-width:25%;" id="categoryFilter" @bind="_categoryFilter" @bind:event="oninput" @bind:after="ApplyFilter" placeholder="Category Filter (2)" class="form-control" />
+		<button type="button" accesskey="@(IsActive ? "1" : "")" style="max-width:25%;"
+				class="form-control text-start text-truncate" title="Filter by Language" @onclick="ShowLanguageFilterAsync">
+			<kbd>1</kbd> @(string.IsNullOrWhiteSpace(_languageFilter) ? "Language Filter" : _languageFilter)
+			<i class="bi bi-chevron-down float-end"></i>
+		</button>
+		<button type="button" accesskey="@(IsActive ? "2" : "")" style="max-width:25%;"
+				class="form-control text-start text-truncate" title="Filter by Category" @onclick="ShowCategoryFilterAsync">
+			<kbd>2</kbd> @(string.IsNullOrWhiteSpace(_categoryFilter) ? "Category Filter" : _categoryFilter)
+			<i class="bi bi-chevron-down float-end"></i>
+		</button>
 		<input title='Filter Display and Send Keys' @bind="SearchTerm" @bind:event="oninput" @bind:after="ApplyFilter"
 			   id="SearchInput" class="form-control" style="max-width:25%;" accesskey="@(IsActive ? "3" : "")"
 			   placeholder="Blur to Filter (3)" />
@@ -302,3 +310,6 @@
 							</ConfirmDialog>
 						</TemplatedDialog>
 					}
+
+
+<SelectionModal @ref="_selectionModal" Title="@SelectionModalTitle" Items="@SelectionModalItems" OnSelected="OnFilterItemSelected" />
