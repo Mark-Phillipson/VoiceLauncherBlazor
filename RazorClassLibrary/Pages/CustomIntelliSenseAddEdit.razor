@@ -18,14 +18,14 @@
 					<strong>Please Note</strong> @Message
 				</div>
 				<div class='col-1'>
-					<button class="btn btn-outline-info btn-sm" type="button"
-						@onclick="@( ( ) => ResetMessage(  ) )">X</button>
+					<button accesskey="q" class="btn btn-outline-info btn-sm" type="button"
+						@onclick="@( ( ) => ResetMessage(  ) )"><kbd>Q</kbd></button>
 				</div>
 				<div class='col-2'></div>
 			}
 					<div class="col-md-4">
 				<div class="form-group">
-					<label accesskey="l" for="LanguageId"><u>L</u>anguage or Main Category: </label> <i class="text-danger fa">*</i>
+					<label accesskey="l" for="LanguageId">Language or Main Category: <kbd>L</kbd></label> <i class="text-danger fa">*</i>
 					<InputSelect id="LanguageId" class="form-select" @bind-Value="@CustomIntelliSenseDTO.LanguageId">
 						<option value="">Select Language</option>
 						@foreach (var item in languages)
@@ -36,7 +36,7 @@
 					<ValidationMessage For="@(() => CustomIntelliSenseDTO.LanguageId)" />
 				</div>
 				<div class="form-group">
-					<label accesskey="g" for="CategoryId">Category / Subcategory (<u>G</u>): </label> <i class="text-danger fa">*</i>
+					<label accesskey="g" for="CategoryId">Category / Subcategory: <kbd>G</kbd></label> <i class="text-danger fa">*</i>
 					<InputSelect id="CategoryId" class="form-select" @bind-Value="@CustomIntelliSenseDTO.CategoryId">
 						<option value="">Select Category</option>
 						@foreach (var item in categories)
@@ -47,13 +47,13 @@
 					<ValidationMessage For="@(() => CustomIntelliSenseDTO.CategoryId)" />
 				</div>
 				<div class="form-group">
-					<label accesskey="i" for="DisplayValue">D<u>i</u>splay Value: </label> <i class="text-danger fa">*</i>
+					<label accesskey="j" for="DisplayValue">Display Value: <kbd>J</kbd></label> <i class="text-danger fa">*</i>
 					<InputText id="DisplayValue" class="form-control" @bind-Value="@CustomIntelliSenseDTO.DisplayValue"
 						placeholder="Enter Display Value"></InputText>
 					<ValidationMessage For="@(() => CustomIntelliSenseDTO.DisplayValue)" />
 				</div>
 				<div class="form-group">
-					<label accesskey="r" for="Remarks"><u>R</u>emarks: </label>
+					<label accesskey="r" for="Remarks">Remarks: <kbd>R</kbd></label>
 					<InputTextArea rows="4" id="Remarks" class="form-control"
 						@bind-Value="@CustomIntelliSenseDTO.Remarks" placeholder="Enter Remarks"></InputTextArea>
 					<ValidationMessage For="@(() => CustomIntelliSenseDTO.Remarks)" />
@@ -83,7 +83,7 @@
 			</div>
 			<div class="col-8">
 				<div class="form-group">
-					<label accesskey='v' for="SendKeysValue">Snippet <u>V</u>alue: </label>
+					<label accesskey='v' for="SendKeysValue">Snippet Value: <kbd>V</kbd></label>
 					<span class="form-text">Use `Variable1`, `Variable2`, or `Variable3` anywhere in the snippet where you want the user to supply a value. Matching input boxes will appear below for preview and replacement.</span>
 					<InputTextArea rows="10" id="SendKeysValue"
 						style="font-family: 'Cascadia Code', monospace; font-size: 19px; line-height: 1.5; padding: 10px;display: block;"
@@ -97,7 +97,7 @@
 				<div class='row'>
 					<div class='col-md-4'>
 						<div class='form-group'>
-							<label accesskey="w" for='SelectWordFromRight'>Select a <u>W</u>ord from Right</label>
+							<label accesskey="w" for='SelectWordFromRight'>Select a Word from Right <kbd>W</kbd></label>
 							<InputNumber id='SelectWordFromRight' class='form-control'
 								@bind-Value='CustomIntelliSenseDTO.SelectWordFromRight'
 								placeholder='Enter Select Word From Right'></InputNumber>
@@ -105,7 +105,7 @@
 					</div>
 					<div class='col-md-4'>
 						<div class='form-group'>
-							<label accesskey="m" for='MoveCharactersLeft'><u>M</u>ove Characters Left</label>
+							<label accesskey="m" for='MoveCharactersLeft'>Move Characters Left <kbd>M</kbd></label>
 							<InputNumber id='MoveCharactersLeft' class='form-control'
 								@bind-Value='CustomIntelliSenseDTO.MoveCharactersLeft'
 								placeholder='Enter Move Characters Left'>
@@ -114,7 +114,7 @@
 					</div>
 					<div class='col-md-4'>
 						<div class='form-group'>
-							<label accesskey="s" for='SelectCharactersLeft'><u>S</u>elect Characters Left</label>
+							<label accesskey="s" for='SelectCharactersLeft'>Select Characters Left <kbd>S</kbd></label>
 							<InputNumber id='SelectCharactersLeft' class='form-control'
 								@bind-Value='CustomIntelliSenseDTO.SelectCharactersLeft'
 								placeholder='Enter Select Characters Left'></InputNumber>
@@ -128,7 +128,7 @@
 							@if (CustomIntelliSenseDTO.SendKeysValue.Contains("`Variable1`"))
 							{
 								<div class="form-group">
-								<label accesskey="1" for="Variable1">Variable<u>1</u>:</label>
+								<label accesskey="1" for="Variable1">Variable 1: <kbd>1</kbd></label>
 									<input autofocus="true" type="text" id="Variable1"
 										@oninput="@(() => CallChangeAsync("Variable1"))" class="form-control"
 										@bind="@CustomIntelliSenseDTO.Variable1" placeholder="Text to replace `Variable1`" />
@@ -137,7 +137,7 @@
 							@if (CustomIntelliSenseDTO.SendKeysValue.Contains("`Variable2`"))
 							{
 								<div class="form-group">
-								<label accesskey="2" for="Variable2">Variable<u>2</u>:</label>
+								<label accesskey="2" for="Variable2">Variable 2: <kbd>2</kbd></label>
 									<input type="text" id="Variable2" @oninput="@(() => CallChangeAsync("Variable2"))"
 										class="form-control" @bind="@CustomIntelliSenseDTO.Variable2"
 										placeholder="Text to replace `Variable2`" />
@@ -146,7 +146,7 @@
 							@if (CustomIntelliSenseDTO.SendKeysValue.Contains("`Variable3`"))
 							{
 								<div class="form-group">
-								<label accesskey="3" for="Variable3">Variable<u>3</u>:</label>
+								<label accesskey="3" for="Variable3">Variable 3: <kbd>3</kbd></label>
 									<input type="text" id="Variable3" @oninput="@(() => CallChangeAsync("Variable3"))"
 										class="form-control" @bind="CustomIntelliSenseDTO.Variable3"
 										placeholder="Text to replace `Variable3`" />
@@ -157,13 +157,13 @@
 								<div class="d-flex flex-wrap gap-2 mb-1 justify-content-start align-items-start">
 									@if (CustomIntelliSenseDTO.SendKeysValue!=null && CustomIntelliSenseDTO.SendKeysValue.Length>0)
 									{
-										<button accesskey="u" class="btn btn-outline-success" type="button" @onclick="@( () => CreateSnippet() )"><i class="bi bi-file-earmark-code me-1" aria-hidden="true"></i> Create Visual St<u>u</u>dio Snippet</button>
-										<button accesskey="o" class="btn btn-outline-primary" @onclick="CreateVisualStudioCodeSnippetAsync"><i class="bi bi-code-slash me-1" aria-hidden="true"></i> Create VS C<u>o</u>de Snippet</button>
+										<button accesskey="u" class="btn btn-outline-success" type="button" @onclick="@( () => CreateSnippet() )"><i class="bi bi-file-earmark-code me-1" aria-hidden="true"></i> Create Visual Studio Snippet <kbd>U</kbd></button>
+										<button accesskey="c" class="btn btn-outline-primary" @onclick="CreateVisualStudioCodeSnippetAsync"><i class="bi bi-code-slash me-1" aria-hidden="true"></i> Create VS Code Snippet <kbd>C</kbd></button>
 										<button accesskey="p" id="CopyButton" type="button" class="btn btn-outline-primary" title="Copy" @onclick="@(() => CopyItemAsync(CustomIntelliSenseDTO.SendKeysValue))">
-											<i class="bi bi-clipboard"></i> Co<u>p</u>y
+											<i class="bi bi-clipboard"></i> Copy <kbd>P</kbd>
 										</button>
 										<button accesskey="a" type="button" title="Copy and switch and paste" class="btn btn-danger ms-auto" @onclick="@(() => CopyAndPasteAsync(CustomIntelliSenseDTO.SendKeysValue))">
-											<i class="bi bi-clipboard-check"></i> P<u>a</u>ste
+											<i class="bi bi-clipboard-check"></i> Paste <kbd>A</kbd>
 										</button>
 									}
 								</div>
@@ -178,15 +178,19 @@
 			</div>
 			<div class="col-md-8 offset-md-4 mt-0 pt-0">
 				<div class="d-flex justify-content-start align-items-center gap-2">
-					<button accesskey="n" type='button' class="btn btn-outline-primary" @onclick="@CloseAsync">Ca<u>n</u>cel</button>
-					<label accesskey='o' class='form-label m-0' for='save-only'>Save <u>O</u>nly?</label>
+					<button accesskey="n" type='button' class="btn btn-outline-primary" @onclick="@CloseAsync">Cancel <kbd>N</kbd></button>
+					<label accesskey='o' class='form-label m-0' for='save-only'>Save Only? <kbd>O</kbd></label>
 					<input type='checkbox' class='form-checkbox ms-1' @bind='_saveOnly' id='save-only' />
 					@if (CustomIntelliSenseDTO.Id > 0)
 					{
-								<button accesskey="e" class="btn btn-danger" type="button" @onclick="@( () => DeleteRecord() )"><i class="bi bi-trash me-1" aria-hidden="true"></i> D<u>e</u>lete Record</button>
+								<button accesskey="x" class="btn btn-danger" type="button" @onclick="@( () => DeleteRecord() )"><i class="bi bi-trash me-1" aria-hidden="true"></i> Delete Record <kbd>X</kbd></button>
 					}
-						<button accesskey="k" type="button" class="btn btn-outline-secondary" @onclick="GoToCustomIntellisenseTable"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Bac<u>k</u></button>
-						<button accesskey="b" disabled="@TaskRunning" type="submit" class="btn btn-primary ms-auto"><i class="bi bi-save me-1" aria-hidden="true"></i> Save (su<u>b</u>mit)</button>
+						<button accesskey="k" type="button" class="btn btn-outline-secondary" @onclick="GoToCustomIntellisenseTable"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Back <kbd>K</kbd></button>
+						@if (ModalInstance == null)
+						{
+							<button accesskey="t" type="button" class="btn btn-outline-success" disabled="@(CustomIntelliSenseDTO.Id <= 0)" @onclick="CreateAnotherSimilarSnippet"><i class="bi bi-files me-1" aria-hidden="true"></i> New Similar Snippet <kbd>T</kbd></button>
+						}
+						<button accesskey="b" disabled="@TaskRunning" type="submit" class="btn btn-primary ms-auto"><i class="bi bi-save me-1" aria-hidden="true"></i> Save (submit) <kbd>B</kbd></button>
 				</div>
 			</div>
 		</div>
