@@ -109,11 +109,11 @@ else
 										}
 										@if (CategoryType == "Launch Applications")
 										{
-											<h4 class="card-title"><u>@counter</u> @category.CategoryName</h4>
+											<h4 class="card-title"><kbd>@counter</kbd> @category.CategoryName</h4>
 										}
 										else
 										{
-											<h6><u>@counter</u></h6>
+											<h6><kbd>@counter</kbd></h6>
 											<h6 class="card-title"> @category.CategoryName
 											</h6>
 										}
@@ -194,12 +194,12 @@ else
 								}
 								@if (CategoryType == "Launch Applications")
 								{
-									<h4 class="card-title"><u>@counter</u> @category.CategoryName <span>(@category.CountOfLaunchers)</span>
+									<h4 class="card-title"><kbd>@counter</kbd> @category.CategoryName <span>(@category.CountOfLaunchers)</span>
 									</h4>
 								}
 								else
 								{
-									<h6><u>@counter</u></h6>
+									<h6><kbd>@counter</kbd></h6>
 									<h6 class="card-title"> @category.CategoryName <span>(@category.CountOfCustomIntellisense)</span></h6>
 								}
 								<div class="card-text">
