@@ -28,7 +28,7 @@
 					<div class="col-md-4">
 				<div class="form-group">
 					<label for="LanguageId">Language or Main Category: <kbd>L</kbd></label> <i class="text-danger fa">*</i>
-					<button id="LanguageId" type="button" class="btn btn-outline-secondary w-100 text-start"
+					<button id="LanguageId" type="button" class="form-control text-start"
 						accesskey="l" aria-label="Choose language or main category. Current selection: @GetSelectedLanguageLabel()"
 						title="Choose a language or main category (Alt+L)" @onclick="ShowLanguageSelectorAsync">
 						<span class="d-block">@GetSelectedLanguageLabel()</span>
@@ -38,7 +38,7 @@
 				</div>
 				<div class="form-group">
 					<label for="CategoryId">Category / Subcategory: <kbd>G</kbd></label> <i class="text-danger fa">*</i>
-					<button id="CategoryId" type="button" class="btn btn-outline-secondary w-100 text-start"
+					<button id="CategoryId" type="button" class="form-control text-start"
 						accesskey="g" aria-label="Choose category or subcategory. Current selection: @GetSelectedCategoryLabel()"
 						title="Choose a category or subcategory (Alt+G)" @onclick="ShowCategorySelectorAsync">
 						<span class="d-block">@GetSelectedCategoryLabel()</span>
