@@ -26,24 +26,22 @@
 					<div class="col-md-4">
 				<div class="form-group">
 					<label accesskey="l" for="LanguageId">Language or Main Category: <kbd>L</kbd></label> <i class="text-danger fa">*</i>
-					<InputSelect id="LanguageId" class="form-select" @bind-Value="@CustomIntelliSenseDTO.LanguageId">
-						<option value="">Select Language</option>
-						@foreach (var item in languages)
-						{
-							<option value="@item.Id">@((string.Equals(item.LanguageName, "Not Applicable", StringComparison.OrdinalIgnoreCase)) ? "Snip" : item.LanguageName)</option>
-						}
-					</InputSelect>
+					<button id="LanguageId" type="button" class="btn btn-outline-secondary w-100 text-start"
+						accesskey="l" aria-label="Choose language or main category. Current selection: @GetSelectedLanguageLabel()"
+						title="Choose a language or main category (Alt+L)" @onclick="ShowLanguageSelectorAsync">
+						<span class="d-block">@GetSelectedLanguageLabel()</span>
+						<small class="text-muted">Search by typing or dictating, then choose a match</small>
+					</button>
 					<ValidationMessage For="@(() => CustomIntelliSenseDTO.LanguageId)" />
 				</div>
 				<div class="form-group">
 					<label accesskey="g" for="CategoryId">Category / Subcategory: <kbd>G</kbd></label> <i class="text-danger fa">*</i>
-					<InputSelect id="CategoryId" class="form-select" @bind-Value="@CustomIntelliSenseDTO.CategoryId">
-						<option value="">Select Category</option>
-						@foreach (var item in categories)
-						{
-							<option value="@item.Id">@item.CategoryName</option>
-						}
-					</InputSelect>
+					<button id="CategoryId" type="button" class="btn btn-outline-secondary w-100 text-start"
+						accesskey="g" aria-label="Choose category or subcategory. Current selection: @GetSelectedCategoryLabel()"
+						title="Choose a category or subcategory (Alt+G)" @onclick="ShowCategorySelectorAsync">
+						<span class="d-block">@GetSelectedCategoryLabel()</span>
+						<small class="text-muted">Search by typing or dictating, then choose a match</small>
+					</button>
 					<ValidationMessage For="@(() => CustomIntelliSenseDTO.CategoryId)" />
 				</div>
 				<div class="form-group">
@@ -196,6 +194,7 @@
 		</div>
 	</EditForm>
 </div>
+<SelectionModal @ref="_selectionModal" Title="@SelectionModalTitle" Items="@SelectionModalItems" OnSelected="OnSelectorItemSelected" />
 @* @if (!RunningInBlazorHybrid && Id > 0)
 {
 	<div class='row'>
