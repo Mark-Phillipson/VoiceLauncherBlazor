@@ -1,6 +1,8 @@
 @page "/customintellisense/{Id:int?}"
 @using SmartComponents
 @using RazorClassLibrary.Pages;
+@using RazorClassLibrary.Components
+@using RazorClassLibrary.Models
 <div style="max-width: calc(100vw - 300px); min-width: 70vw;" class='m-2 p-2'>
 	<h4>@Title</h4>
 
@@ -25,7 +27,7 @@
 			}
 					<div class="col-md-4">
 				<div class="form-group">
-					<label accesskey="l" for="LanguageId">Language or Main Category: <kbd>L</kbd></label> <i class="text-danger fa">*</i>
+					<label for="LanguageId">Language or Main Category: <kbd>L</kbd></label> <i class="text-danger fa">*</i>
 					<button id="LanguageId" type="button" class="btn btn-outline-secondary w-100 text-start"
 						accesskey="l" aria-label="Choose language or main category. Current selection: @GetSelectedLanguageLabel()"
 						title="Choose a language or main category (Alt+L)" @onclick="ShowLanguageSelectorAsync">
@@ -35,7 +37,7 @@
 					<ValidationMessage For="@(() => CustomIntelliSenseDTO.LanguageId)" />
 				</div>
 				<div class="form-group">
-					<label accesskey="g" for="CategoryId">Category / Subcategory: <kbd>G</kbd></label> <i class="text-danger fa">*</i>
+					<label for="CategoryId">Category / Subcategory: <kbd>G</kbd></label> <i class="text-danger fa">*</i>
 					<button id="CategoryId" type="button" class="btn btn-outline-secondary w-100 text-start"
 						accesskey="g" aria-label="Choose category or subcategory. Current selection: @GetSelectedCategoryLabel()"
 						title="Choose a category or subcategory (Alt+G)" @onclick="ShowCategorySelectorAsync">
