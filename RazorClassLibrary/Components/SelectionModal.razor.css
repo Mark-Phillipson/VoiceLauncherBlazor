@@ -10,7 +10,21 @@
 }
 .selection-card .card-body { min-height: 56px; display:flex; align-items:center; padding-left:12px; padding-right:12px; }
 .selection-card .text-truncate { font-size: 14px; font-weight: 500; }
-.selection-card:focus, .selection-card:hover { outline: none; box-shadow: 0 0 0 3px rgba(79,70,229,0.18); transform: translateY(-1px); }
+.selection-card:hover {
+    border-color: var(--panel-contrast);
+    transform: translateY(-1px);
+}
+
+/* Make keyboard focus unmistakable when moving through options with Tab. */
+.selection-card:focus-visible {
+    position: relative;
+    z-index: 1;
+    outline: 4px solid #ffbf47 !important;
+    outline-offset: 2px;
+    border-color: #ffbf47 !important;
+    box-shadow: 0 0 0 3px #202020, 0 0 0 7px rgba(255, 191, 71, 0.45) !important;
+    transform: translateY(-1px);
+}
 
 /* Strong overrides so utility classes (bg-*) don't force light cards inside the selector */
 .selection-card,

@@ -85,3 +85,27 @@
     width: 100%;
     text-align: center;
 }
+
+/* Make keyboard focus unmistakable throughout the launcher page. */
+:focus-visible {
+    outline: 4px solid #ffbf47 !important;
+    outline-offset: 3px !important;
+    box-shadow: 0 0 0 2px #202020 !important;
+    position: relative;
+    z-index: 2;
+}
+
+/* Give launcher tiles a little extra separation from neighbouring items. */
+.layout-as-cards :focus-visible {
+    outline: 4px solid #ffbf47 !important;
+    outline-offset: 4px !important;
+    box-shadow: 0 0 0 2px #202020 !important;
+}
+/* DebounceInput is a child component, so use ::deep to give its textbox
+   the same focus treatment as the other controls on this page. */
+::deep #SearchInput:focus-visible {
+    outline: 4px solid #ffbf47 !important;
+    outline-offset: 3px !important;
+    box-shadow: 0 0 0 2px #202020 !important;
+    border-color: #ffbf47 !important;
+}

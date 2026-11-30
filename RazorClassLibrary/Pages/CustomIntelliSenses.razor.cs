@@ -9,6 +9,8 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.JSInterop;
 using RazorClassLibrary.helpers;
+using RazorClassLibrary.Components;
+using RazorClassLibrary.Models;
 using VoiceLauncher.Services;
 using WindowsInput;
 using WindowsInput.Native;
@@ -66,6 +68,56 @@ namespace RazorClassLibrary.Pages
 		private string temporaryAccessKey = string.Empty;
 		private int counter = 0;
 		private bool showExtras = false;
+		private SelectionModal? _selectionModal;
+		private string SelectionModalTitle { get; set; } = "Select";
+		private List<SelectionItem> SelectionModalItems { get; set; } = new();
+		private string _activeFilter = string.Empty;
+
+		private async Task ShowLanguageFilterAsync()
+		{
+			_activeFilter = "Language";
+			SelectionModalTitle = "Select Language";
+			SelectionModalItems = (Languages ?? new List<Language>())
+				.Select(item => new SelectionItem { Id = item.Id.ToString(), Label = item.LanguageName })
+				.OrderBy(item => item.Label)
+				.ToList();
+			if (_selectionModal != null)
+				await _selectionModal.ShowAsync();
+		}
+
+		private async Task ShowCategoryFilterAsync()
+		{
+			_activeFilter = "Category";
+			SelectionModalTitle = "Select Category";
+			SelectionModalItems = (Categories ?? new List<Category>())
+				.Select(item => new SelectionItem { Id = item.Id.ToString(), Label = item.CategoryName })
+				.OrderBy(item => item.Label)
+				.ToList();
+			if (_selectionModal != null)
+				await _selectionModal.ShowAsync();
+		}
+
+		private async Task OnFilterItemSelected(SelectionItem item)
+		{
+			if (!int.TryParse(item.Id, out var selectedId))
+				return;
+
+			if (_activeFilter == "Language")
+			{
+				language = Languages?.FirstOrDefault(value => value.Id == selectedId);
+				LanguageIdFilter = selectedId;
+				_languageFilter = language?.LanguageName ?? item.Label;
+			}
+			else if (_activeFilter == "Category")
+			{
+				category = Categories?.FirstOrDefault(value => value.Id == selectedId);
+				CategoryIdFilter = selectedId;
+				_categoryFilter = category?.CategoryName ?? item.Label;
+			}
+
+			await ApplyFilter();
+		}
+
 		public string SearchTerm
 		{
 			get => searchTerm;

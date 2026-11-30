@@ -1,5 +1,12 @@
 ﻿@page "/launcherstable/{CategoryID:int}"
+@using RazorClassLibrary.Components
 <PageTitle>Launchers</PageTitle>
+@if (RunningInBlazorHybrid)
+{
+    <div class="alert alert-warning py-2 mb-2" role="note">
+        <strong>Note:</strong> In the Blazor hybrid app, tabbing out of the Search field will launch the item if there is only one matching result.
+    </div>
+}
 @if (!RunningInBlazorHybrid)
 {
     <h1>Launchers</h1>
@@ -10,11 +17,13 @@
         <div class="col-auto d-flex align-items-center gap-1">
             <h6 class="mb-0">@Title</h6>
             <div class="d-flex gap-2">
-                <button aria-label="Sort by Name" class="btn btn-md btn-outline-warning" @onclick="@(() => SortLauncher("Name"))">
+                <button accesskey="0" title="Sort by Name Ascending (Alt+0)" aria-label="Sort by Name Ascending (Alt+0)" class="btn btn-md btn-outline-warning" @onclick="@(() => SortLauncher("Name"))">
                     <i class="bi bi-sort-alpha-up"></i>
+                    <kbd class="ms-1">0</kbd>
                 </button>
-                <button aria-label="Sort by Name Descending" class="btn btn-md btn-outline-warning" @onclick="@(() => SortLauncher("Name Desc"))">
+                <button accesskey="-" title="Sort by Name Descending (Alt+-)" aria-label="Sort by Name Descending (Alt+-)" class="btn btn-md btn-outline-warning" @onclick="@(() => SortLauncher("Name Desc"))">
                     <i class="bi bi-sort-alpha-down"></i>
+                    <kbd class="ms-1">-</kbd>
                 </button>
             </div>
         </div>
@@ -54,20 +63,12 @@
                 <kbd>1</kbd>
             </label>
 
-            <InputSelect accesskey="@(IsActive ? "1" : "")"
-                        ValueExpression="@(() => CategoryId)"
-                        id="CategoryId"
-                        Value="@CategoryId"
-                        ValueChanged="@((int value) => OnCategorySelectedAsync(value))"
-                        class="form-select">
-                <option selected="selected" value="">Choose Category</option>
-                @foreach (var item in _categories)
-                {
-                    <option style="font-size:xx-large" value="@item.Id">
-                        @item.CategoryName
-                    </option>
-                }
-            </InputSelect>
+            <button type="button" accesskey="@(IsActive ? "1" : "")"
+                    id="CategoryId" class="form-select text-start text-truncate"
+                    title="Filter by Category" style="max-width: 220px;"
+                    @onclick="ShowCategoryFilterAsync">
+                @SelectedCategoryLabel
+            </button>
         }
     </div>
     @if (string.IsNullOrWhiteSpace(GlobalSearchTerm))
@@ -257,3 +258,6 @@ else
         }
     </div>
 }
+
+
+<SelectionModal @ref="_selectionModal" Title="Select Launcher Category" Items="@_categorySelectionItems" OnSelected="OnCategoryFilterItemSelected" />
