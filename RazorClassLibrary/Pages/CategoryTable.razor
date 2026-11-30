@@ -108,25 +108,24 @@ else
 											<h2> @((MarkupString)category.Icon) </h2>
 										}
 										@if (CategoryType == "Launch Applications")
-										{
-											<h4 class="card-title">@if (counter.HasValue)
-											{
-											<kbd>@counter</kbd>
-										} @category.CategoryName</h4>
-										}
-										else
-										{
-											@if (counter.HasValue)
-										{
-											@if (counter.HasValue)
-										{
-											<h6><kbd>@counter</kbd></h6>
-										}
-										}
-											<h6 class="card-title"> @category.CategoryName
-											</h6>
-										}
-										<div class="card-text">
+						{
+							<h4 class="card-title">
+								@if (counter.HasValue)
+								{
+									<kbd>@counter</kbd>
+								}
+								@category.CategoryName
+							</h4>
+						}
+						else
+						{
+							@if (counter.HasValue)
+							{
+								<h6><kbd>@counter</kbd></h6>
+							}
+							<h6 class="card-title">@category.CategoryName</h6>
+						}
+						<div class="card-text">
 											@if (category.Sensitive)
 											{
 												<i class="fas fa-shield-alt text-danger" title="Sensitive" aria-label="Sensitive"
@@ -202,18 +201,23 @@ else
 									<h2> @((MarkupString)category.Icon) </h2>
 								}
 								@if (CategoryType == "Launch Applications")
-								{
-									<h4 class="card-title">@if (counter.HasValue)
-											{
-											<kbd>@counter</kbd>
-										} @category.CategoryName <span>(@category.CountOfLaunchers)</span>
-									</h4>
-								}
-								else
+							{
+								<h4 class="card-title">
+									@if (counter.HasValue)
+									{
+										<kbd>@counter</kbd>
+									}
+									@category.CategoryName <span>(@category.CountOfLaunchers)</span>
+								</h4>
+							}
+							else
+							{
+								@if (counter.HasValue)
 								{
 									<h6><kbd>@counter</kbd></h6>
-									<h6 class="card-title"> @category.CategoryName <span>(@category.CountOfCustomIntellisense)</span></h6>
 								}
+								<h6 class="card-title">@category.CategoryName <span>(@category.CountOfCustomIntellisense)</span></h6>
+							}
 								<div class="card-text">
 									@if (category.Sensitive)
 									{
