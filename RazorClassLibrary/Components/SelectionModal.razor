@@ -14,7 +14,7 @@
             <div class="modal-body">
                 <div class="mb-3">
                     <div class="d-flex gap-2">
-                        <DebounceInput Id="selectionFilterInput" Value="@FilterText" ValueChanged="@(v => FilterText = v)" DebounceMilliseconds="300" OnDebounced="OnFilterDebounced" Placeholder="Filter..." AriaLabel="Filter items" CssClass="form-control selection-filter" />
+                        <DebounceInput Id="selectionFilterInput" Value="@FilterText" DebounceMilliseconds="300" OnDebounced="OnFilterDebounced" Placeholder="Filter..." AriaLabel="Filter items" CssClass="form-control selection-filter" />
                         <button type="button" class="btn btn-outline-secondary" title="Clear filter" @onclick="ClearFilter">Clear</button>
                     </div>
                 </div>
