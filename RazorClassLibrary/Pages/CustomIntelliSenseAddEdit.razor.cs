@@ -10,6 +10,8 @@ using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
 
 using RazorClassLibrary.helpers;
+using RazorClassLibrary.Components;
+using RazorClassLibrary.Models;
 
 using VoiceLauncher.Services;
 
@@ -48,6 +50,58 @@ namespace RazorClassLibrary.Pages
 		bool TaskRunning = false;
 #pragma warning restore 414, 649
 		string Message = "";
+		private SelectionModal? _selectionModal;
+		private string SelectionModalTitle { get; set; } = "Select";
+		private List<SelectionItem> SelectionModalItems { get; set; } = new();
+
+		private string GetSelectedLanguageLabel()
+		{
+			var selected = languages.FirstOrDefault(item => item.Id == CustomIntelliSenseDTO.LanguageId);
+			if (selected == null) return "Select Language or Main Category";
+			return string.Equals(selected.LanguageName, "Not Applicable", StringComparison.OrdinalIgnoreCase) ? "Snip" : selected.LanguageName;
+		}
+
+		private string GetSelectedCategoryLabel()
+		{
+			return categories.FirstOrDefault(item => item.Id == CustomIntelliSenseDTO.CategoryId)?.CategoryName ?? "Select Category or Subcategory";
+		}
+
+		private async Task ShowLanguageSelectorAsync()
+		{
+			SelectionModalTitle = "Select Language or Main Category";
+			SelectionModalItems = languages
+				.Select(item => new SelectionItem
+				{
+					Id = item.Id.ToString(),
+					Label = string.Equals(item.LanguageName, "Not Applicable", StringComparison.OrdinalIgnoreCase) ? "Snip" : item.LanguageName
+				})
+				.OrderBy(item => item.Label, StringComparer.OrdinalIgnoreCase)
+				.ToList();
+			await InvokeAsync(StateHasChanged);
+			if (_selectionModal != null) await _selectionModal.ShowAsync();
+		}
+
+		private async Task ShowCategorySelectorAsync()
+		{
+			SelectionModalTitle = "Select Category or Subcategory";
+			SelectionModalItems = categories
+				.Select(item => new SelectionItem { Id = item.Id.ToString(), Label = item.CategoryName })
+				.OrderBy(item => item.Label, StringComparer.OrdinalIgnoreCase)
+				.ToList();
+			await InvokeAsync(StateHasChanged);
+			if (_selectionModal != null) await _selectionModal.ShowAsync();
+		}
+
+		private Task OnSelectorItemSelected(SelectionItem item)
+		{
+			if (!int.TryParse(item.Id, out var selectedId)) return Task.CompletedTask;
+			if (SelectionModalTitle.StartsWith("Select Language", StringComparison.Ordinal))
+				CustomIntelliSenseDTO.LanguageId = selectedId;
+			else
+				CustomIntelliSenseDTO.CategoryId = selectedId;
+			return InvokeAsync(StateHasChanged);
+		}
+
 		protected override async Task OnInitializedAsync()
 		{
 			if (CustomIntelliSenseDataService == null)
