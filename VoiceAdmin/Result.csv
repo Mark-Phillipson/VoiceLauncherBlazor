@@ -1,0 +1,109 @@
+ID,Category,Category_Type,Sensitive,Colour,Icon
+1,Access Projects,Launch Applications,1,#A4373A,"<i class=""bi bi-database-fill""></i>"
+2,Seldom Used,Launch Applications,1,#6188ff,"<i class=""bi bi-archive""></i>"
+3,Speech Recognition Utilities,Launch Applications,0,#ff6161,"<i class=""bi bi-mic""></i>"
+4,Web Links,Launch Applications,0,#0A011D,"<i class=""bi bi-link""></i>"
+5,General Applications,Launch Applications,0,#e6921c,"<i class=""bi bi-window-stack""></i>"
+6,Specific Apps,Launch Applications,0,#93a9d5,"<i class=""bi bi-window-dock""></i>"
+7,Work Links,Launch Applications,1,#9b75ec,"<i class=""bi bi-briefcase""></i>"
+8,Folders,Launch Applications,0,#f1a629,"<i class=""bi bi-folder-fill""></i>"
+9,Miscellaneous,Launch Applications,1,#00B1AE,"<i class=""bi bi-bookmark-check""></i>"
+10,BBC,Launch Applications,0,#004e87,"<i class=""bi bi-play-fill""></i>"
+11,Google,Launch Applications,0,#4285F4,"<i class=""bi bi-google""></i>"
+12,Learning,Launch Applications,0,#032077,"<i class=""bi bi-backpack3""></i>"
+15,VBA,IntelliSense Command,0,#A0BDD7,NULL
+16,Statements,IntelliSense Command,0,#A3963B,NULL
+18,Code,IntelliSense Command,0,#419DAB,NULL
+19,Functions,IntelliSense Command,0,#50E9C4,NULL
+20,Folders,IntelliSense Command,0,#269D72,NULL
+24,Operators,IntelliSense Command,0,#496331,NULL
+25,Files,IntelliSense Command,0,#9CF8CC,NULL
+27,Tags Secondary,IntelliSense Command,0,#8AF5AE,NULL
+32,System Command,IntelliSense Command,0,#756A92,NULL
+33,Computer Names,IntelliSense Command,0,#C18498,NULL
+34,Snippet,IntelliSense Command,0,#5D5BC7,NULL
+35,Data Access Objects,IntelliSense Command,0,#18D657,NULL
+36,Date Functions,IntelliSense Command,0,#E824C9,NULL
+37,ActiveX Data Objects,IntelliSense Command,0,#3F0A15,NULL
+38,Dragon,IntelliSense Command,0,#480A51,NULL
+39,Words,IntelliSense Command,0,#B7CADD,NULL
+41,Server Names,IntelliSense Command,1,#677676,NULL
+42,Database Names,IntelliSense Command,1,#A2A6A6,NULL
+44,Useful Functions,IntelliSense Command,0,#E7339F,NULL
+45,Useful Sub Routines,IntelliSense Command,0,#BA28D1,NULL
+46,Domain Functions,IntelliSense Command,0,#37E276,NULL
+47,Usernames,IntelliSense Command,1,#5E6B91,NULL
+48,Passwords,IntelliSense Command,1,#110186,NULL
+49,URLs,IntelliSense Command,0,#0C3AFC,NULL
+50,File Extensions,IntelliSense Command,0,#94A471,NULL
+52,Sample Data,IntelliSense Command,0,#50B021,NULL
+54,Tags,IntelliSense Command,0,#F7E83B,NULL
+55,Access,IntelliSense Command,0,#e3372e,NULL
+56,DSN Files,IntelliSense Command,0,#D5C270,NULL
+57,Language Integrated Query,IntelliSense Command,0,#AF8366,NULL
+60,String Functions,IntelliSense Command,0,#63019C,NULL
+61,Logical Functions,IntelliSense Command,0,#5EC5DE,NULL
+62,Blocks,IntelliSense Command,0,#89B1A4,NULL
+63,Transitions and Transformation,IntelliSense Command,0,#802D38,NULL
+64,No Longer Used,IntelliSense Command,0,#0EA687,NULL
+65,Text,IntelliSense Command,0,#DE7BF9,NULL
+68,Data Annotations,IntelliSense Command,0,#B72DB7,NULL
+69,Open Forms,IntelliSense Command,0,#B43794,NULL
+70,Open Objects,IntelliSense Command,0,#96E07A,NULL
+74,Migration Commands,IntelliSense Command,0,#4D80CB,NULL
+75,Action Filters,IntelliSense Command,0,#6AE927,NULL
+77,Tag Helper,IntelliSense Command,0,#2BB13D,NULL
+78,Return,IntelliSense Command,0,#AE23CC,NULL
+79,DB Contexts,IntelliSense Command,0,#DF11AC,NULL
+80,Commands,IntelliSense Command,0,#40492B,NULL
+81,Personal Webapps,Launch Applications,0,#5C2D91,"<i class=""bi bi-browser-edge""></i>"
+82,Connection Strings,IntelliSense Command,1,#B59BF6,NULL
+84,Select,IntelliSense Command,0,#F7E90F,NULL
+85,NPM Commands,IntelliSense Command,0,#43780D,NULL
+86,Data Definition Language,IntelliSense Command,0,#B776CA,NULL
+87,Structured Query Language,IntelliSense Command,0,#402C63,NULL
+88,Hypertext Helper,IntelliSense Command,0,#67E39C,NULL
+89,Fluent API,IntelliSense Command,0,#11DC51,NULL
+90,Attributes,IntelliSense Command,0,#DCF7C1,NULL
+1098,Class,IntelliSense Command,0,#846480,NULL
+2098,Social Links,Launch Applications,0,#42afad,"<i class=""bi bi-wechat""></i>"
+2099,Azure Links,Launch Applications,1,#0078D4,"<i class=""bi bi-cloud-check""></i>"
+2100,Clear Visibility,Launch Applications,1,#ff61b0,"<i class=""bi bi-eye-slash""></i>"
+4100,Regular Expressions,IntelliSense Command,0,#E60870,NULL
+4103,Dev Folders,IntelliSense Command,0,#BE81B4,NULL
+4104,Property,IntelliSense Command,0,#B3A731,NULL
+4105,Programming,Launch Applications,0,#69C08a,"<i class=""bi bi-filetype-cs""></i>"
+4106,CodeRushed,IntelliSense Command,0,#7EE524,NULL
+4107,Bald Bearded Builder,IntelliSense Command,0,#667616,NULL
+4108,C# Fritz,IntelliSense Command,0,#63689F,NULL
+4109,LaylaCodesIt,IntelliSense Command,0,#20E417,NULL
+4110,ClarkIO,IntelliSense Command,0,#229771,NULL
+4111,Talon,Launch Applications,0,#008181,"<i class=""bi bi-headset""></i>"
+4114,Value,IntelliSense Command,1,#ff0000,"<i class=""fa-solid fa-lock""></i>"
+4115,Code Projects,Launch Applications,0,#007ACC,"<i class=""bi bi-braces""></i>"
+4116,Cursorless,IntelliSense Command,0,#FF00FF,"<i class=""bi bi-building-fill-add""></i>"
+4127,Games,Launch Applications,0,#3A5FCD,"<i class=""bi bi-joystick""></i>"
+4129,Accessibility,Launch Applications,0,#ff0505,"<i class=""bi bi-universal-access""></i>"
+4130,TV Entertainment,Launch Applications,0,#000000,"<i class=""bi bi-tv""></i>"
+4131,Media,Launch Applications,0,#000000,"<i class=""bi bi-play""></i>"
+4132,Boston Academic,Launch Applications,1,#1E90FF,"<i class=""bi bi-building-fill-add""></i>"
+4133,AxxonLab Chain of Custody,Launch Applications,1,#3f9b0b,"<i class=""bi bi-building-fill-check""></i>"
+4134,Packtex Product Printing,IntelliSense Command,0,#000000,NULL
+4135,Folder Navigation,IntelliSense Command,0,#F78FA7,"<i class=""fa-solid fa-folder""></i>"
+4136,Upwork,Launch Applications,0,#00FF00,"<i class=""bi bi-cloud-check""></i>"
+4137,Cheatsheets,Launch Applications,0,#000000,"<i class=""bi bi-file-spreadsheet-fill""></i>"
+4139,YouTube Reimagined,Launch Applications,1,#FF0000,"<i class=""bi bi-youtube""></i>"
+4140,Visual Studio Code Extensions,Launch Applications,1,#007ACC,"<i class=""bi bi-file-earmark-code""></i>"
+4141,Web Links,IntelliSense Command,1,#7FCBFF,"<i class=""bi bi-link""></i>"
+4142,Podcasts,Launch Applications,0,#004e42,"<i class=""bi bi-broadcast-pin""></i>"
+4143,Contacts,IntelliSense Command,0,#000000,"<i class=""bi bi-building-fill-add""></i>"
+4144,Packtex,Launch Applications,1,#a40a3b,"<i class=""bi bi-building-fill-add""></i>"
+4145,Third party expenses,Launch Applications,1,#030588,"<i class=""bi bi-cash-stack""></i>"
+4146,AI Chats,Launch Applications,0,#990005,"<i class=""bi bi-robot""></i>"
+4147,Slash Commands,IntelliSense Command,0,#000000,NULL
+4148,Customize,IntelliSense Command,0,#FF5733,NULL
+4149,Favorites,Launcher,0,#000000,NULL
+4150,Work Favorites,Launch Applications,0,#4bafff,"<i class=""bi bi-star""></i>"
+4151,Quizzes,Launch Applications,0,#6e1a22,"<i class=""bi bi-patch-question""></i>"
+4153,Place Names,IntelliSense Command,0,#000000,NULL
+4154,Github Repositories,IntelliSense Command,0,#238636,"<i class=""bi bi-github""></i>"

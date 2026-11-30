@@ -109,19 +109,19 @@ else
 										}
 										@if (CategoryType == "Launch Applications")
 						{
-							<h4 class="card-title">
+							<span class="card-body">
 								@if (counter.HasValue)
 								{
 									<kbd>@counter</kbd>
 								}
 								@category.CategoryName
-							</h4>
+							</span>
 						}
 						else
 						{
 							@if (counter.HasValue)
 							{
-								<h6><kbd>@counter</kbd></h6>
+								<span><kbd>@counter</kbd></span>
 							}
 							<h6 class="card-title">@category.CategoryName</h6>
 						}
@@ -198,23 +198,23 @@ else
 							<div accesskey="@counter" class="card-body" Style='height:100px;align-content:center;'>
 								@if (@category.Icon != null)
 								{
-									<h2> @((MarkupString)category.Icon) </h2>
+									<span>  @((MarkupString)category.Icon)&nbsp; </span> 
 								}
 								@if (CategoryType == "Launch Applications")
 							{
-								<h4 class="card-title">
+								<span class="card-title">
 									@if (counter.HasValue)
 									{
 										<kbd>@counter</kbd>
 									}
 									@category.CategoryName <span class="badge bg-primary">@category.CountOfLaunchers</span>
-								</h4>
+								</span>
 							}
 							else
 							{
 								@if (counter.HasValue)
 								{
-									<h6><kbd>@counter</kbd></h6>
+									<span><kbd>@counter</kbd></span>
 								}
 								<h6 class="card-title">@category.CategoryName <span class="badge bg-primary">@category.CountOfCustomIntellisense</span></h6>
 							}

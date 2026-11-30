@@ -1,126 +1,78 @@
- SELECT * FROM CustomIntelliSense
+ SELECT * FROM Categories
  
- SELECT * FROM Languages
  
- INSERT INTO CustomIntelliSense (
-    LanguageID, Display_Value, SendKeys_Value, Command_Type, CategoryID, Remarks, Search, ComputerID, DeliveryType, Variable1, Variable2, Variable3, SelectWordFromRight, MoveCharactersLeft, SelectCharactersLeft
-) VALUES
-(1, 'ARM_MIG', 'https://github.com/Mark-Phillipson/ARM_MIG', 'SendKeys', 4, 'PRIVATE', NULL, NULL, 'Send Keys', NULL, NULL, NULL, 0, 0, 0),
-(1, 'BostonAcademic.Solution', 'https://github.com/Mark-Phillipson/BostonAcademic.Solution', 'SendKeys', 4, 'PRIVATE', NULL, NULL, 'Send Keys', NULL, NULL, NULL, 0, 0, 0),
-(1, 'ChainOfCustody', 'https://github.com/Mark-Phillipson/ChainOfCustody', 'SendKeys', 4, 'PRIVATE', NULL, NULL, 'Send Keys', NULL, NULL, NULL, 0, 0, 0),
-(1, 'ChainOfCustodyFrontEnd_ObjectsTextBackup', 'https://github.com/Mark-Phillipson/ChainOfCustodyFrontEnd_ObjectsTextBackup', 'SendKeys', 4, 'PRIVATE', NULL, NULL, 'Send Keys', NULL, NULL, NULL, 0, 0, 0),
-(1, 'DevelopmentProjects', 'https://github.com/Mark-Phillipson/DevelopmentProjects', 'SendKeys', 4, 'PRIVATE', NULL, NULL, 'Send Keys', NULL, NULL, NULL, 0, 0, 0),
-(1, 'DevelopmentTemplate_24', 'https://github.com/Mark-Phillipson/DevelopmentTemplate_24', 'SendKeys', 4, 'PRIVATE', NULL, NULL, 'Send Keys', NULL, NULL, NULL, 0, 0, 0),
-(1, 'Fable', 'https://github.com/Mark-Phillipson/Fable', 'SendKeys', 4, 'PRIVATE', NULL, NULL, 'Send Keys', NULL, NULL, NULL, 0, 0, 0),
-(1, 'LearnWords', 'https://github.com/Mark-Phillipson/LearnWords', 'SendKeys', 4, 'PRIVATE', NULL, NULL, 'Send Keys', NULL, NULL, NULL, 0, 0, 0),
-(1, 'Learner', 'https://github.com/Mark-Phillipson/Learner', 'SendKeys', 4, 'PRIVATE', NULL, NULL, 'Send Keys', NULL, NULL, NULL, 0, 0, 0),
-(1, 'MarvinMeyers', 'https://github.com/Mark-Phillipson/MarvinMeyers', 'SendKeys', 4, 'PRIVATE', NULL, NULL, 'Send Keys', NULL, NULL, NULL, 0, 0, 0),
-(1, 'Packtex', 'https://github.com/Mark-Phillipson/Packtex', 'SendKeys', 4, 'PRIVATE', NULL, NULL, 'Send Keys', NULL, NULL, NULL, 0, 0, 0),
-(1, 'Personal-Todos', 'https://github.com/Mark-Phillipson/Personal-Todos', 'SendKeys', 4, 'PRIVATE', NULL, NULL, 'Send Keys', NULL, NULL, NULL, 0, 0, 0),
-(1, 'Quizical', 'https://github.com/Mark-Phillipson/Quizical', 'SendKeys', 4, 'PRIVATE', NULL, NULL, 'Send Keys', NULL, NULL, NULL, 0, 0, 0),
-(1, 'TotalFleet', 'https://github.com/Mark-Phillipson/TotalFleet', 'SendKeys', 4, 'PRIVATE', NULL, NULL, 'Send Keys', NULL, NULL, NULL, 0, 0, 0),
-(1, 'WebAdminMVCCore2', 'https://github.com/Mark-Phillipson/WebAdminMVCCore2', 'SendKeys', 4, 'PRIVATE', NULL, NULL, 'Send Keys', NULL, NULL, NULL, 0, 0, 0),
-(1, 'ARM_MVC', 'https://github.com/Mark-Phillipson/ARM_MVC', 'SendKeys', 4, 'PUBLIC', NULL, NULL, 'Send Keys', NULL, NULL, NULL, 0, 0, 0),
-(1, 'Alphabet', 'https://github.com/Mark-Phillipson/Alphabet', 'SendKeys', 4, 'PUBLIC', NULL, NULL, 'Send Keys', NULL, NULL, NULL, 0, 0, 0),
-(1, 'BlazorCRUD_UIGenerator', 'https://github.com/Mark-Phillipson/BlazorCRUD_UIGenerator', 'SendKeys', 4, 'PUBLIC', NULL, NULL, 'Send Keys', NULL, NULL, NULL, 0, 0, 0),
-(1, 'Cards', 'https://github.com/Mark-Phillipson/Cards', 'SendKeys', 4, 'PUBLIC', NULL, NULL, 'Send Keys', NULL, NULL, NULL, 0, 0, 0),
-(1, 'ClearVisibilityClassicASPTestsPlaywright', 'https://github.com/Mark-Phillipson/ClearVisibilityClassicASPTestsPlaywright', 'SendKeys', 4, 'PUBLIC', NULL, NULL, 'Send Keys', NULL, NULL, NULL, 0, 0, 0),
-(1, 'ContinuousSpeech', 'https://github.com/Mark-Phillipson/ContinuousSpeech', 'SendKeys', 4, 'PUBLIC', NULL, NULL, 'Send Keys', NULL, NULL, NULL, 0, 0, 0),
-(1, 'CycleRoutes', 'https://github.com/Mark-Phillipson/CycleRoutes', 'SendKeys', 4, 'PUBLIC', NULL, NULL, 'Send Keys', NULL, NULL, NULL, 0, 0, 0),
-(1, 'DragonScripts', 'https://github.com/Mark-Phillipson/DragonScripts', 'SendKeys', 4, 'PUBLIC', NULL, NULL, 'Send Keys', NULL, NULL, NULL, 0, 0, 0),
-(1, 'EventTimings', 'https://github.com/Mark-Phillipson/EventTimings', 'SendKeys', 4, 'PUBLIC', NULL, NULL, 'Send Keys', NULL, NULL, NULL, 0, 0, 0),
-(1, 'FaceRecognition', 'https://github.com/Mark-Phillipson/FaceRecognition', 'SendKeys', 4, 'PUBLIC', NULL, NULL, 'Send Keys', NULL, NULL, NULL, 0, 0, 0),
-(1, 'FluentDevelopmentTemplate', 'https://github.com/Mark-Phillipson/FluentDevelopmentTemplate', 'SendKeys', 4, 'PUBLIC', NULL, NULL, 'Send Keys', NULL, NULL, NULL, 0, 0, 0),
-(1, 'My-local-Serenade-custom-commands', 'https://github.com/Mark-Phillipson/My-local-Serenade-custom-commands', 'SendKeys', 4, 'PUBLIC', NULL, NULL, 'Send Keys', NULL, NULL, NULL, 0, 0, 0),
-(1, 'NaturalCommands', 'https://github.com/Mark-Phillipson/NaturalCommands', 'SendKeys', 4, 'PUBLIC', NULL, NULL, 'Send Keys', NULL, NULL, NULL, 0, 0, 0),
-(1, 'Pacman', 'https://github.com/Mark-Phillipson/Pacman', 'SendKeys', 4, 'PUBLIC', NULL, NULL, 'Send Keys', NULL, NULL, NULL, 0, 0, 0),
-(1, 'Portfolio', 'https://github.com/Mark-Phillipson/Portfolio', 'SendKeys', 4, 'PUBLIC', NULL, NULL, 'Send Keys', NULL, NULL, NULL, 0, 0, 0),
-(1, 'QuickPrompts', 'https://github.com/Mark-Phillipson/QuickPrompts', 'SendKeys', 4, 'PUBLIC', NULL, NULL, 'Send Keys', NULL, NULL, NULL, 0, 0, 0),
-(1, 'Risk', 'https://github.com/Mark-Phillipson/Risk', 'SendKeys', 4, 'PUBLIC', NULL, NULL, 'Send Keys', NULL, NULL, NULL, 0, 0, 0),
-(1, 'SFA', 'https://github.com/Mark-Phillipson/SFA', 'SendKeys', 4, 'PUBLIC', NULL, NULL, 'Send Keys', NULL, NULL, NULL, 0, 0, 0),
-(1, 'SearchDragonCommands', 'https://github.com/Mark-Phillipson/SearchDragonCommands', 'SendKeys', 4, 'PUBLIC', NULL, NULL, 'Send Keys', NULL, NULL, NULL, 0, 0, 0),
-(1, 'SpeechFileManager', 'https://github.com/Mark-Phillipson/SpeechFileManager', 'SendKeys', 4, 'PUBLIC', NULL, NULL, 'Send Keys', NULL, NULL, NULL, 0, 0, 0),
-(1, 'SpeechRecognitionHelpers', 'https://github.com/Mark-Phillipson/SpeechRecognitionHelpers', 'SendKeys', 4, 'PUBLIC', NULL, NULL, 'Send Keys', NULL, NULL, NULL, 0, 0, 0),
-(1, 'TalonCommandSearchExtension', 'https://github.com/Mark-Phillipson/TalonCommandSearchExtension', 'SendKeys', 4, 'PUBLIC', NULL, NULL, 'Send Keys', NULL, NULL, NULL, 0, 0, 0),
-(1, 'TimeCheck', 'https://github.com/Mark-Phillipson/TimeCheck', 'SendKeys', 4, 'PUBLIC', NULL, NULL, 'Send Keys', NULL, NULL, NULL, 0, 0, 0),
-(1, 'TimeCheck.Pwa', 'https://github.com/Mark-Phillipson/TimeCheck.Pwa', 'SendKeys', 4, 'PUBLIC', NULL, NULL, 'Send Keys', NULL, NULL, NULL, 0, 0, 0),
-(1, 'ToDo', 'https://github.com/Mark-Phillipson/ToDo', 'SendKeys', 4, 'PUBLIC', NULL, NULL, 'Send Keys', NULL, NULL, NULL, 0, 0, 0),
-(1, 'TwitchBot01', 'https://github.com/Mark-Phillipson/TwitchBot01', 'SendKeys', 4, 'PUBLIC', NULL, NULL, 'Send Keys', NULL, NULL, NULL, 0, 0, 0),
-(1, 'Utilities-Add-in_ObjectsTextBackup', 'https://github.com/Mark-Phillipson/Utilities-Add-in_ObjectsTextBackup', 'SendKeys', 4, 'PUBLIC', NULL, NULL, 'Send Keys', NULL, NULL, NULL, 0, 0, 0),
-(1, 'VBACodeWriter', 'https://github.com/Mark-Phillipson/VBACodeWriter', 'SendKeys', 4, 'PUBLIC', NULL, NULL, 'Send Keys', NULL, NULL, NULL, 0, 0, 0),
-(1, 'VoiceLauncherBlazor', 'https://github.com/Mark-Phillipson/VoiceLauncherBlazor', 'SendKeys', 4, 'PUBLIC', NULL, NULL, 'Send Keys', NULL, NULL, NULL, 0, 0, 0),
-(1, 'blazor-default-template', 'https://github.com/Mark-Phillipson/blazor-default-template', 'SendKeys', 4, 'PUBLIC', NULL, NULL, 'Send Keys', NULL, NULL, NULL, 0, 0, 0),
-(1, 'cautious-robot', 'https://github.com/Mark-Phillipson/cautious-robot', 'SendKeys', 4, 'PUBLIC', NULL, NULL, 'Send Keys', NULL, NULL, NULL, 0, 0, 0),
-(1, 'my_property-bag-group', 'https://github.com/Mark-Phillipson/my_property-bag-group', 'SendKeys', 4, 'PUBLIC', NULL, NULL, 'Send Keys', NULL, NULL, NULL, 0, 0, 0),
-(1, 'natural-language-commands', 'https://github.com/Mark-Phillipson/natural-language-commands', 'SendKeys', 4, 'PUBLIC', NULL, NULL, 'Send Keys', NULL, NULL, NULL, 0, 0, 0),
-(1, 'personal-assistant', 'https://github.com/Mark-Phillipson/personal-assistant', 'SendKeys', 4, 'PUBLIC', NULL, NULL, 'Send Keys', NULL, NULL, NULL, 0, 0, 0),
-(1, 'selectionssaver', 'https://github.com/Mark-Phillipson/selectionssaver', 'SendKeys', 4, 'PUBLIC', NULL, NULL, 'Send Keys', NULL, NULL, NULL, 0, 0, 0),
-(1, 'snippetbrowser', 'https://github.com/Mark-Phillipson/snippetbrowser', 'SendKeys', 4, 'PUBLIC', NULL, NULL, 'Send Keys', NULL, NULL, NULL, 0, 0, 0),
-(1, 'talon-log-reporting', 'https://github.com/Mark-Phillipson/talon-log-reporting', 'SendKeys', 4, 'PUBLIC', NULL, NULL, 'Send Keys', NULL, NULL, NULL, 0, 0, 0),
-(1, 'talon_my_stuff', 'https://github.com/Mark-Phillipson/talon_my_stuff', 'SendKeys', 4, 'PUBLIC', NULL, NULL, 'Send Keys', NULL, NULL, NULL, 0, 0, 0),
-(1, 'voiceitems', 'https://github.com/Mark-Phillipson/voiceitems', 'SendKeys', 4, 'PUBLIC', NULL, NULL, 'Send Keys', NULL, NULL, NULL, 0, 0, 0),
-(1, 'wordle', 'https://github.com/Mark-Phillipson/wordle', 'SendKeys', 4, 'PUBLIC', NULL, NULL, 'Send Keys', NULL, NULL, NULL, 0, 0, 0);
-
-UPDATE CustomIntelliSense
-SET CategoryID = 4154
-WHERE LanguageID = 1
-  AND CategoryID = 4
-  AND Command_Type = 'SendKeys'
-  AND DeliveryType = 'Send Keys'
-  AND Display_Value IN (
-    'ARM_MIG',
-    'BostonAcademic.Solution',
-    'ChainOfCustody',
-    'ChainOfCustodyFrontEnd_ObjectsTextBackup',
-    'DevelopmentProjects',
-    'DevelopmentTemplate_24',
-    'Fable',
-    'LearnWords',
-    'Learner',
-    'MarvinMeyers',
-    'Packtex',
-    'Personal-Todos',
-    'Quizical',
-    'TotalFleet',
-    'WebAdminMVCCore2',
-    'ARM_MVC',
-    'Alphabet',
-    'BlazorCRUD_UIGenerator',
-    'Cards',
-    'ClearVisibilityClassicASPTestsPlaywright',
-    'ContinuousSpeech',
-    'CycleRoutes',
-    'DragonScripts',
-    'EventTimings',
-    'FaceRecognition',
-    'FluentDevelopmentTemplate',
-    'My-local-Serenade-custom-commands',
-    'NaturalCommands',
-    'Pacman',
-    'Portfolio',
-    'QuickPrompts',
-    'Risk',
-    'SFA',
-    'SearchDragonCommands',
-    'SpeechFileManager',
-    'SpeechRecognitionHelpers',
-    'TalonCommandSearchExtension',
-    'TimeCheck',
-    'TimeCheck.Pwa',
-    'ToDo',
-    'TwitchBot01',
-    'Utilities-Add-in_ObjectsTextBackup',
-    'VBACodeWriter',
-    'VoiceLauncherBlazor',
-    'blazor-default-template',
-    'cautious-robot',
-    'my_property-bag-group',
-    'natural-language-commands',
-    'personal-assistant',
-    'selectionssaver',
-    'snippetbrowser',
-    'talon-log-reporting',
-    'talon_my_stuff',
-    'voiceitems',
-    'wordle'
-  );
+UPDATE Categories
+SET Icon = CASE ID
+    WHEN 15 THEN '<i class="bi bi-filetype-vb"></i>'
+    WHEN 16 THEN '<i class="bi bi-code-square"></i>'
+    WHEN 18 THEN '<i class="bi bi-code-slash"></i>'
+    WHEN 19 THEN '<i class="bi bi-braces-asterisk"></i>'
+    WHEN 20 THEN '<i class="bi bi-folder"></i>'
+    WHEN 24 THEN '<i class="bi bi-calculator"></i>'
+    WHEN 25 THEN '<i class="bi bi-file-earmark"></i>'
+    WHEN 27 THEN '<i class="bi bi-tags"></i>'
+    WHEN 32 THEN '<i class="bi bi-terminal"></i>'
+    WHEN 33 THEN '<i class="bi bi-pc-display"></i>'
+    WHEN 34 THEN '<i class="bi bi-file-earmark-code"></i>'
+    WHEN 35 THEN '<i class="bi bi-database"></i>'
+    WHEN 36 THEN '<i class="bi bi-calendar-date"></i>'
+    WHEN 37 THEN '<i class="bi bi-database-gear"></i>'
+    WHEN 38 THEN '<i class="bi bi-mic"></i>'
+    WHEN 39 THEN '<i class="bi bi-chat-quote"></i>'
+    WHEN 41 THEN '<i class="bi bi-hdd-network"></i>'
+    WHEN 42 THEN '<i class="bi bi-database-fill"></i>'
+    WHEN 44 THEN '<i class="bi bi-lightbulb"></i>'
+    WHEN 45 THEN '<i class="bi bi-braces"></i>'
+    WHEN 46 THEN '<i class="bi bi-globe"></i>'
+    WHEN 47 THEN '<i class="bi bi-person-badge"></i>'
+    WHEN 48 THEN '<i class="bi bi-shield-lock"></i>'
+    WHEN 49 THEN '<i class="bi bi-link-45deg"></i>'
+    WHEN 50 THEN '<i class="bi bi-file-earmark-text"></i>'
+    WHEN 52 THEN '<i class="bi bi-clipboard-data"></i>'
+    WHEN 54 THEN '<i class="bi bi-tags-fill"></i>'
+    WHEN 55 THEN '<i class="bi bi-microsoft"></i>'
+    WHEN 56 THEN '<i class="bi bi-filetype-sql"></i>'
+    WHEN 57 THEN '<i class="bi bi-funnel"></i>'
+    WHEN 60 THEN '<i class="bi bi-fonts"></i>'
+    WHEN 61 THEN '<i class="bi bi-toggles"></i>'
+    WHEN 62 THEN '<i class="bi bi-boxes"></i>'
+    WHEN 63 THEN '<i class="bi bi-arrow-left-right"></i>'
+    WHEN 64 THEN '<i class="bi bi-archive"></i>'
+    WHEN 65 THEN '<i class="bi bi-file-text"></i>'
+    WHEN 68 THEN '<i class="bi bi-card-checklist"></i>'
+    WHEN 69 THEN '<i class="bi bi-window"></i>'
+    WHEN 70 THEN '<i class="bi bi-window-stack"></i>'
+    WHEN 74 THEN '<i class="bi bi-arrow-repeat"></i>'
+    WHEN 75 THEN '<i class="bi bi-funnel-fill"></i>'
+    WHEN 77 THEN '<i class="bi bi-file-earmark-code"></i>'
+    WHEN 78 THEN '<i class="bi bi-arrow-return-left"></i>'
+    WHEN 79 THEN '<i class="bi bi-database-gear"></i>'
+    WHEN 80 THEN '<i class="bi bi-terminal-fill"></i>'
+    WHEN 82 THEN '<i class="bi bi-key"></i>'
+    WHEN 84 THEN '<i class="bi bi-search"></i>'
+    WHEN 85 THEN '<i class="bi bi-box"></i>'
+    WHEN 86 THEN '<i class="bi bi-table"></i>'
+    WHEN 87 THEN '<i class="bi bi-database-fill-gear"></i>'
+    WHEN 88 THEN '<i class="bi bi-file-earmark-code"></i>'
+    WHEN 89 THEN '<i class="bi bi-diagram-3"></i>'
+    WHEN 90 THEN '<i class="bi bi-card-text"></i>'
+    WHEN 1098 THEN '<i class="bi bi-file-earmark-code"></i>'
+    WHEN 4100 THEN '<i class="bi bi-braces"></i>'
+    WHEN 4103 THEN '<i class="bi bi-folder-symlink"></i>'
+    WHEN 4104 THEN '<i class="bi bi-list-check"></i>'
+    WHEN 4106 THEN '<i class="bi bi-lightning"></i>'
+    WHEN 4107 THEN '<i class="bi bi-person-video3"></i>'
+    WHEN 4108 THEN '<i class="bi bi-code-square"></i>'
+    WHEN 4109 THEN '<i class="bi bi-code"></i>'
+    WHEN 4110 THEN '<i class="bi bi-code-slash"></i>'
+    WHEN 4116 THEN '<i class="bi bi-mouse"></i>'
+    WHEN 4134 THEN '<i class="bi bi-printer"></i>'
+    WHEN 4135 THEN '<i class="bi bi-folder2-open"></i>'
+    WHEN 4143 THEN '<i class="bi bi-person-lines-fill"></i>'
+    WHEN 4147 THEN '<i class="bi bi-slash-circle"></i>'
+    WHEN 4148 THEN '<i class="bi bi-sliders"></i>'
+    WHEN 4153 THEN '<i class="bi bi-geo-alt"></i>'
+    WHEN 4149 THEN '<i class="bi bi-star-fill"></i>'
+    ELSE Icon
+END
+WHERE Icon IS NULL;
