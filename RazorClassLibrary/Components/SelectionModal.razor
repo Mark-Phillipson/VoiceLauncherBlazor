@@ -94,10 +94,13 @@
         if (FilteredItems.Count == 1)
         {
             var only = FilteredItems.First();
-            // small delay so UI updates feel natural (and to avoid reentrancy issues)
-            await Task.Delay(80);
-            // re-check that the filtered list still contains exactly that item
-            if (FilteredItems.Count == 1 && FilteredItems.First().Id == only.Id)
+            // Allow time for speech recognition to deliver the rest of a dictated word.
+            // Filtering happens after the input debounce; this grace period prevents
+            // a transient single match from closing the modal too quickly.
+            await Task.Delay(700);
+            // Re-check that the query and result are still unchanged before selecting.
+            if (string.Equals(FilterText, value, StringComparison.Ordinal) &&
+                FilteredItems.Count == 1 && FilteredItems.First().Id == only.Id)
             {
                 await SelectItem(only);
             }
