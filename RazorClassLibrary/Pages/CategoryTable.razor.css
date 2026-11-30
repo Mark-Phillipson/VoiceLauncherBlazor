@@ -102,3 +102,35 @@ input.form-checkbox {
 .language-group .layout-as-cards {
     margin-top: 1rem;
 }
+
+/* Give category cards subtle alternating backgrounds and individual border colours. */
+.layout-as-cards > .btn:nth-child(6n + 1) > a.card {
+    background-color: #eaf3ff;
+    border: 3px solid #3977b8 !important;
+}
+
+.layout-as-cards > .btn:nth-child(6n + 2) > a.card {
+    background-color: #eaf7ee;
+    border: 3px solid #398653 !important;
+}
+
+.layout-as-cards > .btn:nth-child(6n + 3) > a.card {
+    background-color: #fff3e6;
+    border: 3px solid #c8792b !important;
+}
+
+.layout-as-cards > .btn:nth-child(6n + 4) > a.card {
+    background-color: #f4edff;
+    border: 3px solid #8055b5 !important;
+}
+
+.layout-as-cards > .btn:nth-child(6n + 5) > a.card {
+    background-color: #fff0f2;
+    border: 3px solid #bd5266 !important;
+}
+
+.layout-as-cards > .btn:nth-child(6n) > a.card {
+    background-color: #e8f7f7;
+    border: 3px solid #318b8b !important;
+}
+

@@ -32,7 +32,8 @@ namespace RazorClassLibrary.Pages
 		public List<CategoryGroupedByLanguageDTO>? FilteredGroupedCategoryDTO { get; set; }
 		protected CategoryAddEdit? CategoryAddEdit { get; set; }
 		private bool useSemanticMatching = false;
-		private bool _groupByLanguage = true; // Default to grouped view
+		private bool _groupByLanguage = true; // Launcher categories default to grouped view
+		private bool _hasSetInitialGrouping = false;
 		ElementReference SearchInput;
 #pragma warning disable 414, 649
 		private bool _loadFailed = false;
@@ -81,6 +82,11 @@ namespace RazorClassLibrary.Pages
 				if (QueryHelpers.ParseQuery(query).TryGetValue("categorytype", out var categoryType))
 				{
 					CategoryType = categoryType.ToString() ?? "Launch Applications";
+				}
+				if (!_hasSetInitialGrouping)
+				{
+					_groupByLanguage = CategoryType == "Launch Applications";
+					_hasSetInitialGrouping = true;
 				}
 				if (CategoryType == "Launch Applications")
 				{
