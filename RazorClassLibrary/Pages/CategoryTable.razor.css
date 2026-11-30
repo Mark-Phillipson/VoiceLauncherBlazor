@@ -12,6 +12,18 @@ input.form-checkbox {
   user-select: none;
 }
 
+.category-table-header {
+  row-gap: 0.5rem;
+}
+
+.category-search {
+  min-width: 16rem;
+}
+
+.category-max-results {
+  width: 6rem;
+}
+
 /* Ensure the label is larger and a clear click target */
 .form-group .row > div > label {
   cursor: pointer;
@@ -47,6 +59,13 @@ input.form-checkbox {
     text-decoration: none;
 }
 
+.layout-as-cards > .btn {
+    padding: 0;
+    margin: 0.25rem;
+    border-width: 0;
+    background: transparent;
+}
+
 
 
 .layout-as-cards a {
@@ -65,7 +84,7 @@ input.form-checkbox {
 .language-group {
     border: 1px solid #dee2e6;
     border-radius: 0.375rem;
-    padding: 1rem;
+    padding: 0.5rem 1rem 1rem;
     margin-bottom: 1rem;
 }
 
