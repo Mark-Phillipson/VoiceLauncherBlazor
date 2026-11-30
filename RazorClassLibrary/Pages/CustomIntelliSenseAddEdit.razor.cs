@@ -89,7 +89,12 @@ namespace RazorClassLibrary.Pages
 				{
 					if (JSRuntime != null)
 					{
-						await JSRuntime.InvokeVoidAsyncSafe("setFocus", "LanguageId");
+						// When language and category were carried forward for a similar snippet,
+// put the cursor straight into the first field the user needs to enter.
+var focusTarget = CategoryID > 0 && LanguageId > 0
+    ? "DisplayValue"
+    : "LanguageId";
+await JSRuntime.InvokeVoidAsyncSafe("setFocus", focusTarget);
 					}
 				}
 				catch (Exception exception)
