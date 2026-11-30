@@ -11,11 +11,13 @@
         <div class="col-auto d-flex align-items-center gap-1">
             <h6 class="mb-0">@Title</h6>
             <div class="d-flex gap-2">
-                <button aria-label="Sort by Name" class="btn btn-md btn-outline-warning" @onclick="@(() => SortLauncher("Name"))">
+                <button accesskey="0" title="Sort by Name Ascending (Alt+0)" aria-label="Sort by Name Ascending (Alt+0)" class="btn btn-md btn-outline-warning" @onclick="@(() => SortLauncher("Name"))">
                     <i class="bi bi-sort-alpha-up"></i>
+                    <kbd class="ms-1">0</kbd>
                 </button>
-                <button aria-label="Sort by Name Descending" class="btn btn-md btn-outline-warning" @onclick="@(() => SortLauncher("Name Desc"))">
+                <button accesskey="-" title="Sort by Name Descending (Alt+-)" aria-label="Sort by Name Descending (Alt+-)" class="btn btn-md btn-outline-warning" @onclick="@(() => SortLauncher("Name Desc"))">
                     <i class="bi bi-sort-alpha-down"></i>
+                    <kbd class="ms-1">-</kbd>
                 </button>
             </div>
         </div>
