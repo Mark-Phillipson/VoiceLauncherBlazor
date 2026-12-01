@@ -43,6 +43,8 @@ namespace CursorlessVisualStudio
         private ITextSnapshot? mapSnapshot;
         private IReadOnlyList<HatTarget> previousTargets = Array.Empty<HatTarget>();
         private ITextSnapshot? previousSnapshot;
+        private ITextSnapshot? translatedSnapshot;
+        private IReadOnlyList<HatTarget> translatedTargets = Array.Empty<HatTarget>();
         private TokenHatMap? phraseMap;
         private ITextSnapshot? phraseSnapshot;
         private DateTime phraseSignal;
@@ -208,10 +210,46 @@ namespace CursorlessVisualStudio
             return revision;
         }
 
+        // The editor removes adornments from every line it re-renders, which happens repeatedly for
+        // seconds after an edit as Roslyn re-colours code. Redrawing those lines at once from the
+        // current hats, rather than clearing everything and waiting for a refresh, avoids flicker.
         private void OnLayoutChanged(object sender, TextViewLayoutChangedEventArgs args)
         {
             ThreadHelper.ThrowIfNotOnUIThread();
-            Schedule();
+            if (disposed || !settings.Enabled) return;
+            var targets = TargetsFor(args.NewSnapshot);
+            if (targets.Count > 0)
+            {
+                var light = IsLightBackground();
+                foreach (var line in args.NewOrReformattedLines)
+                {
+                    layer.RemoveAdornmentsByVisualSpan(line.Extent);
+                    foreach (var target in targets)
+                    {
+                        if (target.CharacterPosition >= line.Start.Position && target.CharacterPosition < line.End.Position)
+                            AddHat(target, args.NewSnapshot, line, light);
+                    }
+                }
+            }
+            var old = args.OldViewState;
+            var current = args.NewViewState;
+            // Re-colouring alone changes neither the text nor which text is visible.
+            var viewportChanged = old.ViewportTop != current.ViewportTop || old.ViewportLeft != current.ViewportLeft
+                || old.ViewportWidth != current.ViewportWidth || old.ViewportHeight != current.ViewportHeight;
+            if (map == null || args.NewSnapshot != mapSnapshot || viewportChanged) Schedule();
+        }
+
+        /// <summary>The current hats, moved through any edits made since they were computed.</summary>
+        private IReadOnlyList<HatTarget> TargetsFor(ITextSnapshot snapshot)
+        {
+            if (map == null || mapSnapshot == null) return Array.Empty<HatTarget>();
+            if (snapshot == mapSnapshot) return map.Targets;
+            if (snapshot != translatedSnapshot)
+            {
+                translatedTargets = TranslatePreviousTargets(snapshot);
+                translatedSnapshot = snapshot;
+            }
+            return translatedTargets;
         }
         private void OnBufferChanged(object sender, TextContentChangedEventArgs args) => QueueRefresh();
         private void OnContentTypeChanged(object sender, ContentTypeChangedEventArgs args) => QueueRefresh();
@@ -259,11 +297,13 @@ namespace CursorlessVisualStudio
             refreshRequestedAt = Stopwatch.GetTimestamp();
             pending?.Cancel();
             timer.Stop();
-            map = null;
-            layer.RemoveAllAdornments();
+            // The hats on screen stay until the refresh replaces them in a single step. Commands
+            // keep using them (translated through edits), since they are what the user can see.
             if (settings.Enabled) timer.Start();
             else
             {
+                map = null;
+                layer.RemoveAllAdornments();
                 Status = "Cursorless hats are disabled.";
                 ReportStatus();
             }
@@ -278,7 +318,13 @@ namespace CursorlessVisualStudio
         private async Task RefreshAsync()
         {
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
-            if (disposed || !settings.Enabled || view.InLayout || !view.VisualElement.IsVisible) return;
+            if (disposed || !settings.Enabled || !view.VisualElement.IsVisible) return;
+            if (view.InLayout)
+            {
+                // Try again shortly rather than leaving out-of-date hats until the next change.
+                timer.Start();
+                return;
+            }
             var currentRevision = revision;
             var requestedAt = refreshRequestedAt;
             var snapshot = view.TextSnapshot;
@@ -320,6 +366,8 @@ namespace CursorlessVisualStudio
                     mapSnapshot = snapshot;
                     previousSnapshot = snapshot;
                     previousTargets = map.Targets;
+                    translatedSnapshot = null;
+                    translatedTargets = Array.Empty<HatTarget>();
                     DrawHats();
                     var elapsed = (Stopwatch.GetTimestamp() - requestedAt) * 1000 / Stopwatch.Frequency;
                     Status = $"Cursorless: {map.Targets.Count} visible hats ({elapsed} ms including debounce).";
@@ -397,23 +445,35 @@ namespace CursorlessVisualStudio
             return retained;
         }
 
+        /// <summary>Replaces all hats. Removing and adding in one UI step means no blank frame is shown.</summary>
         private void DrawHats()
         {
             if (map == null || mapSnapshot == null) return;
             layer.RemoveAllAdornments();
-            var background = view.Background as SolidColorBrush;
-            var light = background != null && background.Color.R * 0.299 + background.Color.G * 0.587 + background.Color.B * 0.114 > 140;
+            var light = IsLightBackground();
             foreach (var target in map.Targets)
             {
                 var point = new SnapshotPoint(mapSnapshot, target.CharacterPosition);
                 var line = view.TextViewLines.GetTextViewLineContainingBufferPosition(point);
-                var bounds = line.GetCharacterBounds(point);
-                var visual = HatVisual.Create(target.Mark, light);
-                Canvas.SetLeft(visual, bounds.Left + (bounds.Width - visual.Width) / 2);
-                Canvas.SetTop(visual, line.TextTop - 6);
-                var span = new SnapshotSpan(point, target.Mark.Symbol.Length);
-                layer.AddAdornment(AdornmentPositioningBehavior.TextRelative, span, target, visual, null);
+                if (line != null) AddHat(target, mapSnapshot, line, light);
             }
+        }
+
+        private void AddHat(HatTarget target, ITextSnapshot snapshot, Microsoft.VisualStudio.Text.Formatting.ITextViewLine line, bool light)
+        {
+            var point = new SnapshotPoint(snapshot, target.CharacterPosition);
+            var bounds = line.GetCharacterBounds(point);
+            var visual = HatVisual.Create(target.Mark, light);
+            Canvas.SetLeft(visual, bounds.Left + (bounds.Width - visual.Width) / 2);
+            Canvas.SetTop(visual, line.TextTop - 6);
+            var span = new SnapshotSpan(point, target.Mark.Symbol.Length);
+            layer.AddAdornment(AdornmentPositioningBehavior.TextRelative, span, target, visual, null);
+        }
+
+        private bool IsLightBackground()
+        {
+            var background = view.Background as SolidColorBrush;
+            return background != null && background.Color.R * 0.299 + background.Color.G * 0.587 + background.Color.B * 0.114 > 140;
         }
 
         private void ReportFailure(Exception exception)
@@ -455,6 +515,8 @@ namespace CursorlessVisualStudio
             mapSnapshot = null;
             phraseMap = null;
             phraseSnapshot = null;
+            translatedSnapshot = null;
+            translatedTargets = Array.Empty<HatTarget>();
             previousSnapshot = null;
             previousTargets = Array.Empty<HatTarget>();
             syntaxTree = null;
