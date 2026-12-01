@@ -6,7 +6,7 @@ namespace CursorlessVisualStudio.Core.Engine
     // Ported from the Cursorless engine (MIT licence, Copyright (c) 2021 Brandon Virgil Rule):
     // packages/lib-engine/src/processTargets/targets and its insertion/removal behaviours.
 
-    public enum TargetKind { Untyped, Plain, RawSelection, Token, Line, Paragraph, Document, SubTokenWord, SurroundingPair, Interior }
+    public enum TargetKind { Untyped, Plain, RawSelection, Token, Line, Paragraph, Document, SubTokenWord, SurroundingPair, Interior, Implicit }
     public enum TextualType { Character, Word, Token, Line }
 
     /// <summary>A resolved Cursorless target: a range in the document plus how it behaves when removed.</summary>
@@ -14,8 +14,9 @@ namespace CursorlessVisualStudio.Core.Engine
     {
         private Target(TargetKind kind, Range contentRange, bool isReversed, bool hasExplicitRange, TextualType textualType,
             Range? leadingDelimiter = null, Range? trailingDelimiter = null, Range? interiorRange = null,
-            Range? openingDelimiter = null, Range? closingDelimiter = null)
+            Range? openingDelimiter = null, Range? closingDelimiter = null, string? wordDelimiter = null)
         {
+            this.wordDelimiter = wordDelimiter;
             InteriorRange = interiorRange;
             OpeningDelimiter = openingDelimiter;
             ClosingDelimiter = closingDelimiter;
@@ -33,8 +34,32 @@ namespace CursorlessVisualStudio.Core.Engine
         public bool IsReversed { get; }
         public bool HasExplicitRange { get; }
         public TextualType TextualType { get; }
-        /// <summary>Only untyped targets (marks, "this") lack an explicit scope type.</summary>
-        public bool HasExplicitScopeType => Kind != TargetKind.Untyped;
+        private readonly string? wordDelimiter;
+
+        /// <summary>Only untyped targets (marks, "this") and implicit ones lack an explicit scope type.</summary>
+        public bool HasExplicitScopeType => Kind != TargetKind.Untyped && Kind != TargetKind.Implicit;
+
+        /// <summary>Raw targets contribute no delimiter of their own when text is inserted.</summary>
+        public bool IsRaw => Kind == TargetKind.RawSelection || Kind == TargetKind.Implicit;
+
+        /// <summary>What separates this target from text inserted before or after it ("bring air after bat").</summary>
+        public string InsertionDelimiter
+        {
+            get
+            {
+                switch (Kind)
+                {
+                    case TargetKind.Line: return "\n";
+                    case TargetKind.Paragraph:
+                    case TargetKind.Document: return "\n\n";
+                    case TargetKind.Plain:
+                    case TargetKind.RawSelection:
+                    case TargetKind.Implicit: return "";
+                    case TargetKind.SubTokenWord: return wordDelimiter ?? "";
+                    default: return " ";
+                }
+            }
+        }
         /// <summary>For word targets: the separators around the word within its identifier.</summary>
         public Range? LeadingDelimiter { get; }
         public Range? TrailingDelimiter { get; }
@@ -64,8 +89,12 @@ namespace CursorlessVisualStudio.Core.Engine
             new Target(TargetKind.Paragraph, range, isReversed, true, TextualType.Line);
         public static Target Document(Range range, bool isReversed) =>
             new Target(TargetKind.Document, range, isReversed, true, TextualType.Line);
-        public static Target SubTokenWord(Range range, bool isReversed, Range? leading, Range? trailing) =>
-            new Target(TargetKind.SubTokenWord, range, isReversed, true, TextualType.Word, leading, trailing);
+        public static Target SubTokenWord(Range range, bool isReversed, Range? leading, Range? trailing, string insertionDelimiter) =>
+            new Target(TargetKind.SubTokenWord, range, isReversed, true, TextualType.Word, leading, trailing, wordDelimiter: insertionDelimiter);
+
+        /// <summary>A target nobody named, such as the cursor in "bring air" (ImplicitTarget).</summary>
+        public static Target Implicit(Range range, bool isReversed) =>
+            new Target(TargetKind.Implicit, range, isReversed, true, TextualType.Character);
         public static Target SurroundingPair(Range range, bool isReversed, Range interior, Range opening, Range closing) =>
             new Target(TargetKind.SurroundingPair, range, isReversed, true, TextualType.Token, interiorRange: interior,
                 openingDelimiter: opening, closingDelimiter: closing);
@@ -108,6 +137,7 @@ namespace CursorlessVisualStudio.Core.Engine
                 case TargetKind.Plain:
                 case TargetKind.RawSelection:
                 case TargetKind.Document:
+                case TargetKind.Implicit:
                     return ContentRange;
                 case TargetKind.Untyped:
                     // Inside a run of whitespace, adjacent whitespace is not removed.
@@ -145,10 +175,10 @@ namespace CursorlessVisualStudio.Core.Engine
                 case TargetKind.Interior:
                     return Interior(document, InteriorRange!.Value.Union(end.InteriorRange!.Value), isReversed);
                 case TargetKind.SubTokenWord:
-                    return new Target(Kind, range, isReversed, true, TextualType, LeadingDelimiter, end.TrailingDelimiter);
+                    return new Target(Kind, range, isReversed, true, TextualType, LeadingDelimiter, end.TrailingDelimiter, wordDelimiter: wordDelimiter);
                 default:
                     return new Target(Kind, range, isReversed, HasExplicitRange, TextualType, LeadingDelimiter, TrailingDelimiter,
-                        InteriorRange, OpeningDelimiter, ClosingDelimiter);
+                        InteriorRange, OpeningDelimiter, ClosingDelimiter, wordDelimiter);
             }
         }
     }

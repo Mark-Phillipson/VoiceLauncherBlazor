@@ -47,6 +47,25 @@ namespace CursorlessVisualStudio.Core.Engine
                             : Ranges.Continuous(document, target.IsReversed, targets[startIndex], targets[endIndex], true, true) };
                     };
                 }
+                case "relativeScope":
+                {
+                    // "next line", "previous two tokens", "token" with offset 0 ("this token and the next").
+                    var handler = Handler(modifier, languageId, captures);
+                    var offset = (int?)modifier["offset"] ?? throw new FormatException("A relative modifier has no offset.");
+                    var length = (int?)modifier["length"] ?? 1;
+                    var direction = Json.Text(modifier["direction"]) == "backward" ? Direction.Backward : Direction.Forward;
+                    var isEvery = Json.Flag(modifier["isEvery"]);
+                    return (target, _) =>
+                    {
+                        var scopes = (offset == 0
+                            ? RelativeInclusive(document, handler, target, length, direction)
+                            : RelativeExclusive(document, handler, target, offset, length, direction, captures)).ToList();
+                        if (scopes.Count < length)
+                            throw new CursorlessCommandException("OutOfRangeError", $"Scope '{handler.ScopeType}' #{offset + length} is out of range");
+                        if (isEvery) return scopes.SelectMany(scope => scope.GetTargets(target.IsReversed)).ToList();
+                        return ScopeRange(document, target.IsReversed, scopes[0], scopes[scopes.Count - 1]);
+                    };
+                }
                 case "interiorOnly":
                 {
                     // "inside air": the inside of the nearest pair; "inside pair air": that pair's inside.
@@ -121,7 +140,58 @@ namespace CursorlessVisualStudio.Core.Engine
                 new ScopeRequirements { Containment = Containment.Required, AllowAdjacentScopes = allowAdjacent })
                 .Skip(ancestorIndex).FirstOrDefault();
 
-        private static Scope? PreferredScopeTouching(TextDocument document, ScopeHandler handler, Position position)
+        private static IEnumerable<Scope> RelativeInclusive(TextDocument document, ScopeHandler handler, Target target, int length, Direction direction)
+        {
+            var range = target.ContentRange;
+            var initial = PreferredScopeTouching(document, handler, direction == Direction.Forward ? range.Start : range.End, direction)?.Domain
+                ?? throw NoContainingScope(handler.ScopeType);
+            return handler.GenerateScopes(document, direction == Direction.Forward ? initial.Start : initial.End, direction,
+                new ScopeRequirements { SkipAncestorScopes = true }).Take(length);
+        }
+
+        private static IEnumerable<Scope> RelativeExclusive(TextDocument document, ScopeHandler handler, Target target, int offset, int length,
+            Direction direction, LanguageCaptures? captures)
+        {
+            var range = target.ContentRange;
+            var initial = direction == Direction.Forward ? range.End : range.Start;
+            // From an empty target, skip scopes starting there; otherwise only those starting inside it.
+            var scopes = handler.GenerateScopes(document, initial, direction, new ScopeRequirements
+            {
+                Containment = range.IsEmpty ? Containment.Disallowed : Containment.DisallowedIfStrict,
+                SkipAncestorScopes = true
+            });
+            var excluded = ExcludedInteriors(document, handler, initial, direction, captures);
+            if (excluded.Count > 0) scopes = scopes.Where(scope => !excluded.Any(interior => ScopeHandler.Contains(interior, scope.Domain)));
+            return scopes.Skip(offset - 1).Take(length);
+        }
+
+        /// <summary>
+        /// "next pair" from inside a pair should not pick pairs nested within the one around the
+        /// cursor, so scopes inside the containing scope's interior are skipped.
+        /// </summary>
+        private static List<Range> ExcludedInteriors(TextDocument document, ScopeHandler handler, Position initial, Direction direction, LanguageCaptures? captures)
+        {
+            var containing = handler.GenerateScopes(document, initial, direction, new ScopeRequirements
+            {
+                Containment = Containment.Required,
+                AllowAdjacentScopes = true,
+                SkipAncestorScopes = true
+            }).FirstOrDefault()?.GetTargets(false).FirstOrDefault();
+            if (containing == null) return new List<Range>();
+            var interior = containing.GetInterior(document);
+            if (interior != null)
+            {
+                var full = interior.Kind == TargetKind.Interior ? interior.InteriorRange!.Value : interior.ContentRange;
+                return ScopeHandler.Contains(full, initial) ? new List<Range>() : new List<Range> { full };
+            }
+            // Languages without an "interior" scope (plain text) exclude nothing. With a syntax tree,
+            // Cursorless looks for interiors inside the containing scope; for the scopes supported here
+            // there are none, so it excludes the containing scope itself.
+            return captures == null || ReferenceEquals(captures, LanguageCaptures.None)
+                ? new List<Range>() : new List<Range> { containing.ContentRange };
+        }
+
+        private static Scope? PreferredScopeTouching(TextDocument document, ScopeHandler handler, Position position, Direction? forceDirection = null)
         {
             var candidates = handler.GenerateScopes(document, position, Direction.Forward, new ScopeRequirements
             {
@@ -133,7 +203,10 @@ namespace CursorlessVisualStudio.Core.Engine
             {
                 case 0: return null;
                 case 1: return candidates[0];
-                case 2: return handler.IsPreferredOver(document, candidates[0], candidates[1]) ?? false ? candidates[0] : candidates[1];
+                case 2:
+                    if (forceDirection == Direction.Forward) return candidates[1];
+                    if (forceDirection == Direction.Backward) return candidates[0];
+                    return handler.IsPreferredOver(document, candidates[0], candidates[1]) ?? false ? candidates[0] : candidates[1];
                 default: throw new InvalidOperationException("Expected no more than 2 scope candidates.");
             }
         }

@@ -73,10 +73,10 @@ namespace TestProjectxUnit.Cursorless
         [InlineData("""{"name":"wrapWithPairedDelimiter","left":"(","right":")","target":{"type":"primitive","mark":{"type":"decoratedSymbol","symbolColor":"default","character":"a"}}}""")]
         [InlineData("""{"name":"setSelection","target":{"type":"range","rangeType":"vertical","anchor":{"type":"primitive"},"active":{"type":"primitive"},"excludeAnchor":false,"excludeActive":false}}""")]
         [InlineData("""{"name":"setSelection","target":{"type":"primitive","modifiers":[{"type":"containingScope","scopeType":{"type":"namedFunction"}}],"mark":{"type":"decoratedSymbol","symbolColor":"default","character":"a"}}}""")]
-        [InlineData("""{"name":"setSelection","target":{"type":"primitive","modifiers":[{"type":"relativeScope","scopeType":{"type":"line"},"offset":1,"length":1,"direction":"forward"}]}}""")]
+        [InlineData("""{"name":"setSelection","target":{"type":"primitive","modifiers":[{"type":"extendThroughEndOf"}]}}""")]
         [InlineData("""{"name":"setSelection","target":{"type":"primitive","modifiers":[{"type":"containingScope","scopeType":{"type":"surroundingPair","delimiter":"any"}}]}}""")]
         [InlineData("""{"name":"setSelection","target":{"type":"primitive","mark":{"type":"that"}}}""")]
-        [InlineData("""{"name":"setSelection","target":{"type":"implicit"}}""")]
+        [InlineData("""{"name":"insertCopyAfter","target":{"type":"primitive"}}""")]
         [InlineData("""{"name":"setSelection","target":{"type":"range","anchor":{"type":"primitive","modifiers":[{"type":"everyScope","scopeType":{"type":"line"}}]},"active":{"type":"primitive"}}}""")]
         public void Unimplemented_IsRefusedRatherThanApproximated(string action)
         {
@@ -144,6 +144,105 @@ namespace TestProjectxUnit.Cursorless
                 Run("setSelection", target, document, new Hats(), new Selection(new Position(1, 0), new Position(1, 0))));
             Assert.Equal("NoContainingScopeError", exception.ErrorName);
         }
+
+        [Fact]
+        public void ChuckNextLine_OnCrlfDocument_RemovesTheFollowingLine()
+        {
+            var document = new TextDocument("int a;\r\nint b;\r\nint c;");
+            var target = new JObject { ["type"] = "primitive", ["modifiers"] = new JArray(Relative("line", 1, 1, "forward")) };
+            var result = Run("remove", target, document, new Hats(), new Selection(new Position(0, 2), new Position(0, 2)));
+
+            Assert.Equal("int a;\r\nint c;", result.Document.Text);
+        }
+
+        [Fact]
+        public void TakePreviousTwoTokens_SelectsFromTheFirstToTheSecond()
+        {
+            var document = new TextDocument("var total = count + 1;");
+            var target = new JObject { ["type"] = "primitive", ["modifiers"] = new JArray(Relative("token", 1, 2, "backward")) };
+            var result = Run("setSelection", target, document, new Hats(), new Selection(new Position(0, 18), new Position(0, 18)));
+
+            Assert.Equal("= count", document.GetText(Assert.Single(result.Selections).Range));
+        }
+
+        [Fact]
+        public void NextLine_OnTheLastLine_IsOutOfRange()
+        {
+            var target = new JObject { ["type"] = "primitive", ["modifiers"] = new JArray(Relative("line", 1, 1, "forward")) };
+            var exception = Assert.Throws<CursorlessCommandException>(() =>
+                Run("setSelection", target, new TextDocument("only\r\n"), new Hats(), new Selection(new Position(1, 0), new Position(1, 0))));
+            Assert.Equal("OutOfRangeError", exception.ErrorName);
+        }
+
+        [Fact]
+        public void BringLineAfterLine_OnCrlfDocument_InsertsCrlfAndKeepsIndentation()
+        {
+            var document = new TextDocument("class C\r\n{\r\n    int a;\r\n    int b;\r\n}\r\n");
+            var hats = new Hats { ["default.a"] = Span(2, 8, 2, 9), ["default.b"] = Span(3, 8, 3, 9) };
+            var command = new JObject
+            {
+                ["version"] = 7,
+                ["action"] = new JObject
+                {
+                    ["name"] = "replaceWithTarget",
+                    ["source"] = WithModifier(Hat("default", "a"), Containing("line")),
+                    ["destination"] = new JObject { ["type"] = "primitive", ["insertionMode"] = "after", ["target"] = Hat("default", "b") },
+                },
+            };
+            var result = CursorlessEngine.Execute(command, new EditorState(document, new[] { new Selection(new Position(0, 0), new Position(0, 0)) }), hats);
+
+            // "b" inherits "line" from the source, so the copy goes on its own line after it.
+            Assert.Equal("class C\r\n{\r\n    int a;\r\n    int b;\r\n    int a;\r\n}\r\n", result.Document.Text);
+            Assert.All(result.Edits, edit => Assert.DoesNotContain("\n", edit.Text.Replace("\r\n", "")));
+            Assert.Equal(Span(4, 4, 4, 10), Assert.Single(result.ThatTargets!).ContentRange);
+        }
+
+        [Fact]
+        public void BringAir_InsertsAtTheCursorAndMarksTheSource()
+        {
+            var document = new TextDocument("var total = count;\r\n");
+            var command = new JObject
+            {
+                ["version"] = 7,
+                ["action"] = new JObject
+                {
+                    ["name"] = "replaceWithTarget",
+                    ["source"] = Hat("default", "c"),
+                    ["destination"] = new JObject { ["type"] = "implicit" },
+                },
+            };
+            var result = CursorlessEngine.Execute(command, new EditorState(document, new[] { new Selection(new Position(1, 0), new Position(1, 0)) }),
+                new Hats { ["default.c"] = Span(0, 12, 0, 17) });
+
+            Assert.Equal("var total = count;\r\ncount", result.Document.Text);
+            Assert.Equal(new Selection(new Position(1, 5), new Position(1, 5)), Assert.Single(result.Selections));
+            Assert.Equal(Span(0, 12, 0, 17), Assert.Single(result.SourceTargets!).ContentRange);
+        }
+
+        [Fact]
+        public void SwapAirWithBat_ExchangesTheTokensInOneEditSet()
+        {
+            var document = new TextDocument("first + second");
+            var command = new JObject
+            {
+                ["version"] = 7,
+                ["action"] = new JObject { ["name"] = "swapTargets", ["target1"] = Hat("default", "f"), ["target2"] = Hat("default", "s") },
+            };
+            var result = CursorlessEngine.Execute(command, new EditorState(document, new[] { new Selection(new Position(0, 0), new Position(0, 0)) }),
+                new Hats { ["default.f"] = Span(0, 0, 0, 5), ["default.s"] = Span(0, 8, 0, 14) });
+
+            Assert.Equal("second + first", result.Document.Text);
+            Assert.Equal(2, result.Edits.Count);
+        }
+
+        private static JObject Relative(string scopeType, int offset, int length, string direction) => new()
+        {
+            ["type"] = "relativeScope",
+            ["scopeType"] = new JObject { ["type"] = scopeType },
+            ["offset"] = offset,
+            ["length"] = length,
+            ["direction"] = direction,
+        };
 
         [Fact]
         public void TextDocument_TreatsCrLfAsOneLineBreak()

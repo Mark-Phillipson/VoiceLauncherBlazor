@@ -83,6 +83,8 @@ With Talon, the [community](https://github.com/talonhub/community) repository, a
 - Text scopes, on a hat or on `this`: `token`, `line`, `sub` (word within an identifier, split on `_` and camelCase), `char`, `block` (paragraph), `file`, `identifier`, and `paint` (non-whitespace run). For example `chuck line air`, `take block`, `change sub`. These are Cursorless's default spoken forms; yours come from `cursorless-settings` (for example, if `modifier_scope_types.csv` has `word, word`, say `word` instead of `sub`).
 - Pairs: `round`, `curly`, `box`, `diamond`, `quad`, `twin`, `skis`, `string`, and `pair` (any of them), plus `inside` and `bounds`. For example `take round`, `change inside`, `chuck bounds curly air`, `take every pair`. In C#, brackets and quotes inside strings and comments only pair with each other, comparison and shift operators and `=>` are not angle brackets, and `@"..."` strings count as quotes, following Cursorless's C# rules.
 - `every` and ordinals: `take every line`, `chuck every token air`, `take first sub air`, `chuck last char`, `take second past fourth sub air`
+- Relative scopes: `chuck next line`, `take previous token`, `take next two tokens`, `take two lines` (this line and the next), `take next round`. From inside a pair, `next pair` skips the pairs nested inside it. A number needs a scope after it: `take line air and next two` is not Cursorless grammar, and Talon rejects it.
+- `bring`, `move`, and `swap`: `bring air` (to the cursor), `bring air to bat`, `bring line air after bat` (bat is inferred to be a line too), `bring air and bat to cap`, `move air before bat`, `swap air with bat`. Inserted lines take the target's indentation and the file's line endings.
 - Inheritance as in Cursorless: `chuck line air and bat` removes both lines
 - `toggle hats`
 
@@ -104,7 +106,7 @@ Talon also touches a signal file when a phrase starts. The extension keeps the h
 
 ### Limits
 
-- Only the commands above are implemented. Everything else is refused with an error: Talon logs it, the status bar shows it, and nothing is selected or edited. That includes other actions (`bring`, `pour`, `wrap`, ...), code scopes (`funk`, `arg`, `state`, `item`, `type`, ...), `inside` on a code scope (`inside funk`), `void` (whitespace pairs), relative scopes (`next line`, `previous token`), `head`/`tail`, `every line air past bat`, and vertical ranges. Because the whole Cursorless grammar becomes active in Visual Studio, expect those errors for anything not listed above.
+- Only the commands above are implemented. Everything else is refused with an error: Talon logs it, the status bar shows it, and nothing is selected or edited. That includes other actions (`pour`, `drink`, `clone`, `wrap`, snippets, ...), code scopes (`funk`, `arg`, `state`, `item`, `type`, ...), `inside` on a code scope (`inside funk`), `void` (whitespace pairs), `head`/`tail`, `every line air past bat`, and vertical ranges. Because the whole Cursorless grammar becomes active in Visual Studio, expect those errors for anything not listed above.
 - In CSS, SCSS, and LESS files `-` joins identifiers (as in Cursorless), so `margin-top` is one token with two `sub`s; elsewhere only `_` does.
 - Outside C#, pairs are matched as plain text. Cursorless's own rules for CSS, XML, and Markdown (for example, ignoring brackets inside comments) are not applied.
 - Only Cursorless command version 7 is accepted (cursorless-talon as of September 2026). A cursorless-talon that sends a different version is refused until it has been checked.
@@ -148,6 +150,20 @@ dotnet test .\TestProjectxUnit\TestProjectxUnit.csproj --configuration Debug --f
 `CursorlessHatTests` cover uppercase/lowercase separation, lexical spans/trivia, CSS/XML/plain-text fallback, string words and opening quotes (including escaped, raw, UTF-8, nested, and interpolated strings), clipped words, multiline/disjoint visibility, assignment stability, priority on exhaustion, empty/incomplete code, Unicode, and invalid/canceled requests. Native rendering and commands must also be checked in the experimental IDE, not a browser.
 
 Manual checks: select `A` versus `a`, scroll vertically/horizontally, toggle wrapping/outlining, edit/undo, switch documents, change zoom/theme, toggle hats, and close/reopen views. Check that document contents and dirty state are unchanged by hats/selection. A 100 ms p95 refresh target is a goal, not a measured guarantee from a single status-bar timing.
+
+### Version 0.8.0 (2026-12-01)
+
+- Debug VSIX build: zero warnings/errors; all **93** focused xUnit tests passed.
+- Conformance at Cursorless commit `3c77c478`: **508** of 3,016 fixtures pass (up from 446), **0** fail. 62 of the 153 bring/move/swap fixtures pass; the others use code scopes or pairs in other languages.
+- Relative scopes verified by voice by the user.
+- **Not yet verified in a running IDE:** `bring`, `move`, and `swap` by voice, including undo as one step and line endings in a CRLF file.
+
+### Version 0.7.0 (2026-12-01)
+
+- Debug VSIX build: zero warnings/errors; all **90** focused xUnit tests passed.
+- Conformance at Cursorless commit `3c77c478`: **446** of 3,016 fixtures pass (up from 332), **0** fail. Almost all of the remaining gap is code scopes (`item`, `value`, `name`, `type`, `arg`, `state`, `funk`, `call`, ...), pairs in languages that need a syntax tree, and further actions (`bring`, `pour`, `drink`, snippets).
+- Pairs, `inside`, and `bounds` verified by voice by the user.
+- **Not yet verified in a running IDE:** relative scopes by voice.
 
 ### Version 0.6.0 (2026-12-01)
 

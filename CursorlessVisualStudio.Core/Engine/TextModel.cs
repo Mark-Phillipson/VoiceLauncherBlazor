@@ -84,15 +84,21 @@ namespace CursorlessVisualStudio.Core.Engine
 
     public sealed class TextEdit
     {
-        public TextEdit(Range range, string text)
+        public TextEdit(Range range, string text, bool isReplace = false)
         {
             Range = range;
             Text = text ?? throw new ArgumentNullException(nameof(text));
+            IsReplace = isReplace;
         }
 
         /// <summary>The range to replace, in the document before any edit of the command.</summary>
         public Range Range { get; }
         public string Text { get; }
+        /// <summary>
+        /// For an insertion: an empty selection at the insertion point stays before the new text
+        /// (as when inserting "after" a target) instead of moving past it.
+        /// </summary>
+        public bool IsReplace { get; }
     }
 
     /// <summary>
@@ -120,6 +126,8 @@ namespace CursorlessVisualStudio.Core.Engine
 
         public string Text { get; }
         public int LineCount => lineStarts.Count;
+        /// <summary>The document's line ending, taken from its first line break; "\n" if it has none.</summary>
+        public string Eol => lineEnds.Count > 1 && lineStarts[1] - lineEnds[0] == 2 ? "\r\n" : "\n";
 
         public Range LineRange(int line) => new Range(new Position(line, 0), new Position(line, LineLength(line)));
         public string LineText(int line) => Text.Substring(lineStarts[CheckLine(line)], LineLength(line));

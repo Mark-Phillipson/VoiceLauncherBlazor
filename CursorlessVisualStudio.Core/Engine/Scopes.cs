@@ -453,7 +453,8 @@ namespace CursorlessVisualStudio.Core.Engine
             {
                 Range? leading = index > 0 && range.Start > ranges[index - 1].End ? new Range(ranges[index - 1].End, range.Start) : (Range?)null;
                 Range? trailing = index + 1 < ranges.Count && ranges[index + 1].Start > range.End ? new Range(range.End, ranges[index + 1].Start) : (Range?)null;
-                return new[] { Target.SubTokenWord(range, reversed, leading, trailing) };
+                var delimiter = leading ?? trailing;
+                return new[] { Target.SubTokenWord(range, reversed, leading, trailing, delimiter == null ? "" : document.GetText(delimiter.Value)) };
             })).ToList();
             if (direction == Direction.Backward) scopes.Reverse();
             return scopes;

@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011" xmlns:d="http://schemas.microsoft.com/developer/vsx-schema-design/2011">
   <Metadata>
-    <Identity Id="CursorlessVisualStudio.699a2b04-31c6-46cf-9670-cef761dcc83a" Version="0.6.0" Language="en-GB" Publisher="Mark Phillipson" />
+    <Identity Id="CursorlessVisualStudio.699a2b04-31c6-46cf-9670-cef761dcc83a" Version="0.8.0" Language="en-GB" Publisher="Mark Phillipson" />
     <DisplayName>Cursorless Visual Studio</DisplayName>
-    <Description xml:space="preserve">Case-sensitive hats on visible text, with C# token and string-word targets. Talon voice commands (Cursorless take, chuck, change, pre, post, with text scopes such as line and sub, and surrounding pairs) plus a keyboard-accessible selection dialog.</Description>
+    <Description xml:space="preserve">Case-sensitive hats on visible text, with C# token and string-word targets. Talon voice commands (Cursorless take, chuck, change, pre, post, bring, move, swap, with text scopes such as line and sub, surrounding pairs, and relative scopes) plus a keyboard-accessible selection dialog.</Description>
     <Icon>Assets\cursorless-icon.png</Icon>
     <PreviewImage>Assets\cursorless-preview.png</PreviewImage>
   </Metadata>

@@ -114,7 +114,11 @@ namespace TestProjectxUnit.Cursorless
                     return $"thatMark differs.\nExpected: {expectedThat.ToString(Newtonsoft.Json.Formatting.None)}\nActual:   {actualThat.ToString(Newtonsoft.Json.Formatting.None)}";
             }
             if (expected["sourceMark"] is JToken expectedSource)
-                return $"Expected a sourceMark, which no supported action produces: {expectedSource.ToString(Newtonsoft.Json.Formatting.None)}";
+            {
+                var actualSource = result.SourceTargets == null ? (JToken)JValue.CreateNull() : new JArray(result.SourceTargets.Select(SerializeTarget));
+                if (!JToken.DeepEquals(expectedSource, actualSource))
+                    return $"sourceMark differs.\nExpected: {expectedSource.ToString(Newtonsoft.Json.Formatting.None)}\nActual:   {actualSource.ToString(Newtonsoft.Json.Formatting.None)}";
+            }
             return null;
         }
 

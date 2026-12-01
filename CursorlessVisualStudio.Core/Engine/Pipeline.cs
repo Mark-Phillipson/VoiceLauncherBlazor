@@ -154,7 +154,9 @@ namespace CursorlessVisualStudio.Core.Engine
                 case "list": return ((JArray)target["elements"]!).OfType<JObject>().SelectMany(Process).ToList();
                 case "range": return ProcessRange(target);
                 case "primitive": return ProcessPrimitive(target);
-                default: throw new NotSupportedException("Targets without a mark, such as 'past air', are not supported in Visual Studio yet.");
+                // The selections, as in the destination of "bring air". No modifiers apply.
+                case "implicit": return state.Selections.Select(selection => Target.Implicit(selection.Range, selection.IsReversed)).ToList();
+                default: throw new NotSupportedException($"'{Json.Text(target["type"]) ?? "?"}' targets are not supported in Visual Studio yet.");
             }
         }
 

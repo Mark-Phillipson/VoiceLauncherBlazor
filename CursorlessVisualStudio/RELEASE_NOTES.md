@@ -1,3 +1,30 @@
+# Cursorless Visual Studio 0.8.0
+
+Publisher: MSP Systems  
+Author: Mark Phillipson
+
+## Highlights
+
+- Adds `bring`, `move`, and `swap`, with `to`, `before`, and `after` destinations, bringing to the cursor, and lists of sources.
+- Inserted text uses the file's line endings and the target's indentation.
+
+## Notes
+
+- 508 of the Cursorless project's recorded test fixtures now pass against the engine, with none failing.
+
+# Cursorless Visual Studio 0.7.0
+
+Publisher: MSP Systems  
+Author: Mark Phillipson
+
+## Highlights
+
+- Adds relative scopes: `next line`, `previous token`, `next two tokens`, `next round`, and the like, for every supported scope.
+
+## Notes
+
+- 446 of the Cursorless project's recorded test fixtures now pass against the engine, with none failing.
+
 # Cursorless Visual Studio 0.6.0
 
 Publisher: MSP Systems  
