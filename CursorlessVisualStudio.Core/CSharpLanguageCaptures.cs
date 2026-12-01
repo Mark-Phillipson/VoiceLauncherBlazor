@@ -67,7 +67,7 @@ namespace CursorlessVisualStudio.Core
                 }
             }
 
-            return new LanguageCaptures(fragments, disqualified);
+            return new LanguageCaptures(fragments, disqualified, codeScopes: CSharpCodeScopes.Create(tree, document));
         }
 
         private static bool IsDisqualified(SyntaxToken token)

@@ -1,3 +1,17 @@
+# Cursorless Visual Studio 0.9.0
+
+Publisher: MSP Systems  
+Author: Mark Phillipson
+
+## Highlights
+
+- Adds C# code scopes from Roslyn: `funk`, `state`, `arg`, `call`, `class`, `name`, `type`, `value`, `item`, `branch`, `condition`, `lambda`, `comment`, `string`, and more, with every action and modifier (`chuck funk`, `change arg`, `take inside funk`, `take every arg`).
+- `item` finds comma-separated items in brackets and on lines in every file type.
+
+## Notes
+
+- All 269 of the Cursorless project's C# scope tests pass against the engine, and 544 of its recorded command tests, with none failing.
+
 # Cursorless Visual Studio 0.8.0
 
 Publisher: MSP Systems  

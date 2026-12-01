@@ -25,28 +25,59 @@ namespace TestProjectxUnit.Cursorless
             var repository = FindRepository();
             var root = Environment.GetEnvironmentVariable("CURSORLESS_FIXTURES_DIR")
                 ?? Path.Combine(repository, "CursorlessVisualStudio", ".cursorless-upstream", "resources", "fixtures", "recorded");
-            if (!Directory.Exists(root))
-            {
-                output.WriteLine($"Cursorless fixtures not found at {root}. Run CursorlessVisualStudio/Get-CursorlessFixtures.ps1.");
-                Assert.True(Environment.GetEnvironmentVariable("CURSORLESS_FIXTURES_REQUIRED") != "1",
-                    "CURSORLESS_FIXTURES_REQUIRED is set but the fixtures are missing.");
-                return;
-            }
-
+            if (!FixturesPresent(root)) return;
             var results = Directory.EnumerateFiles(root, "*.yml", SearchOption.AllDirectories)
                 .Select(path => RecordedFixture.Run(root, path))
                 .OrderBy(result => result.Name, StringComparer.Ordinal)
                 .ToList();
+            Check(repository, results, BaselineFile, "Cursorless recorded fixtures");
+        }
+
+        /// <summary>
+        /// Upstream's scope tests: every scope of a type in a small snippet, with its exact content,
+        /// removal, domain, and delimiter ranges. Run for C# (Roslyn) and plain text.
+        /// </summary>
+        [Fact]
+        public void ScopeFixtures_SupportedFixturesPassAndBaselineHolds()
+        {
+            var repository = FindRepository();
+            var upstream = Path.Combine(repository, "CursorlessVisualStudio", ".cursorless-upstream");
+            var root = Path.Combine(upstream, "resources", "fixtures", "scopes");
+            if (!FixturesPresent(root)) return;
+            var facetSource = Path.Combine(upstream, "packages", "lib-common", "src", "scopeSupportFacets");
+            var facets = ScopeFixture.ReadFacets(Path.Combine(facetSource, "scopeSupportFacetInfos.ts"));
+            var plaintextFacets = ScopeFixture.ReadFacets(Path.Combine(facetSource, "PlaintextScopeSupportFacetInfos.ts"));
+            var results = new[] { "csharp", "plaintext" }
+                .SelectMany(language => Directory.EnumerateFiles(Path.Combine(root, language), "*.scope", SearchOption.AllDirectories)
+                    .Select(path => ScopeFixture.Run(root, path, language == "plaintext" ? plaintextFacets : facets)))
+                .OrderBy(result => result.Name, StringComparer.Ordinal)
+                .ToList();
+            Check(repository, results, ScopeBaselineFile, "Cursorless scope fixtures");
+        }
+
+        private const string ScopeBaselineFile = "CursorlessScopeFixtureBaseline.txt";
+
+        private bool FixturesPresent(string root)
+        {
+            if (Directory.Exists(root)) return true;
+            output.WriteLine($"Cursorless fixtures not found at {root}. Run CursorlessVisualStudio/Get-CursorlessFixtures.ps1.");
+            Assert.True(Environment.GetEnvironmentVariable("CURSORLESS_FIXTURES_REQUIRED") != "1",
+                "CURSORLESS_FIXTURES_REQUIRED is set but the fixtures are missing.");
+            return false;
+        }
+
+        private void Check(string repository, List<FixtureResult> results, string baselineFile, string title)
+        {
             var passed = results.Where(result => result.Outcome == FixtureOutcome.Passed).Select(result => result.Name).ToList();
             var failed = results.Where(result => result.Outcome == FixtureOutcome.Failed).ToList();
 
-            var baselinePath = Path.Combine(repository, "TestProjectxUnit", "Cursorless", BaselineFile);
+            var baselinePath = Path.Combine(repository, "TestProjectxUnit", "Cursorless", baselineFile);
             var baseline = File.Exists(baselinePath)
                 ? File.ReadAllLines(baselinePath).Where(line => line.Length > 0 && !line.StartsWith('#')).ToHashSet(StringComparer.Ordinal)
                 : new HashSet<string>(StringComparer.Ordinal);
             if (Environment.GetEnvironmentVariable("UPDATE_CURSORLESS_BASELINE") == "1")
             {
-                File.WriteAllLines(baselinePath, new[] { "# Cursorless recorded fixtures that the Visual Studio engine passes. Regenerate with UPDATE_CURSORLESS_BASELINE=1." }
+                File.WriteAllLines(baselinePath, new[] { $"# {title} that the Visual Studio engine passes. Regenerate with UPDATE_CURSORLESS_BASELINE=1." }
                     .Concat(passed));
                 baseline = passed.ToHashSet(StringComparer.Ordinal);
             }

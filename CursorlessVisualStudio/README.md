@@ -84,6 +84,7 @@ With Talon, the [community](https://github.com/talonhub/community) repository, a
 - Pairs: `round`, `curly`, `box`, `diamond`, `quad`, `twin`, `skis`, `string`, and `pair` (any of them), plus `inside` and `bounds`. For example `take round`, `change inside`, `chuck bounds curly air`, `take every pair`. In C#, brackets and quotes inside strings and comments only pair with each other, comparison and shift operators and `=>` are not angle brackets, and `@"..."` strings count as quotes, following Cursorless's C# rules.
 - `every` and ordinals: `take every line`, `chuck every token air`, `take first sub air`, `chuck last char`, `take second past fourth sub air`
 - Relative scopes: `chuck next line`, `take previous token`, `take next two tokens`, `take two lines` (this line and the next), `take next round`. From inside a pair, `next pair` skips the pairs nested inside it. A number needs a scope after it: `take line air and next two` is not Cursorless grammar, and Talon rejects it.
+- C# code scopes, from Roslyn: `funk`, `state`, `arg`, `arg list`, `call`, `callee`, `class`, `name`, `type`, `value`, `item`, `key`, `map`, `list`, `branch`, `condition`, `if state`, `lambda`, `attribute`, `comment`, and `string`. They work with every action, modifier, and ordinal above: `chuck funk`, `change arg`, `take state`, `take every arg`, `bring name air`, `take inside funk`, `chuck next state`, `take condition`. `item` also finds comma-separated items in any brackets or on a line with commas, in every file type.
 - `bring`, `move`, and `swap`: `bring air` (to the cursor), `bring air to bat`, `bring line air after bat` (bat is inferred to be a line too), `bring air and bat to cap`, `move air before bat`, `swap air with bat`. Inserted lines take the target's indentation and the file's line endings.
 - Inheritance as in Cursorless: `chuck line air and bat` removes both lines
 - `toggle hats`
@@ -106,7 +107,7 @@ Talon also touches a signal file when a phrase starts. The extension keeps the h
 
 ### Limits
 
-- Only the commands above are implemented. Everything else is refused with an error: Talon logs it, the status bar shows it, and nothing is selected or edited. That includes other actions (`pour`, `drink`, `clone`, `wrap`, snippets, ...), code scopes (`funk`, `arg`, `state`, `item`, `type`, ...), `inside` on a code scope (`inside funk`), `void` (whitespace pairs), `head`/`tail`, `every line air past bat`, and vertical ranges. Because the whole Cursorless grammar becomes active in Visual Studio, expect those errors for anything not listed above.
+- Only the commands above are implemented. Everything else is refused with an error: Talon logs it, the status bar shows it, and nothing is selected or edited. That includes other actions (`pour`, `drink`, `clone`, `wrap`, snippets, ...), code scopes in files other than C# (outside C# only `item` and the text scopes work), `void` (whitespace pairs), `sentence`, `url`, `head`/`tail`, `every line air past bat`, and vertical ranges. Because the whole Cursorless grammar becomes active in Visual Studio, expect those errors for anything not listed above.
 - In CSS, SCSS, and LESS files `-` joins identifiers (as in Cursorless), so `margin-top` is one token with two `sub`s; elsewhere only `_` does.
 - Outside C#, pairs are matched as plain text. Cursorless's own rules for CSS, XML, and Markdown (for example, ignoring brackets inside comments) are not applied.
 - Only Cursorless command version 7 is accepted (cursorless-talon as of September 2026). A cursorless-talon that sends a different version is refused until it has been checked.
@@ -133,7 +134,9 @@ Every fixture gets one of four outcomes:
 - **NotSupported:** the engine refused a feature it does not implement yet. The summary ranks these reasons, which makes it the to-do list.
 - **OutOfScope:** the fixture checks something this engine deliberately does not model, such as upstream's hat allocation, flash decorations, or the clipboard.
 
-[CursorlessFixtureBaseline.txt](../TestProjectxUnit/Cursorless/CursorlessFixtureBaseline.txt) lists the fixtures that pass; the test fails if any of them stops passing. To extend the engine, pick the top NotSupported reason, implement it from the upstream source, run the test until nothing fails, then record the new passes with `$env:UPDATE_CURSORLESS_BASELINE='1'`. To move to newer fixtures, change the pinned commit in `Get-CursorlessFixtures.ps1`. Without the fixtures the test passes with a message, unless `CURSORLESS_FIXTURES_REQUIRED=1` is set.
+A second test runs upstream's **scope fixtures** for C# and plain text: each `.scope` file is a small snippet with every scope of one type written out, including its content, removal, domain, delimiters, and insertion delimiter. The engine's output is serialized in the same format and compared as text. The C# code scopes come from [CSharpCodeScopes.cs](../CursorlessVisualStudio.Core/CSharpCodeScopes.cs), a Roslyn port of upstream's tree-sitter query `queries/csharp.scm`, with each section naming the query pattern it reproduces.
+
+[CursorlessFixtureBaseline.txt](../TestProjectxUnit/Cursorless/CursorlessFixtureBaseline.txt) and [CursorlessScopeFixtureBaseline.txt](../TestProjectxUnit/Cursorless/CursorlessScopeFixtureBaseline.txt) list the fixtures that pass; the test fails if any of them stops passing. To extend the engine, pick the top NotSupported reason, implement it from the upstream source, run the test until nothing fails, then record the new passes with `$env:UPDATE_CURSORLESS_BASELINE='1'`. To move to newer fixtures, change the pinned commit in `Get-CursorlessFixtures.ps1`. Without the fixtures the test passes with a message, unless `CURSORLESS_FIXTURES_REQUIRED=1` is set.
 
 The engine ports behaviour from the Cursorless engine (MIT licence, Copyright (c) 2021 Brandon Virgil Rule); the ported files say which upstream code they follow. The fixtures are fetched, not copied into this repository.
 
@@ -150,6 +153,14 @@ dotnet test .\TestProjectxUnit\TestProjectxUnit.csproj --configuration Debug --f
 `CursorlessHatTests` cover uppercase/lowercase separation, lexical spans/trivia, CSS/XML/plain-text fallback, string words and opening quotes (including escaped, raw, UTF-8, nested, and interpolated strings), clipped words, multiline/disjoint visibility, assignment stability, priority on exhaustion, empty/incomplete code, Unicode, and invalid/canceled requests. Native rendering and commands must also be checked in the experimental IDE, not a browser.
 
 Manual checks: select `A` versus `a`, scroll vertically/horizontally, toggle wrapping/outlining, edit/undo, switch documents, change zoom/theme, toggle hats, and close/reopen views. Check that document contents and dirty state are unchanged by hats/selection. A 100 ms p95 refresh target is a goal, not a measured guarantee from a single status-bar timing.
+
+### Version 0.9.0 (2026-12-01)
+
+- Debug VSIX build: zero warnings/errors; all **100** focused xUnit tests passed.
+- Scope fixtures: **all 269** of upstream's C# scope fixtures pass, plus 43 plain-text ones (312 in total), with none failing.
+- Recorded fixtures: **544** of 3,016 pass (up from 508), **0** fail; text-based `item` unlocked the extra ones.
+- Bring, move, and swap verified by voice by the user.
+- **Not yet verified in a running IDE:** C# code scopes by voice.
 
 ### Version 0.8.0 (2026-12-01)
 

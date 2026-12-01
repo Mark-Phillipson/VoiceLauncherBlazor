@@ -107,6 +107,9 @@ namespace CursorlessVisualStudio.Core.Engine
 
         public virtual bool? IsPreferredOver(TextDocument document, Scope a, Scope b) => null;
 
+        /// <summary>The handler for where "every" of this scope iterates.</summary>
+        public virtual ScopeHandler CreateIterationHandler() => ScopeHandlers.Create(IterationScopeType, LanguageId, Captures);
+
         public IEnumerable<Scope> GenerateScopes(TextDocument document, Position position, Direction direction, ScopeRequirements? requirements = null)
         {
             var hints = requirements?.Clone() ?? new ScopeRequirements();
@@ -247,7 +250,7 @@ namespace CursorlessVisualStudio.Core.Engine
     {
         public static ScopeHandler Create(string scopeType, string languageId, LanguageCaptures? captures = null)
         {
-            var handler = CreateHandler(scopeType, languageId);
+            var handler = CreateHandler(scopeType, languageId, captures);
             handler.LanguageId = languageId;
             handler.Captures = captures;
             return handler;
@@ -273,8 +276,11 @@ namespace CursorlessVisualStudio.Core.Engine
             return handler;
         }
 
-        private static ScopeHandler CreateHandler(string scopeType, string languageId)
+        private static ScopeHandler CreateHandler(string scopeType, string languageId, LanguageCaptures? captures)
         {
+            var code = captures?.CodeScopes;
+            if (code != null && scopeType.StartsWith(CodeIterationScopeHandler.Prefix, StringComparison.Ordinal))
+                return new CodeIterationScopeHandler(scopeType.Substring(CodeIterationScopeHandler.Prefix.Length), code);
             switch (scopeType)
             {
                 case "line": return new LineScopeHandler(fullLine: false);
@@ -287,7 +293,15 @@ namespace CursorlessVisualStudio.Core.Engine
                 case "character": return new CharacterScopeHandler();
                 case "word": return new WordScopeHandler();
                 case "nonEmptyLine": return new NonEmptyLineScopeHandler();
-                default: throw new NotSupportedException($"The '{scopeType}' scope is not supported in Visual Studio yet.");
+                case "collectionItem": return CollectionItems.Create(languageId, captures);
+                case "interior" when code != null && code.SupportedScopeTypes.Contains("interior"):
+                    return new InteriorScopeHandler(new CodeScopeHandler("interior", code) { LanguageId = languageId, Captures = captures });
+                default:
+                    // Everything else comes from the language's syntax tree.
+                    if (code != null && code.SupportedScopeTypes.Contains(scopeType)) return new CodeScopeHandler(scopeType, code);
+                    throw new NotSupportedException(code == null
+                        ? $"The '{scopeType}' scope needs the language's syntax tree, which Visual Studio does not provide for '{languageId}' yet."
+                        : $"The '{scopeType}' scope is not supported in Visual Studio yet.");
             }
         }
     }

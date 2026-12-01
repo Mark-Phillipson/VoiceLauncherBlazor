@@ -17,8 +17,9 @@ namespace CursorlessVisualStudio.Core.Engine
     public sealed class LanguageCaptures
     {
         public LanguageCaptures(IReadOnlyList<Range> textFragments, IReadOnlyList<Range> disqualifiedDelimiters,
-            IReadOnlyList<Range>? pairDelimiters = null)
+            IReadOnlyList<Range>? pairDelimiters = null, CodeScopes? codeScopes = null)
         {
+            CodeScopes = codeScopes;
             TextFragments = textFragments ?? throw new ArgumentNullException(nameof(textFragments));
             DisqualifiedDelimiters = disqualifiedDelimiters ?? throw new ArgumentNullException(nameof(disqualifiedDelimiters));
             PairDelimiters = pairDelimiters ?? Array.Empty<Range>();
@@ -30,6 +31,8 @@ namespace CursorlessVisualStudio.Core.Engine
         public IReadOnlyList<Range> TextFragments { get; }
         public IReadOnlyList<Range> DisqualifiedDelimiters { get; }
         public IReadOnlyList<Range> PairDelimiters { get; }
+        /// <summary>Code scopes such as "funk" and "arg", when the language provides them.</summary>
+        public CodeScopes? CodeScopes { get; }
     }
 
     internal enum DelimiterSide { Left, Right, Unknown }

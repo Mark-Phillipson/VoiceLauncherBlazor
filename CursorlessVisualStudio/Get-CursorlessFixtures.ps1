@@ -17,7 +17,7 @@ git -C $target config core.longpaths true
 # Keep the fixtures byte-for-byte as recorded (LF), whatever the global autocrlf setting.
 git -C $target config core.autocrlf false
 # The engine sources are the reference for porting each feature the fixtures report as missing.
-git -C $target sparse-checkout set --no-cone /LICENSE /resources/fixtures/recorded/ /resources/queries/ /packages/lib-engine/src/ /packages/lib-common/src/
+git -C $target sparse-checkout set --no-cone /LICENSE /resources/fixtures/recorded/ /resources/fixtures/scopes/ /resources/queries/ /packages/lib-engine/src/ /packages/lib-common/src/
 if ($LASTEXITCODE -ne 0) { throw "Configuring the sparse checkout failed ($LASTEXITCODE)." }
 git -C $target fetch --quiet --depth 1 origin $Commit
 if ($LASTEXITCODE -ne 0) { throw "Fetching commit $Commit failed ($LASTEXITCODE)." }

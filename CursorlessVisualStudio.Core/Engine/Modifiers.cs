@@ -68,19 +68,28 @@ namespace CursorlessVisualStudio.Core.Engine
                 }
                 case "interiorOnly":
                 {
-                    // "inside air": the inside of the nearest pair; "inside pair air": that pair's inside.
-                    var interior = ScopeHandlers.Create(new JObject { ["type"] = "surroundingPairInterior", ["delimiter"] = "any" }, languageId, captures);
-                    return (target, _) =>
+                    // "inside air": the inside of the nearest pair or code block; "inside pair air": that pair's inside.
+                    var pairInterior = ScopeHandlers.Create(new JObject { ["type"] = "surroundingPairInterior", ["delimiter"] = "any" }, languageId, captures);
+                    var hasCodeInterior = captures?.CodeScopes?.SupportedScopeTypes.Contains("interior") == true;
+                    var codeInterior = hasCodeInterior ? ScopeHandlers.Create("interior", languageId, captures) : null;
+                    var nearest = codeInterior == null ? pairInterior
+                        : new SortedScopeHandler(new[] { codeInterior, pairInterior }, "interior") { LanguageId = languageId, Captures = captures };
+                    return (target, multiple) =>
                     {
                         var own = target.GetInterior(document);
                         if (own != null) return new[] { own };
                         if (target.HasExplicitScopeType)
                         {
-                            // Cursorless asks the language for an "interior" scope here, such as a function body.
+                            // "inside funk": every interior (such as a body) within the target.
+                            if (codeInterior != null)
+                            {
+                                try { return Every(document, target, codeInterior, multiple); }
+                                catch (CursorlessCommandException exception) when (exception.ErrorName == "NoContainingScopeError") { throw NoContainingScope("interior"); }
+                            }
                             if (captures != null && ReferenceEquals(captures, LanguageCaptures.None)) throw NoContainingScope("interior");
                             throw new NotSupportedException("'inside' on a code scope needs the language's syntax tree, which Visual Studio does not provide yet.");
                         }
-                        return ContainingScopeTarget(document, target, interior, 0) ?? throw NoContainingScope("interior");
+                        return ContainingScopeTarget(document, target, nearest, 0) ?? throw NoContainingScope("interior");
                     };
                 }
                 case "excludeInterior":
@@ -233,7 +242,7 @@ namespace CursorlessVisualStudio.Core.Engine
             }
             if (scopes == null)
             {
-                var iteration = ScopeHandlers.Create(handler.IterationScopeType, handler.LanguageId, handler.Captures);
+                var iteration = handler.CreateIterationHandler();
                 var iterationTargets = ContainingScopeTarget(document, target, iteration, 0)
                     ?? throw NoContainingScope("iteration scope for " + handler.ScopeType);
                 scopes = iterationTargets.SelectMany(iterationTarget => Overlapping(document, handler, iterationTarget.ContentRange)).ToList();
