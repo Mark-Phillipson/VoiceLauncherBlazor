@@ -2639,10 +2639,16 @@ namespace DataAccessLibrary.Services
                 return line.Substring(12).Trim();
             }
             
-            // Handle "app.exe:" pattern - common in Talon files
-            if (line.StartsWith("app.exe:", StringComparison.OrdinalIgnoreCase))
+            // Handle "app.exe:" and compound Talon context lines such as
+            // "and app.exe: reliccoh3.exe". The latter is common when a context
+            // combines multiple predicates (for example, app.exe and win.title).
+            var appExeMatch = Regex.Match(
+                line,
+                @"(?:^|\band\s*)app\.exe\s*:\s*(.+)$",
+                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+            if (appExeMatch.Success)
             {
-                return line.Substring(8).Trim();
+                return appExeMatch.Groups[1].Value.Trim();
             }
             
             // Handle "and app.name:" pattern - extract the application name after the colon
