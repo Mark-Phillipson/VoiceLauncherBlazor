@@ -429,5 +429,6 @@ get stuff: key(b)");
                     Directory.Delete(tempDir, recursive: true);
                 }
             }
-        }    }
+        }
+    }
 }
