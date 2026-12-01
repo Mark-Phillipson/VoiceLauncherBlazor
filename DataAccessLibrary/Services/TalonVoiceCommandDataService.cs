@@ -234,7 +234,17 @@ namespace DataAccessLibrary.Services
                         var parsedApp = ParseApplicationFromHeaderLine(line);
                         if (parsedApp != null)
                         {
-                            applications.Add(parsedApp);
+                            // app.name is the friendly display identity. If both app.name
+                            // and app.exe are present, prefer app.name regardless of order.
+                            if (line.Contains("app.name:", StringComparison.OrdinalIgnoreCase))
+                            {
+                                applications.Clear();
+                                applications.Add(parsedApp);
+                            }
+                            else if (applications.Count == 0)
+                            {
+                                applications.Add(parsedApp);
+                            }
                         }
                         else if (line.StartsWith("mode:", StringComparison.OrdinalIgnoreCase))
                         {
@@ -821,7 +831,17 @@ namespace DataAccessLibrary.Services
                     var parsedApp = ParseApplicationFromHeaderLine(line);
                     if (parsedApp != null)
                     {
-                        applications.Add(parsedApp);
+                        // app.name is the friendly display identity. If both app.name
+                        // and app.exe are present, prefer app.name regardless of order.
+                        if (line.Contains("app.name:", StringComparison.OrdinalIgnoreCase))
+                        {
+                            applications.Clear();
+                            applications.Add(parsedApp);
+                        }
+                        else if (applications.Count == 0)
+                        {
+                            applications.Add(parsedApp);
+                        }
                     }
                     else if (line.StartsWith("mode:", StringComparison.OrdinalIgnoreCase))
                     {
