@@ -21,6 +21,8 @@ namespace CursorlessVisualStudio.Core
         public IReadOnlyList<HatTarget> Targets { get; }
         public int OmittedTokenCount { get; }
 
+        public bool TryGetTarget(HatMark mark, out HatTarget target) => byMark.TryGetValue(mark, out target);
+
         public HatTarget GetTarget(HatMark mark)
         {
             if (!byMark.TryGetValue(mark, out var target))

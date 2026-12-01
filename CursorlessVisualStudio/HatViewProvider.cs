@@ -37,6 +37,7 @@ namespace CursorlessVisualStudio
         public void TextViewCreated(IWpfTextView textView)
         {
             ThreadHelper.ThrowIfNotOnUIThread();
+            CommandServer.EnsureDirectory();
             textView.Properties.GetOrCreateSingletonProperty(() => new HatViewManager(textView, Settings));
         }
     }

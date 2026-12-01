@@ -22,8 +22,16 @@
         <Parent guid="guidCursorlessCommands" id="CursorlessGroup" />
         <Strings><ButtonText>Cursorless Hat &amp;Diagnostics...</ButtonText><CommandName>Cursorless.HatDiagnostics</CommandName></Strings>
       </Button>
+      <Button guid="guidCursorlessCommands" id="RunTalonCommand" priority="0x0400" type="Button">
+        <Parent guid="guidCursorlessCommands" id="CursorlessGroup" />
+        <Strings><ButtonText>Cursorless Run &amp;Talon Command</ButtonText><CommandName>Cursorless.RunTalonCommand</CommandName></Strings>
+      </Button>
     </Buttons>
   </Commands>
+  <KeyBindings>
+    <!-- The key Talon's command client presses after writing its request. -->
+    <KeyBinding guid="guidCursorlessCommands" id="RunTalonCommand" editor="guidVSStd97" key1="VK_F17" mod1="Control Shift" />
+  </KeyBindings>
   <Symbols>
     <GuidSymbol name="guidCursorlessPackage" value="{8c659f0b-6f7f-4852-9126-281c01e7cc90}" />
     <GuidSymbol name="guidCursorlessCommands" value="{77014590-f211-4431-9581-9e7952ec42e2}">
@@ -31,6 +39,7 @@
       <IDSymbol name="ToggleHats" value="0x0100" />
       <IDSymbol name="SelectHat" value="0x0101" />
       <IDSymbol name="HatStatus" value="0x0102" />
+      <IDSymbol name="RunTalonCommand" value="0x0103" />
     </GuidSymbol>
   </Symbols>
 </CommandTable>

@@ -1,0 +1,210 @@
+using System;
+using System.Collections.Generic;
+
+namespace CursorlessVisualStudio.Core.Engine
+{
+    // Ported from the Cursorless engine (MIT licence, Copyright (c) 2021 Brandon Virgil Rule):
+    // packages/lib-engine/src/processTargets/targets and its insertion/removal behaviours.
+
+    public enum TargetKind { Untyped, Plain, RawSelection, Token, Line, Paragraph, Document, SubTokenWord }
+    public enum TextualType { Character, Word, Token, Line }
+
+    /// <summary>A resolved Cursorless target: a range in the document plus how it behaves when removed.</summary>
+    public sealed class Target
+    {
+        private Target(TargetKind kind, Range contentRange, bool isReversed, bool hasExplicitRange, TextualType textualType,
+            Range? leadingDelimiter = null, Range? trailingDelimiter = null)
+        {
+            Kind = kind;
+            ContentRange = contentRange;
+            IsReversed = isReversed;
+            HasExplicitRange = hasExplicitRange;
+            TextualType = textualType;
+            LeadingDelimiter = leadingDelimiter;
+            TrailingDelimiter = trailingDelimiter;
+        }
+
+        public TargetKind Kind { get; }
+        public Range ContentRange { get; }
+        public bool IsReversed { get; }
+        public bool HasExplicitRange { get; }
+        public TextualType TextualType { get; }
+        /// <summary>Only untyped targets (marks, "this") lack an explicit scope type.</summary>
+        public bool HasExplicitScopeType => Kind != TargetKind.Untyped;
+        /// <summary>For word targets: the separators around the word within its identifier.</summary>
+        public Range? LeadingDelimiter { get; }
+        public Range? TrailingDelimiter { get; }
+
+        /// <summary>The name Cursorless records in test fixtures, for example "UntypedTarget".</summary>
+        public string TypeName => Kind + "Target";
+        public Selection ContentSelection => Selection.FromRange(ContentRange, IsReversed);
+
+        internal object EqualityKey => (Kind, ContentRange, IsReversed, HasExplicitRange, TextualType, LeadingDelimiter, TrailingDelimiter);
+
+        public static Target Untyped(Range range, bool isReversed, bool hasExplicitRange, TextualType textualType = TextualType.Token) =>
+            new Target(TargetKind.Untyped, range, isReversed, hasExplicitRange, textualType);
+        public static Target Plain(Range range, bool isReversed, TextualType textualType = TextualType.Token) =>
+            new Target(TargetKind.Plain, range, isReversed, true, textualType);
+        public static Target RawSelection(Range range, bool isReversed) =>
+            new Target(TargetKind.RawSelection, range, isReversed, true, TextualType.Character);
+        public static Target Token(Range range, bool isReversed) =>
+            new Target(TargetKind.Token, range, isReversed, true, TextualType.Token);
+        public static Target Line(Range range, bool isReversed) =>
+            new Target(TargetKind.Line, range, isReversed, true, TextualType.Line);
+        public static Target Paragraph(Range range, bool isReversed) =>
+            new Target(TargetKind.Paragraph, range, isReversed, true, TextualType.Line);
+        public static Target Document(Range range, bool isReversed) =>
+            new Target(TargetKind.Document, range, isReversed, true, TextualType.Line);
+        public static Target SubTokenWord(Range range, bool isReversed, Range? leading, Range? trailing) =>
+            new Target(TargetKind.SubTokenWord, range, isReversed, true, TextualType.Word, leading, trailing);
+
+        public Range GetRemovalRange(TextDocument document)
+        {
+            switch (Kind)
+            {
+                case TargetKind.Plain:
+                case TargetKind.RawSelection:
+                case TargetKind.Document:
+                    return ContentRange;
+                case TargetKind.Untyped:
+                    // Inside a run of whitespace, adjacent whitespace is not removed.
+                    return document.GetText(ContentRange).Trim().Length == 0
+                        ? ContentRange
+                        : TokenRemoval.GetRemovalRange(document, ContentRange);
+                case TargetKind.Token:
+                    return TokenRemoval.GetRemovalRange(document, ContentRange);
+                case TargetKind.Line:
+                    return LineRemoval.GetRemovalRange(document, ContentRange);
+                case TargetKind.Paragraph:
+                    return LineRemoval.GetParagraphRemovalRange(document, ContentRange);
+                case TargetKind.SubTokenWord:
+                    var delimiter = TrailingDelimiter ?? LeadingDelimiter;
+                    return delimiter == null ? ContentRange : ContentRange.Union(delimiter.Value);
+                default:
+                    throw new NotSupportedException($"Removing a {TypeName} is not supported.");
+            }
+        }
+
+        /// <summary>
+        /// The target from this one to <paramref name="end"/> when both ends are included and both
+        /// targets are the same kind (maybeCreateRichRangeTarget). Null when the kind has no rich form.
+        /// </summary>
+        internal Target? CreateRichRange(Target end, bool isReversed)
+        {
+            var range = new Range(ContentRange.Start, end.ContentRange.End);
+            switch (Kind)
+            {
+                case TargetKind.Untyped:
+                    return null;
+                case TargetKind.SubTokenWord:
+                    return new Target(Kind, range, isReversed, true, TextualType, LeadingDelimiter, end.TrailingDelimiter);
+                default:
+                    return new Target(Kind, range, isReversed, HasExplicitRange, TextualType, LeadingDelimiter, TrailingDelimiter);
+            }
+        }
+    }
+
+    internal static class LineRemoval
+    {
+        /// <summary>Whole lines plus one line break, preferring the following one.</summary>
+        public static Range GetRemovalRange(TextDocument document, Range contentRange)
+        {
+            var fullLine = new Range(new Position(contentRange.Start.Line, 0), document.LineRange(contentRange.End.Line).End);
+            var delimiter = Trailing(document, fullLine) ?? Leading(document, fullLine);
+            return delimiter == null ? fullLine : fullLine.Union(delimiter.Value);
+        }
+
+        private static Range? Leading(TextDocument document, Range fullLine) =>
+            fullLine.Start.Line > 0 ? new Range(document.LineRange(fullLine.Start.Line - 1).End, fullLine.Start) : (Range?)null;
+
+        private static Range? Trailing(TextDocument document, Range fullLine) =>
+            fullLine.End.Line + 1 < document.LineCount ? new Range(fullLine.End, new Position(fullLine.End.Line + 1, 0)) : (Range?)null;
+
+        /// <summary>The paragraph plus the blank lines after it (or else before it), as whole lines.</summary>
+        public static Range GetParagraphRemovalRange(TextDocument document, Range contentRange)
+        {
+            var delimiter = ParagraphTrailing(document, contentRange) ?? ParagraphLeading(document, contentRange);
+            return GetRemovalRange(document, delimiter == null ? contentRange : contentRange.Union(delimiter.Value));
+        }
+
+        private static Range? ParagraphLeading(TextDocument document, Range contentRange)
+        {
+            var startLine = contentRange.Start.Line;
+            var leading = startLine - 1;
+            while (leading >= 0 && document.IsLineEmptyOrWhitespace(leading)) leading--;
+            if (leading >= 0)
+                return leading + 1 == startLine ? (Range?)null
+                    : new Range(new Position(leading + 1, 0), document.LineRange(startLine - 1).End);
+            return startLine > 0 ? new Range(new Position(0, 0), document.LineRange(startLine - 1).End) : (Range?)null;
+        }
+
+        private static Range? ParagraphTrailing(TextDocument document, Range contentRange)
+        {
+            var endLine = contentRange.End.Line;
+            var trailing = endLine + 1;
+            while (trailing < document.LineCount && document.IsLineEmptyOrWhitespace(trailing)) trailing++;
+            if (trailing < document.LineCount)
+                return trailing - 1 == endLine ? (Range?)null
+                    : new Range(new Position(endLine + 1, 0), document.LineRange(trailing - 1).End);
+            return endLine < document.LineCount - 1
+                ? new Range(new Position(endLine + 1, 0), document.LineRange(document.LineCount - 1).End) : (Range?)null;
+        }
+    }
+
+    internal static class TokenRemoval
+    {
+        private static readonly HashSet<string> LeadingDelimiters = new HashSet<string> { "\"", "'", "(", "[", "{", "<" };
+        private static readonly HashSet<string> TrailingDelimiters = new HashSet<string> { "\"", "'", ")", "]", "}", ">", ",", ";", ":" };
+
+        /// <summary>
+        /// Removes the token plus whitespace on at most one side, so that the remaining tokens stay
+        /// separated. See getTokenRemovalRange in Cursorless for the reasoning behind each rule.
+        /// </summary>
+        public static Range GetRemovalRange(TextDocument document, Range contentRange)
+        {
+            var start = contentRange.Start;
+            var end = contentRange.End;
+            var leading = LeadingWhitespace(document, start) ?? Range.Empty(start);
+            var trailing = TrailingWhitespace(document, end) ?? Range.Empty(end);
+            var fullLine = new Range(new Position(start.Line, 0), document.LineRange(end.Line).End);
+
+            // Do not leave a line holding only whitespace.
+            if (leading.Union(trailing).Equals(fullLine)) return fullLine;
+
+            if (!trailing.IsEmpty && (!leading.IsEmpty || start.Equals(fullLine.Start)
+                || LeadingDelimiters.Contains(LeadingCharacter(document, start))))
+                return contentRange.Union(trailing);
+
+            if (!leading.IsEmpty && (end.Equals(fullLine.End)
+                || TrailingDelimiters.Contains(TrailingCharacter(document, end))))
+                return contentRange.Union(leading);
+
+            return contentRange;
+        }
+
+        private static Range? LeadingWhitespace(TextDocument document, Position start)
+        {
+            var text = document.LineText(start.Line);
+            var index = start.Character;
+            while (index > 0 && char.IsWhiteSpace(text[index - 1])) index--;
+            return index == start.Character ? (Range?)null : new Range(new Position(start.Line, index), start);
+        }
+
+        private static Range? TrailingWhitespace(TextDocument document, Position end)
+        {
+            var text = document.LineText(end.Line);
+            var index = end.Character;
+            while (index < text.Length && char.IsWhiteSpace(text[index])) index++;
+            return index == end.Character ? (Range?)null : new Range(end, new Position(end.Line, index));
+        }
+
+        private static string LeadingCharacter(TextDocument document, Position start) =>
+            start.Character > 0 ? document.LineText(start.Line).Substring(start.Character - 1, 1) : string.Empty;
+
+        private static string TrailingCharacter(TextDocument document, Position end)
+        {
+            var text = document.LineText(end.Line);
+            return end.Character < text.Length ? text.Substring(end.Character, 1) : string.Empty;
+        }
+    }
+}

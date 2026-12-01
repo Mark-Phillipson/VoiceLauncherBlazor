@@ -11,6 +11,9 @@ using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 using CursorlessVisualStudio.Core;
+using CursorlessVisualStudio.Core.Engine;
+using EngineRange = CursorlessVisualStudio.Core.Engine.Range;
+using EngineSelection = CursorlessVisualStudio.Core.Engine.Selection;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Text;
@@ -40,6 +43,9 @@ namespace CursorlessVisualStudio
         private ITextSnapshot? mapSnapshot;
         private IReadOnlyList<HatTarget> previousTargets = Array.Empty<HatTarget>();
         private ITextSnapshot? previousSnapshot;
+        private TokenHatMap? phraseMap;
+        private ITextSnapshot? phraseSnapshot;
+        private DateTime phraseSignal;
         private long revision;
         private long refreshRequestedAt;
         private bool disposed;
@@ -82,6 +88,118 @@ namespace CursorlessVisualStudio
             view.VisualElement.Focus();
             view.Caret.MoveTo(span.Start);
             view.Selection.Select(span, isReversed: false);
+        }
+
+        /// <summary>
+        /// Runs a spoken Cursorless command. When Talon signalled the start of the phrase, the hats
+        /// that were on screen at that moment are used, so a target cannot silently change while the
+        /// phrase is being recognised. All edits form a single undo step.
+        /// </summary>
+        public void ExecuteSpoken(SpokenCommand command)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            if (disposed || !settings.Enabled)
+                throw new InvalidOperationException("Cursorless hats are switched off in Visual Studio.");
+            CapturePrePhraseMap();
+            var spokenMap = map;
+            var spokenSnapshot = mapSnapshot;
+            if (command.UsePrePhraseSnapshot && phraseMap != null && phraseSnapshot != null)
+            {
+                spokenMap = phraseMap;
+                spokenSnapshot = phraseSnapshot;
+            }
+            if (spokenMap == null || spokenSnapshot == null)
+                throw new InvalidOperationException("The hats are still being redrawn. Try again.");
+
+            var snapshot = view.TextBuffer.CurrentSnapshot;
+            var document = new TextDocument(snapshot.GetText());
+            var broker = view.GetMultiSelectionBroker();
+            var selections = broker.AllSelections.Select(selection => new EngineSelection(
+                document.PositionAt(selection.AnchorPoint.TranslateTo(snapshot).Position.Position),
+                document.PositionAt(selection.ActivePoint.TranslateTo(snapshot).Position.Position))).ToList();
+            var hats = new SnapshotHats(spokenMap, spokenSnapshot, snapshot, document);
+            var result = CursorlessEngine.Execute(command.Command, new EditorState(document, selections, LanguageId(snapshot)), hats);
+
+            if (result.Edits.Count > 0)
+            {
+                using (var edit = view.TextBuffer.CreateEdit())
+                {
+                    foreach (var change in result.Edits)
+                    {
+                        var start = document.OffsetAt(change.Range.Start);
+                        if (!edit.Replace(new Span(start, document.OffsetAt(change.Range.End) - start), change.Text))
+                            throw new InvalidOperationException("The document is read-only here.");
+                    }
+                    snapshot = edit.Apply();
+                    if (edit.Canceled) throw new InvalidOperationException("Visual Studio cancelled the edit.");
+                }
+                if (snapshot.GetText() != result.Document.Text)
+                    throw new InvalidOperationException("The edit did not produce the expected text; check the result and undo if needed.");
+            }
+
+            var newSelections = result.Selections.Select(selection =>
+            {
+                var anchor = new SnapshotPoint(snapshot, result.Document.OffsetAt(selection.Anchor));
+                var active = new SnapshotPoint(snapshot, result.Document.OffsetAt(selection.Active));
+                return new Microsoft.VisualStudio.Text.Selection(anchor, active);
+            }).ToList();
+            if (newSelections.Count == 0) return;
+            view.VisualElement.Focus();
+            broker.SetSelectionRange(newSelections, newSelections[0]);
+            view.ViewScroller.EnsureSpanVisible(new SnapshotSpan(newSelections[0].Start.Position, newSelections[0].End.Position));
+        }
+
+        /// <summary>The VS Code language id the engine uses; it decides whether "-" joins identifiers.</summary>
+        private static string LanguageId(ITextSnapshot snapshot)
+        {
+            var contentType = snapshot.ContentType;
+            if (contentType.IsOfType("CSharp")) return "csharp";
+            if (contentType.IsOfType("SCSS")) return "scss";
+            if (contentType.IsOfType("LESS")) return "less";
+            if (contentType.IsOfType("CSS")) return "css";
+            return "plaintext";
+        }
+
+        /// <summary>Resolves hats from the map the user saw, translated to the current text.</summary>
+        private sealed class SnapshotHats : IHatLookup
+        {
+            private readonly TokenHatMap map;
+            private readonly ITextSnapshot mapSnapshot;
+            private readonly ITextSnapshot current;
+            private readonly TextDocument document;
+
+            public SnapshotHats(TokenHatMap map, ITextSnapshot mapSnapshot, ITextSnapshot current, TextDocument document)
+            {
+                this.map = map;
+                this.mapSnapshot = mapSnapshot;
+                this.current = current;
+                this.document = document;
+            }
+
+            public bool TryGetToken(string hatStyle, string character, out EngineRange token)
+            {
+                token = default;
+                if (!map.TryGetTarget(CursorlessCommandReader.ParseMark(hatStyle, character), out var target)) return false;
+                var spoken = new SnapshotSpan(mapSnapshot, target.TokenSpan.Start, target.TokenSpan.Length);
+                var span = spoken.TranslateTo(current, SpanTrackingMode.EdgeExclusive);
+                if (span.Length != spoken.Length || span.GetText() != spoken.GetText())
+                    throw new InvalidOperationException("The target was edited while the command was being spoken.");
+                token = new EngineRange(document.PositionAt(span.Start.Position), document.PositionAt(span.End.Position));
+                return true;
+            }
+        }
+
+        /// <summary>
+        /// Keeps the hats that were visible when Talon last signalled the start of a phrase. Called
+        /// before the current map is discarded and again when a command arrives.
+        /// </summary>
+        private void CapturePrePhraseMap()
+        {
+            var signal = CommandServer.PrePhraseSignal();
+            if (signal == phraseSignal) return;
+            phraseSignal = signal;
+            phraseMap = map;
+            phraseSnapshot = mapSnapshot;
         }
 
         public long CaptureRevision()
@@ -136,6 +254,7 @@ namespace CursorlessVisualStudio
         {
             ThreadHelper.ThrowIfNotOnUIThread();
             if (disposed) return;
+            CapturePrePhraseMap();
             revision++;
             refreshRequestedAt = Stopwatch.GetTimestamp();
             pending?.Cancel();
@@ -334,6 +453,8 @@ namespace CursorlessVisualStudio
             layer.RemoveAllAdornments();
             map = null;
             mapSnapshot = null;
+            phraseMap = null;
+            phraseSnapshot = null;
             previousSnapshot = null;
             previousTargets = Array.Empty<HatTarget>();
             syntaxTree = null;

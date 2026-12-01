@@ -71,7 +71,27 @@ namespace CursorlessVisualStudio.Core
                 }
                 else yield return new TargetSpan(token.Span, token.Span);
             }
+
+            // Comments are trivia rather than tokens. Their text gets the same word and punctuation
+            // targets as plain text, as in Cursorless. Disabled #if text and directives stay unmarked.
+            foreach (var viewport in visible)
+            foreach (var trivia in root.DescendantTrivia(viewport, descendIntoTrivia: false))
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                // FullSpan: a doc comment's Span leaves out its first "///", though later lines keep theirs.
+                var comment = trivia.FullSpan;
+                if (!IsComment(trivia) || !comment.OverlapsWith(viewport)) continue;
+                var ranges = visible.Where(span => span.OverlapsWith(comment)).Select(span =>
+                    TextSpan.FromBounds(Math.Max(span.Start, comment.Start), Math.Min(span.End, comment.End))).ToArray();
+                foreach (var target in ReadText(source, ranges, cancellationToken))
+                    if (seen.Add(target.Selection)) yield return target;
+            }
         }
+
+        private static bool IsComment(SyntaxTrivia trivia) =>
+            trivia.IsKind(SyntaxKind.SingleLineCommentTrivia) || trivia.IsKind(SyntaxKind.MultiLineCommentTrivia)
+            || trivia.IsKind(SyntaxKind.SingleLineDocumentationCommentTrivia)
+            || trivia.IsKind(SyntaxKind.MultiLineDocumentationCommentTrivia);
 
         public static IEnumerable<TargetSpan> ReadText(SourceText source, IReadOnlyList<TextSpan> visible,
             CancellationToken cancellationToken)
