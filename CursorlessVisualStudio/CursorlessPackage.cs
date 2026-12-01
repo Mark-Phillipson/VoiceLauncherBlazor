@@ -15,6 +15,7 @@ namespace CursorlessVisualStudio
 {
     [PackageRegistration(UseManagedResourcesOnly = true, AllowsBackgroundLoading = true)]
     [ProvideMenuResource("Menus.ctmenu", 1)]
+    [ProvideAutoLoad(VSConstants.UICONTEXT.ShellInitialized_string, PackageAutoLoadFlags.BackgroundLoad)]
     [Guid(PackageGuid)]
     public sealed class CursorlessPackage : AsyncPackage
     {
@@ -26,6 +27,7 @@ namespace CursorlessVisualStudio
 
         protected override async Task InitializeAsync(CancellationToken cancellationToken, IProgress<ServiceProgressData> progress)
         {
+            CommandServer.EnsureDirectory();
             var componentModel = await GetServiceAsync(typeof(SComponentModel)) as IComponentModel
                 ?? throw new InvalidOperationException("The Visual Studio component model is unavailable.");
             settings = componentModel.GetService<HatSettings>();
@@ -40,9 +42,10 @@ namespace CursorlessVisualStudio
             commands.AddCommand(toggle);
             commands.AddCommand(new MenuCommand(SelectHat, new CommandID(CommandSet, 0x0101)));
             commands.AddCommand(new MenuCommand(ShowStatus, new CommandID(CommandSet, 0x0102)));
+            commands.AddCommand(new MenuCommand(RunTalonCommand, new CommandID(CommandSet, 0x0103)));
         }
 
-        private HatViewManager? GetManager()
+        private HatViewManager? FindManager()
         {
             ThreadHelper.ThrowIfNotOnUIThread();
             if (ErrorHandler.Succeeded(textManager.GetActiveView(0, null, out var nativeView)) && nativeView != null)
@@ -51,8 +54,32 @@ namespace CursorlessVisualStudio
                 if (view != null && view.Properties.TryGetProperty(typeof(HatViewManager), out HatViewManager manager))
                     return manager;
             }
-            ShowMessage("Open a text document in the editor first.");
             return null;
+        }
+
+        private HatViewManager? GetManager()
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            var manager = FindManager();
+            if (manager == null) ShowMessage("Open a text document in the editor first.");
+            return manager;
+        }
+
+        // Talon presses this command's shortcut after writing its request. Failures go back to Talon
+        // and to the status bar; a message box would block the next spoken command.
+        private void RunTalonCommand(object sender, EventArgs args)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            var error = CommandServer.Execute(command =>
+            {
+                var manager = FindManager()
+                    ?? throw new InvalidOperationException("No text document is active in Visual Studio.");
+                manager.ExecuteSpoken(command);
+            });
+            if (error == null) return;
+            ActivityLog.LogWarning(nameof(CursorlessVisualStudio), "Talon command failed: " + error);
+            if (GetService(typeof(SVsStatusbar)) is IVsStatusbar statusBar)
+                statusBar.SetText("Cursorless: " + error);
         }
 
         private void SelectHat(object sender, EventArgs args)

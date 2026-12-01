@@ -1,0 +1,270 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Newtonsoft.Json.Linq;
+
+namespace CursorlessVisualStudio.Core.Engine
+{
+    // Action semantics follow the Cursorless engine (MIT licence, Copyright (c) 2021 Brandon Virgil Rule):
+    // packages/lib-engine/src/actions and processTargets.
+
+    /// <summary>Finds the token under a hat, by Cursorless hat style ("blue", "blue-wing") and character.</summary>
+    public interface IHatLookup
+    {
+        bool TryGetToken(string hatStyle, string character, out Range token);
+    }
+
+    public sealed class EditorState
+    {
+        public EditorState(TextDocument document, IReadOnlyList<Selection> selections, string languageId = "plaintext",
+            LanguageCaptures? captures = null)
+        {
+            Captures = captures;
+            Document = document ?? throw new ArgumentNullException(nameof(document));
+            Selections = selections ?? throw new ArgumentNullException(nameof(selections));
+            LanguageId = languageId ?? throw new ArgumentNullException(nameof(languageId));
+        }
+
+        public TextDocument Document { get; }
+        public IReadOnlyList<Selection> Selections { get; }
+        /// <summary>A VS Code language id such as "csharp" or "css". It changes how identifiers split.</summary>
+        public string LanguageId { get; }
+        /// <summary>
+        /// Strings, comments, and operators from the language's syntax tree, used to match pairs.
+        /// <see cref="LanguageCaptures.None"/> for languages without one; null if unknown, which
+        /// makes pair commands unsupported rather than approximate.
+        /// </summary>
+        public LanguageCaptures? Captures { get; }
+    }
+
+    public sealed class CommandResult
+    {
+        internal CommandResult(TextDocument document, IReadOnlyList<Selection> selections, IReadOnlyList<TextEdit> edits,
+            IReadOnlyList<Target>? thatTargets, IReadOnlyList<Target>? sourceTargets = null)
+        {
+            Document = document;
+            Selections = selections;
+            Edits = edits;
+            ThatTargets = thatTargets;
+            SourceTargets = sourceTargets;
+        }
+
+        /// <summary>The document after the command.</summary>
+        public TextDocument Document { get; }
+        /// <summary>The editor selections after the command, in the new document.</summary>
+        public IReadOnlyList<Selection> Selections { get; }
+        /// <summary>The edits to apply, all against the original document, with the document's line endings.</summary>
+        public IReadOnlyList<TextEdit> Edits { get; }
+        /// <summary>What "that" refers to after the command.</summary>
+        public IReadOnlyList<Target>? ThatTargets { get; }
+        /// <summary>What "source" refers to after the command (the text "bring" copied from).</summary>
+        public IReadOnlyList<Target>? SourceTargets { get; }
+    }
+
+    /// <summary>
+    /// An error Cursorless itself would raise for this command, such as a hat that does not exist.
+    /// Unimplemented features throw <see cref="NotSupportedException"/> instead.
+    /// </summary>
+    public sealed class CursorlessCommandException : Exception
+    {
+        public CursorlessCommandException(string errorName, string message) : base(message) => ErrorName = errorName;
+
+        /// <summary>The error name Cursorless records in test fixtures (thrownError.name).</summary>
+        public string ErrorName { get; }
+    }
+
+    /// <summary>
+    /// Runs Cursorless commands against a plain text model. It does not depend on any IDE: the
+    /// Visual Studio extension and the recorded-fixture tests both drive it.
+    /// </summary>
+    public static class CursorlessEngine
+    {
+        public const int SupportedVersion = 7;
+
+        public static readonly IReadOnlyCollection<string> SupportedActions = new[]
+        {
+            "setSelection", "setSelectionBefore", "setSelectionAfter", "clearAndSetSelection", "remove",
+            "replaceWithTarget", "moveToTarget", "swapTargets"
+        };
+
+        public static CommandResult Execute(JObject command, EditorState state, IHatLookup hats)
+        {
+            if (command == null) throw new ArgumentNullException(nameof(command));
+            if (state == null) throw new ArgumentNullException(nameof(state));
+            if (hats == null) throw new ArgumentNullException(nameof(hats));
+            var version = command["version"];
+            if (version?.Type != JTokenType.Integer || (long)version != SupportedVersion)
+                throw new NotSupportedException(
+                    $"Cursorless command version {(version == null ? "(missing)" : version.ToString())} is not supported; version {SupportedVersion} is required.");
+            if (!(command["action"] is JObject action))
+                throw new FormatException("The Cursorless command has no action.");
+            var name = Text(action["name"]) ?? throw new FormatException("The Cursorless action has no name.");
+            if (!SupportedActions.Contains(name))
+                throw new NotSupportedException($"The Cursorless action '{name}' is not supported in Visual Studio yet.");
+            var context = new TargetContext(state, hats);
+
+            switch (name)
+            {
+                case "replaceWithTarget":
+                case "moveToTarget":
+                {
+                    CheckOptions(action, "source", "destination");
+                    // "bring" may copy the same text to several places.
+                    context.AllowDuplicateTargets = name == "replaceWithTarget";
+                    var sources = context.Targets(Required(action, "source"));
+                    var destinations = context.Destinations(Required(action, "destination"));
+                    return BringMoveSwap.BringOrMove(state, name == "replaceWithTarget", sources, destinations);
+                }
+                case "swapTargets":
+                {
+                    CheckOptions(action, "target1", "target2");
+                    var first = context.Targets(Required(action, "target1"));
+                    var second = context.Targets(Required(action, "target2"));
+                    return BringMoveSwap.Swap(state, first, second);
+                }
+            }
+
+            CheckOptions(action, "target");
+            var targets = context.Targets(Required(action, "target"));
+            switch (name)
+            {
+                case "setSelection":
+                    return SetSelection(state, targets, target => target.ContentSelection);
+                case "setSelectionBefore":
+                    return SetSelection(state, targets, target => new Selection(target.ContentRange.Start, target.ContentRange.Start));
+                case "setSelectionAfter":
+                    return SetSelection(state, targets, target => new Selection(target.ContentRange.End, target.ContentRange.End));
+                case "remove":
+                    return Remove(state, targets);
+                case "clearAndSetSelection":
+                    return Clear(state, targets);
+                default:
+                    throw new NotSupportedException($"The Cursorless action '{name}' is not supported in Visual Studio yet.");
+            }
+        }
+
+        private static void CheckOptions(JObject action, params string[] allowed)
+        {
+            foreach (var property in action.Properties())
+            {
+                if (property.Name != "name" && !allowed.Contains(property.Name))
+                    throw new NotSupportedException($"The '{property.Name}' option of '{Text(action["name"])}' is not supported.");
+            }
+        }
+
+        private static JObject Required(JObject action, string name) =>
+            action[name] as JObject ?? throw new FormatException($"The Cursorless command has no {name}.");
+
+        private static CommandResult SetSelection(EditorState state, IReadOnlyList<Target> targets, Func<Target, Selection> select) =>
+            new CommandResult(state.Document, targets.Select(select).ToList(), Array.Empty<TextEdit>(), targets);
+
+        private static CommandResult Remove(EditorState state, IReadOnlyList<Target> targets)
+        {
+            var document = state.Document;
+            var unified = UnifyRemovalTargets(document, targets);
+            var edits = unified.Select(target => new TextEdit(target.GetRemovalRange(document), string.Empty)).ToList();
+            var editRanges = new TrackedRanges(edits.Select(edit => edit.Range), open: false);
+            var selections = new TrackedRanges(state.Selections.Select(selection => selection.Range), open: false);
+            var newDocument = EditApplier.Apply(document, edits, editRanges, selections);
+            var that = unified.Select((target, index) => Target.RawSelection(editRanges.Ranges[index], target.IsReversed)).ToList();
+            return new CommandResult(newDocument, Reselect(state.Selections, selections), edits, that);
+        }
+
+        private static CommandResult Clear(EditorState state, IReadOnlyList<Target> targets)
+        {
+            // Clear removes exactly the content, not the surrounding whitespace, then selects the gaps.
+            var plain = targets.Select(target => Target.Plain(target.ContentRange, target.IsReversed)).ToList();
+            var removed = Remove(state, plain);
+            var selections = removed.ThatTargets!.Select(target => target.ContentSelection).ToList();
+            return new CommandResult(removed.Document, selections, removed.Edits, removed.ThatTargets);
+        }
+
+        /// <summary>The editor's selections, moved to their updated ranges, keeping their direction.</summary>
+        internal static IReadOnlyList<Selection> Reselect(IReadOnlyList<Selection> original, TrackedRanges updated) =>
+            original.Select((selection, index) => Selection.FromRange(updated.Ranges[index], selection.IsReversed)).ToList();
+
+        /// <summary>Merges targets whose removal ranges overlap or touch, as Cursorless does before deleting.</summary>
+        internal static IReadOnlyList<Target> UnifyRemovalTargets(TextDocument document, IReadOnlyList<Target> targets)
+        {
+            if (targets.Count < 2) return targets;
+            var results = targets.OrderBy(target => target.ContentRange.Start).ToList();
+            bool merged;
+            do
+            {
+                var next = new List<Target>();
+                var group = new List<Target>();
+                foreach (var target in results)
+                {
+                    if (group.Count > 0 && group[group.Count - 1].GetRemovalRange(document)
+                        .Intersection(target.GetRemovalRange(document)) == null)
+                    {
+                        next.Add(Merge(document, group));
+                        group = new List<Target>();
+                    }
+                    group.Add(target);
+                }
+                next.Add(Merge(document, group));
+                merged = next.Count != results.Count;
+                results = next;
+            }
+            while (merged);
+            return results;
+        }
+
+        private static Target Merge(TextDocument document, List<Target> group) =>
+            group.Count == 1 ? group[0] : Ranges.FromAnchorToActive(document, group[0], group[group.Count - 1], false, false);
+
+        private static string? Text(JToken? token) => token?.Type == JTokenType.String ? (string?)token : null;
+    }
+
+    /// <summary>
+    /// Resolves the targets of one command. Later targets are inferred from earlier ones, so
+    /// "bring line air after bat" treats bat as a line too.
+    /// </summary>
+    internal sealed class TargetContext
+    {
+        private readonly EditorState state;
+        private readonly TargetPipeline pipeline;
+        private readonly List<JObject> previous = new List<JObject>();
+
+        public TargetContext(EditorState state, IHatLookup hats)
+        {
+            this.state = state;
+            pipeline = new TargetPipeline(state, hats);
+        }
+
+        public bool AllowDuplicateTargets { get; set; }
+
+        public IReadOnlyList<Target> Targets(JObject partial)
+        {
+            var full = Inference.Infer(partial, previous);
+            previous.Add(partial);
+            var targets = pipeline.Process(full);
+            // Like Cursorless, a target named twice ("take air and air") is used once.
+            return AllowDuplicateTargets ? targets
+                : targets.GroupBy(target => target.EqualityKey).Select(group => group.First()).ToList();
+        }
+
+        public IReadOnlyList<Destination> Destinations(JObject destination)
+        {
+            switch (Json.Text(destination["type"]))
+            {
+                case "list":
+                    return (destination["destinations"] as JArray ?? throw new FormatException("The destination list is empty."))
+                        .OfType<JObject>().SelectMany(Destinations).ToList();
+                case "primitive":
+                {
+                    var mode = Json.Text(destination["insertionMode"]) ?? "to";
+                    if (mode != "to" && mode != "before" && mode != "after")
+                        throw new NotSupportedException($"The insertion mode '{mode}' is not supported.");
+                    var target = destination["target"] as JObject ?? throw new FormatException("The destination has no target.");
+                    return Targets(target).Select(current => new Destination(state.Document, current, mode)).ToList();
+                }
+                case "implicit":
+                    return Targets(new JObject { ["type"] = "implicit" }).Select(current => new Destination(state.Document, current, "to")).ToList();
+                default:
+                    throw new NotSupportedException($"'{Json.Text(destination["type"]) ?? "?"}' destinations are not supported.");
+            }
+        }
+    }
+}

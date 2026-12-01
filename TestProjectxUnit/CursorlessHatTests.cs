@@ -19,12 +19,12 @@ namespace TestProjectxUnit
         }
 
         [Fact]
-        public void LexicalSpans_IncludeNumbersStringsAndOperatorsButNotTrivia()
+        public void LexicalSpans_IncludeNumbersStringsOperatorsAndCommentWords()
         {
-            const string text = "  var total = A + 42; // ignored\nvar text = \"hello world\";";
+            const string text = "  var total = A + 42; // note it\nvar text = \"hello world\";";
             var map = Create(text);
             var selected = map.Targets.Select(target => text.Substring(target.TokenSpan.Start, target.TokenSpan.Length));
-            Assert.Equal(new[] { "var", "total", "=", "A", "+", "42", ";", "var", "text", "=", "\"hello world\"", "hello", "world", ";" }, selected);
+            Assert.Equal(new[] { "var", "total", "=", "A", "+", "42", ";", "/", "/", "note", "it", "var", "text", "=", "\"hello world\"", "hello", "world", ";" }, selected);
             Assert.All(map.Targets, target => Assert.Equal(target.Mark.Symbol,
                 text.Substring(target.CharacterPosition, target.Mark.Symbol.Length)));
         }
@@ -69,12 +69,35 @@ namespace TestProjectxUnit
         [Theory]
         [InlineData("")]
         [InlineData("  \r\n\t")]
-        [InlineData("/* only a comment */")]
-        public void EmptyAndTriviaOnlyText_HasNoHats(string text)
+        [InlineData("#if NEVER\nhidden words\n#endif")]
+        public void EmptyWhitespaceAndDisabledText_HasNoHats(string text)
         {
             var map = Create(text);
             Assert.Empty(map.Targets);
             Assert.Equal(0, map.OmittedTokenCount);
+        }
+
+        [Theory]
+        [InlineData("/* only a comment */", new[] { "/", "*", "only", "a", "comment", "*", "/" })]
+        [InlineData("x = 1; // TODO: Fix\n", new[] { "x", "=", "1", ";", "/", "/", "TODO", ":", "Fix" })]
+        [InlineData("/// <summary>Adds Value</summary>\nclass C { }", new[] { "/", "/", "/", "<", "summary", ">", "Adds", "Value", "<", "/", "summary", ">", "class", "C", "{", "}" })]
+        public void Comments_GetWordAndPunctuationTargets(string text, string[] expected)
+        {
+            var map = Create(text);
+            Assert.Equal(expected, map.Targets.Select(target => text.Substring(target.TokenSpan.Start, target.TokenSpan.Length)));
+            // Case-sensitive marks still sit on a character of their own target.
+            Assert.All(map.Targets, target => Assert.Equal(target.Mark.Symbol,
+                text.Substring(target.CharacterPosition, target.Mark.Symbol.Length)));
+        }
+
+        [Fact]
+        public void PartlyVisibleComment_OnlyMarksVisibleWords()
+        {
+            const string text = "int a; // first second third";
+            var second = text.IndexOf("second", StringComparison.Ordinal);
+            var tree = CSharpSyntaxTree.ParseText(text);
+            var map = TokenHatMap.Create(tree, new[] { new TextSpan(second, 6) });
+            Assert.Equal(new TextSpan(second, 6), Assert.Single(map.Targets).TokenSpan);
         }
 
         [Fact]

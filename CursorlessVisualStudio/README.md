@@ -1,6 +1,6 @@
 # Cursorless Visual Studio prototype
 
-Issue [#71](https://github.com/Mark-Phillipson/VoiceLauncherBlazor/issues/71). An independent, in-process VSIX for **Visual Studio 2026 on Windows**. This milestone draws hats and provides a keyboard-accessible selection dialog; **Talon voice dispatch is not implemented yet**.
+Issue [#71](https://github.com/Mark-Phillipson/VoiceLauncherBlazor/issues/71). An independent, in-process VSIX for **Visual Studio 2026 on Windows**. It draws hats, runs a growing subset of Cursorless voice commands through Talon (`take`, `chuck`, `change`, `pre`, `post` on hats, lists, ranges, and text scopes such as `line` and `sub`), and also provides a keyboard-accessible selection dialog.
 
 ## Demo video
 
@@ -17,12 +17,12 @@ Issue [#71](https://github.com/Mark-Phillipson/VoiceLauncherBlazor/issues/71). A
 - Hats cover **visible text in all text-document editors**, including CSS, XML/project files, Markdown, and plain text. Horizontal scrolling, wrapping, and outlining determine which characters can receive hats. Designer/binary views are not text editors.
 - C# code uses **Roslyn lexical token spans**, without surrounding trivia. Other file types use language-neutral words and individual punctuation characters; this is not syntax-aware CSS/XML parsing. Letters, digits, underscores, and Unicode combining marks stay together; hyphens and dots are separate targets.
 - **C# strings have individual word hats and an opening-quote hat for the whole string.** Ordinary, verbatim, raw, UTF-8, and interpolated strings are supported. Interpolation expressions retain their C# token targets. Word hats select source spans, not decoded runtime values; escape sequences are not separate words and remain available through the whole-string target. Empty strings still have a quote hat. If the opening quote is offscreen, only visible word hats appear. Whole-string quote targeting is C#-specific; other file types use the generic word/punctuation behavior.
-- Character keys are **case-sensitive**: a hat on `A` is distinct from one on `a`. The selection dialog accepts the actual character. Future Talon integration must preserve the user's `Alpha -> A` / `Act -> a` mappings; this prototype does not alter the user's alphabet.
+- Character keys are **case-sensitive**: a hat on `A` is distinct from one on `a`. The selection dialog accepts the actual character, and the Talon bridge uses the character exactly as your alphabet sends it (`Alpha -> A`, `Act -> a`); the extension does not alter the user's alphabet.
 - Longer tokens receive priority when marks are scarce. Single-character tokens normally receive hats, but are omitted first when marks run out. A warning reports the omitted count; no duplicate/ambiguous mark is displayed.
 - The prototype palette is gray (Default), blue, green, red, pink, yellow, cyan (UserColor1), and orange (UserColor2). Shapes are dot (Default), wing, curve, and bolt. Light/dark backgrounds use different contrast palettes. This is not yet a synchronized copy of VS Code settings.
 - Hats do not edit the buffer or intercept mouse clicks. A small amount of space above each line keeps hats clear of the code. Assignments are retained for unchanged tokens where possible; scrolling/editing can change the map.
 
-C# comments, whitespace, preprocessor directives, disabled preprocessor text, and parser-generated missing tokens do not receive hats. C# parsing uses a full-document standalone Roslyn syntax tree, not project-specific preprocessor symbols. Outside C#, comments are ordinary text and can receive word hats. Structural Cursorless commands are out of scope for this milestone.
+C# comments, including `///` documentation comments, get the same word and punctuation hats as plain text. Whitespace, preprocessor directives, disabled preprocessor text, and parser-generated missing tokens do not receive hats. C# parsing uses a full-document standalone Roslyn syntax tree, not project-specific preprocessor symbols.
 
 ## Build
 
@@ -67,103 +67,139 @@ Tools commands (also available for assignment in **Tools > Options > Environment
 - **Cursorless Hats** (`Tools.CursorlessHats`): toggle adornments.
 - **Cursorless Select Hat...** (`Tools.CursorlessSelectHat`): enter the exact character, color, and shape; press **Select**. Access keys are provided for every field and button. Default means gray/dot; UserColor1/2 are cyan/orange.
 - **Cursorless Hat Diagnostics...** (`Tools.CursorlessHatDiagnostics`): show the current visible-hat count, refresh time, and capacity warning. Warnings/errors also go to Visual Studio's activity log.
+- **Cursorless Run Talon Command** (`Tools.CursorlessRunTalonCommand`, Ctrl+Shift+F17): runs the request Talon has just written. Talon presses this for you; it is not meant to be used by hand.
 
 The selection dialog captures the current map revision. If the document or viewport changes while it is open, selection is refused rather than targeting stale text. Close and reopen the dialog to use the new hats.
 
-## Talon command examples (full files included)
+## Talon voice commands
 
-Talon voice dispatch is not built into this milestone, but you can automate the keyboard-driven dialog with custom Talon commands. This repository now includes a complete sample set you can copy and customize:
+With Talon, the [community](https://github.com/talonhub/community) repository, and [cursorless-talon](https://github.com/cursorless-dev/cursorless) installed, the normal Cursorless grammar drives the hats:
 
-- [visual_studio_cursorless.talon](Talon/visual_studio_cursorless.talon)
-- [visual_studio_cursorless.py](Talon/visual_studio_cursorless.py)
-- [cursorless_color.talon-list](Talon/cursorless_color.talon-list)
-- [cursorless_shape.talon-list](Talon/cursorless_shape.talon-list)
-- [letter.talon-list](Talon/letter.talon-list)
-- [symbol_key.talon-list](Talon/symbol_key.talon-list)
-
-Copy these into your Talon user folder (or merge into your existing structure), then reload Talon.
-
-Example commands you can speak after loading:
-
+- `take air`, `take blue air`, `take blue wing air`, `take wing air`
+- `take alpha` (uppercase `A`) versus `take act` (lowercase `a`), using whatever alphabet you have configured
+- `chuck air` (delete, tidying the whitespace around it), `change air` (delete and leave the cursor there), `pre air` / `post air` (cursor before / after)
+- Lists and ranges: `take air and bat`, `chuck air past bat`, `take air until bat`, `change air between bat`
+- `this`, for example `chuck this`; with nothing selected it means the token at the cursor
+- Text scopes, on a hat or on `this`: `token`, `line`, `sub` (word within an identifier, split on `_` and camelCase), `char`, `block` (paragraph), `file`, `identifier`, and `paint` (non-whitespace run). For example `chuck line air`, `take block`, `change sub`. These are Cursorless's default spoken forms; yours come from `cursorless-settings` (for example, if `modifier_scope_types.csv` has `word, word`, say `word` instead of `sub`).
+- Pairs: `round`, `curly`, `box`, `diamond`, `quad`, `twin`, `skis`, `string`, and `pair` (any of them), plus `inside` and `bounds`. For example `take round`, `change inside`, `chuck bounds curly air`, `take every pair`. In C#, brackets and quotes inside strings and comments only pair with each other, comparison and shift operators and `=>` are not angle brackets, and `@"..."` strings count as quotes, following Cursorless's C# rules.
+- `every` and ordinals: `take every line`, `chuck every token air`, `take first sub air`, `chuck last char`, `take second past fourth sub air`
+- Relative scopes: `chuck next line`, `take previous token`, `take next two tokens`, `take two lines` (this line and the next), `take next round`. From inside a pair, `next pair` skips the pairs nested inside it. A number needs a scope after it: `take line air and next two` is not Cursorless grammar, and Talon rejects it.
+- C# code scopes, from Roslyn: `funk`, `state`, `arg`, `arg list`, `call`, `callee`, `class`, `name`, `type`, `value`, `item`, `key`, `map`, `list`, `branch`, `condition`, `if state`, `lambda`, `attribute`, `comment`, and `string`. They work with every action, modifier, and ordinal above: `chuck funk`, `change arg`, `take state`, `take every arg`, `bring name air`, `take inside funk`, `chuck next state`, `take condition`. `item` also finds comma-separated items in any brackets or on a line with commas, in every file type.
+- `bring`, `move`, and `swap`: `bring air` (to the cursor), `bring air to bat`, `bring line air after bat` (bat is inferred to be a line too), `bring air and bat to cap`, `move air before bat`, `swap air with bat`. Inserted lines take the target's indentation and the file's line endings.
+- Inheritance as in Cursorless: `chuck line air and bat` removes both lines
 - `toggle hats`
-- `take air`
-- `take blue air`
-- `take wing blue air`
-- `take wing air`
 
-Actual Talon commands (from the sample file):
+Every edit made by one command is a single undo step.
 
-```talon
-take <user.cursorless_take_target_key>:
-    key(alt-t)
-    sleep(20ms)
-    key(s)
-    sleep(20ms)
-    key(enter)
-    sleep(20ms)
-    insert(cursorless_take_target_key)
-    sleep(20ms)
-    key(enter)
-take {user.cursorless_color} <user.cursorless_take_target_key>:
-    key(alt-t)
-    sleep(20ms)
-    key(s)
-    sleep(20ms)
-    key(enter)
-    sleep(20ms)
-    insert(cursorless_take_target_key)
-    sleep(20ms)
-    key(tab)
-    insert(cursorless_color)
-    sleep(20ms)
-    key(enter)
-take {user.cursorless_shape} {user.cursorless_color} <user.cursorless_take_target_key>:
-    key(alt-t)
-    sleep(20ms)
-    key(s)
-    sleep(20ms)
-    key(enter)
-    sleep(20ms)
-    insert(cursorless_take_target_key)
-    sleep(20ms)
-    key(tab)
-    insert(cursorless_color)
-    sleep(20ms)
-    key(tab)
-    insert(cursorless_shape)
-    sleep(20ms)
-    key(enter)
-take {user.cursorless_shape} <user.cursorless_take_target_key>:
-    key(alt-t)
-    sleep(20ms)
-    key(s)
-    sleep(20ms)
-    key(enter)
-    sleep(20ms)
-    insert(cursorless_take_target_key)
-    sleep(20ms)
-    key(tab:2)
-    sleep(20ms)
-    insert(cursorless_shape)
-    sleep(20ms)
-    key(enter)
-toggle hats:
-    key(alt-t)
-    sleep(20ms)
-    key(h)
-    sleep(20ms)
-    key(enter)
+### Setup
+
+1. Install this extension and open a document, so that the extension creates `%TEMP%\visual-studio-command-server`.
+2. Copy [visual_studio_cursorless.py](Talon/visual_studio_cursorless.py) and [visual_studio_cursorless.talon](Talon/visual_studio_cursorless.talon) into your Talon user folder. Nothing else in your Talon setup changes; VS Code is unaffected.
+3. Remove any older keyboard-driven `take` commands for Visual Studio (see the fallback below), otherwise both sets answer to `take`.
+
+If `take` does nothing, check **Tools > Options > Environment > Keyboard** and assign Ctrl+Shift+F17 (Global) to `Tools.CursorlessRunTalonCommand`; a customised keyboard scheme can hide the default.
+
+### How it works
+
+The extension implements the Visual Studio side of the file-based RPC used by the community command client, the same mechanism Cursorless uses in VS Code. Talon writes `request.json` into the directory above, presses Ctrl+Shift+F17, and waits for `response.json`. Only the foreground IDE receives the key press, so only that instance answers. There is no network listener, and the clipboard is not used.
+
+Talon also touches a signal file when a phrase starts. The extension keeps the hats that were on screen at that moment, so if the view scrolls or is edited while the phrase is being recognised, the target is the one you saw when you spoke. If that target's text was edited in the meantime, the command is refused.
+
+### Limits
+
+- Only the commands above are implemented. Everything else is refused with an error: Talon logs it, the status bar shows it, and nothing is selected or edited. That includes other actions (`pour`, `drink`, `clone`, `wrap`, snippets, ...), code scopes in files other than C# (outside C# only `item` and the text scopes work), `void` (whitespace pairs), `sentence`, `url`, `head`/`tail`, `every line air past bat`, and vertical ranges. Because the whole Cursorless grammar becomes active in Visual Studio, expect those errors for anything not listed above.
+- In CSS, SCSS, and LESS files `-` joins identifiers (as in Cursorless), so `margin-top` is one token with two `sub`s; elsewhere only `_` does.
+- Outside C#, pairs are matched as plain text. Cursorless's own rules for CSS, XML, and Markdown (for example, ignoring brackets inside comments) are not applied.
+- Only Cursorless command version 7 is accepted (cursorless-talon as of September 2026). A cursorless-talon that sends a different version is refused until it has been checked.
+- Shapes are limited to the default dot, `wing`, `curve`, and `bolt`. Colours are the default, blue, green, red, pink, yellow, userColor1, and userColor2. The spoken names available come from your VS Code Cursorless settings, so naming a shape this extension does not draw (for example `fox`) gives an error.
+- Visual Studio running in a Remote Desktop session is not supported, because the request directory is on the machine where Talon runs.
+
+### Keyboard-dialog fallback (no cursorless-talon)
+
+[Talon/keyboard-dialog-fallback](Talon/keyboard-dialog-fallback) holds the earlier sample, which drives the **Cursorless Select Hat...** dialog with key presses and its own word lists. Use it only if you do not have cursorless-talon; do not install both.
+
+## The Cursorless test suite as the specification
+
+Cursorless keeps its tests as language-neutral recorded fixtures: each YAML file gives a document, selections, hat positions, a command, and the expected final state. The engine in [CursorlessVisualStudio.Core/Engine](../CursorlessVisualStudio.Core/Engine) has no Visual Studio dependency, so the fixtures run directly against it, and the extension runs the same engine on the editor's text.
+
+```powershell
+.\CursorlessVisualStudio\Get-CursorlessFixtures.ps1   # once: pinned upstream fixtures into a git-ignored folder
+dotnet test .\TestProjectxUnit\TestProjectxUnit.csproj --configuration Debug --filter FullyQualifiedName~CursorlessFixtureConformance --logger "console;verbosity=detailed"
 ```
+
+Every fixture gets one of four outcomes:
+
+- **Passed:** the document, selections, and `thatMark` match upstream exactly.
+- **Failed:** the engine produced a different result. The test fails.
+- **NotSupported:** the engine refused a feature it does not implement yet. The summary ranks these reasons, which makes it the to-do list.
+- **OutOfScope:** the fixture checks something this engine deliberately does not model, such as upstream's hat allocation, flash decorations, or the clipboard.
+
+A second test runs upstream's **scope fixtures** for C# and plain text: each `.scope` file is a small snippet with every scope of one type written out, including its content, removal, domain, delimiters, and insertion delimiter. The engine's output is serialized in the same format and compared as text. The C# code scopes come from [CSharpCodeScopes.cs](../CursorlessVisualStudio.Core/CSharpCodeScopes.cs), a Roslyn port of upstream's tree-sitter query `queries/csharp.scm`, with each section naming the query pattern it reproduces.
+
+[CursorlessFixtureBaseline.txt](../TestProjectxUnit/Cursorless/CursorlessFixtureBaseline.txt) and [CursorlessScopeFixtureBaseline.txt](../TestProjectxUnit/Cursorless/CursorlessScopeFixtureBaseline.txt) list the fixtures that pass; the test fails if any of them stops passing. To extend the engine, pick the top NotSupported reason, implement it from the upstream source, run the test until nothing fails, then record the new passes with `$env:UPDATE_CURSORLESS_BASELINE='1'`. To move to newer fixtures, change the pinned commit in `Get-CursorlessFixtures.ps1`. Without the fixtures the test passes with a message, unless `CURSORLESS_FIXTURES_REQUIRED=1` is set.
+
+The engine ports behaviour from the Cursorless engine (MIT licence, Copyright (c) 2021 Brandon Virgil Rule); the ported files say which upstream code they follow. The fixtures are fetched, not copied into this repository.
 
 ## Focused tests
 
 ```powershell
-dotnet test .\TestProjectxUnit\TestProjectxUnit.csproj --configuration Debug --filter FullyQualifiedName~CursorlessHatTests
+dotnet test .\TestProjectxUnit\TestProjectxUnit.csproj --configuration Debug --filter FullyQualifiedName~Cursorless
 ```
 
-Tests cover uppercase/lowercase separation, lexical spans/trivia, CSS/XML/plain-text fallback, string words and opening quotes (including escaped, raw, UTF-8, nested, and interpolated strings), clipped words, multiline/disjoint visibility, assignment stability, priority on exhaustion, empty/incomplete code, Unicode, and invalid/canceled requests. Native rendering and commands must also be checked in the experimental IDE, not a browser.
+`CursorlessEngineTests` cover what the fixtures do not: CRLF documents, case-sensitive hats, edits expressed against the original document, and refusal of unimplemented features.
+
+`CursorlessTalonCommandTests` cover the Talon request/response format: colour/shape style names, the command version, and malformed requests.
+
+`CursorlessHatTests` cover uppercase/lowercase separation, lexical spans/trivia, CSS/XML/plain-text fallback, string words and opening quotes (including escaped, raw, UTF-8, nested, and interpolated strings), clipped words, multiline/disjoint visibility, assignment stability, priority on exhaustion, empty/incomplete code, Unicode, and invalid/canceled requests. Native rendering and commands must also be checked in the experimental IDE, not a browser.
 
 Manual checks: select `A` versus `a`, scroll vertically/horizontally, toggle wrapping/outlining, edit/undo, switch documents, change zoom/theme, toggle hats, and close/reopen views. Check that document contents and dirty state are unchanged by hats/selection. A 100 ms p95 refresh target is a goal, not a measured guarantee from a single status-bar timing.
+
+### Version 0.9.0 (2026-12-01)
+
+- Debug VSIX build: zero warnings/errors; all **100** focused xUnit tests passed.
+- Scope fixtures: **all 269** of upstream's C# scope fixtures pass, plus 43 plain-text ones (312 in total), with none failing.
+- Recorded fixtures: **544** of 3,016 pass (up from 508), **0** fail; text-based `item` unlocked the extra ones.
+- Bring, move, and swap verified by voice by the user.
+- **Not yet verified in a running IDE:** C# code scopes by voice.
+
+### Version 0.8.0 (2026-12-01)
+
+- Debug VSIX build: zero warnings/errors; all **93** focused xUnit tests passed.
+- Conformance at Cursorless commit `3c77c478`: **508** of 3,016 fixtures pass (up from 446), **0** fail. 62 of the 153 bring/move/swap fixtures pass; the others use code scopes or pairs in other languages.
+- Relative scopes verified by voice by the user.
+- **Not yet verified in a running IDE:** `bring`, `move`, and `swap` by voice, including undo as one step and line endings in a CRLF file.
+
+### Version 0.7.0 (2026-12-01)
+
+- Debug VSIX build: zero warnings/errors; all **90** focused xUnit tests passed.
+- Conformance at Cursorless commit `3c77c478`: **446** of 3,016 fixtures pass (up from 332), **0** fail. Almost all of the remaining gap is code scopes (`item`, `value`, `name`, `type`, `arg`, `state`, `funk`, `call`, ...), pairs in languages that need a syntax tree, and further actions (`bring`, `pour`, `drink`, snippets).
+- Pairs, `inside`, and `bounds` verified by voice by the user.
+- **Not yet verified in a running IDE:** relative scopes by voice.
+
+### Version 0.6.0 (2026-12-01)
+
+- Debug VSIX build: zero warnings/errors; all **87** focused xUnit tests passed, including the conformance test and C#-specific pair tests.
+- Conformance at Cursorless commit `3c77c478`: **332** of 3,016 fixtures pass (up from 209), **0** fail. Pair fixtures in languages with tree-sitter queries (typescript, python, ...) are reported as needing a syntax tree; upstream has no C# pair fixtures, so C# pair rules are covered by `CSharpPairTests`.
+- Hats no longer flicker while the editor re-colours code (verified by the user).
+- **Not yet verified in a running IDE:** pairs, `inside`, and `bounds` by voice.
+
+### Version 0.5.0 (2026-12-01)
+
+- Debug VSIX build: zero warnings/errors; all **81** focused xUnit tests passed, including the conformance test.
+- Conformance at Cursorless commit `3c77c478`: **209** of 3,016 fixtures pass (up from 33), **0** fail, 2,519 need unimplemented features, and 288 are out of scope. The largest remaining groups are surrounding pairs (338), relative scopes (171), and code scopes that need a C# syntax tree.
+- C# comments now receive hats.
+- **Not yet verified in a running IDE:** scope commands by voice, `this` with an empty selection, and comment hats in the editor.
+
+### Version 0.4.0 (2026-12-01)
+
+- Debug VSIX build: zero warnings/errors; all **71** focused xUnit tests passed, including the conformance test.
+- Conformance at Cursorless commit `3c77c478`: **33** of 3,016 fixtures pass, **0** fail, 2,695 need unimplemented features (2,262 of them modifiers or scopes), and 288 are out of scope.
+- **Not yet verified in a running IDE:** `chuck`, `change`, `pre`, `post`, lists, ranges, and the single undo step. Check these by voice, including on a file with CRLF line endings.
+
+### Version 0.3.0 (2026-12-01)
+
+- Debug VSIX build: zero warnings/errors; all **64** focused xUnit tests passed (28 hat tests, 36 Talon command tests).
+- First live run confirmed the Ctrl+Shift+F17 binding and the request/response exchange with Talon, and exposed that cursorless-talon sends `[command, null]` as the arguments; trailing nulls are now accepted. The user then confirmed `take` by voice.
 
 ### Version 0.2.0 verified on 2026-11-12
 

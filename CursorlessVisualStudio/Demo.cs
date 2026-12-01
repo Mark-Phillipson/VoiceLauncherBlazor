@@ -1,14 +1,17 @@
 namespace CursorlessDemo
 {
-    public class Example
+    public class MySuperduperClass
     {
+        // only Testing
         public int Add(int A, int a)
         {
             var total = A + a + 42;
-            var message = "Uppercase Alpha, lowercase Act";
+            var message = "Act Uppercase Alpha,";
             var multiline = @"One token
-across multiple visible lines";
+ multiple visible lines";
+            message = "Alpha, lowercase lowercase Uppercase";
             return total;
+
         }
     }
 }

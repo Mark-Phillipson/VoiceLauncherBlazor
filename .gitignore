@@ -343,3 +343,6 @@ VoiceLauncher/Constants.cs
 appsettings.Development.json
 RazorClassLibrary/Constants.cs
 /RazorClassLibrary/Constants.cs
+
+# Cursorless upstream test fixtures, fetched by CursorlessVisualStudio/Get-CursorlessFixtures.ps1
+CursorlessVisualStudio/.cursorless-upstream/
