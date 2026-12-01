@@ -387,31 +387,47 @@ exit [mission]: key(escape)";
         }
 
         [Fact]
-        public async Task ImportTalonFileContentAsync_WithCompoundAppExeContext_PreservesGameApplicationAndBothGameVersionsInSearch()
+        public async Task ImportFromTalonFilesAsync_WithCompoundAppExeContext_PreservesBothGameVersionsInSearch()
         {
-            var dbContext = GetInMemoryDbContext();
-            var service = new TalonVoiceCommandDataService(dbContext);
+            var tempDir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+            Directory.CreateDirectory(tempDir);
 
-            const string companyOfHeroes2 = @"app.name: Company of Heroes 2
+            try
+            {
+                await File.WriteAllTextAsync(
+                    Path.Combine(tempDir, "company_of_heroes_2.talon"),
+                    @"app.name: Company of Heroes 2
 -
-get stuff: key(a)";
-            const string companyOfHeroes3 = @"os: windows
+get stuff: key(a)");
+
+                await File.WriteAllTextAsync(
+                    Path.Combine(tempDir, "company_of_heroes_3.talon"),
+                    @"os: windows
 and app.exe: reliccoh3.exe
 and win.title: /company of heroes 3|coh3/i
 -
-get stuff: key(b)";
+get stuff: key(b)");
 
-            await service.ImportTalonFileContentAsync(companyOfHeroes2, "company_of_heroes_2.talon");
-            await service.ImportTalonFileContentAsync(companyOfHeroes3, "company_of_heroes_3.talon");
+                var dbContext = GetInMemoryDbContext();
+                var service = new TalonVoiceCommandDataService(dbContext);
 
-            var results = await service.SearchCommandNamesOnlyAsync("get stuff");
+                await service.ImportFromTalonFilesAsync(tempDir);
 
-            Assert.Equal(2, results.Count);
-            Assert.Contains(results, command => command.Application == "Company of Heroes 2");
-            Assert.Contains(results, command =>
-                command.Application == "reliccoh3.exe" &&
-                command.OperatingSystem == "windows");
-            Assert.DoesNotContain(results, command => command.Application == "global");
-        }
-    }
+                var results = await service.SearchCommandNamesOnlyAsync("get stuff");
+
+                Assert.Equal(2, results.Count);
+                Assert.Contains(results, command => command.Application == "Company of Heroes 2");
+                Assert.Contains(results, command =>
+                    command.Application == "reliccoh3.exe" &&
+                    command.OperatingSystem == "windows");
+                Assert.DoesNotContain(results, command => command.Application == "global");
+            }
+            finally
+            {
+                if (Directory.Exists(tempDir))
+                {
+                    Directory.Delete(tempDir, recursive: true);
+                }
+            }
+        }    }
 }
