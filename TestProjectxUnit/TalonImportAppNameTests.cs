@@ -403,6 +403,7 @@ get stuff: key(a)");
                 await File.WriteAllTextAsync(
                     Path.Combine(tempDir, "company_of_heroes_3.talon"),
                     @"os: windows
+and app.name: Company of Heroes 3
 and app.exe: reliccoh3.exe
 and win.title: /company of heroes 3|coh3/i
 -
@@ -418,7 +419,7 @@ get stuff: key(b)");
                 Assert.Equal(2, results.Count);
                 Assert.Contains(results, command => command.Application == "Company of Heroes 2");
                 Assert.Contains(results, command =>
-                    command.Application == "reliccoh3.exe" &&
+                    command.Application == "Company of Heroes 3" &&
                     command.OperatingSystem == "windows");
                 Assert.DoesNotContain(results, command => command.Application == "global");
             }
