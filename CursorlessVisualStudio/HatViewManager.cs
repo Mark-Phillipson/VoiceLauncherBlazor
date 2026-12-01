@@ -120,7 +120,14 @@ namespace CursorlessVisualStudio
                 document.PositionAt(selection.AnchorPoint.TranslateTo(snapshot).Position.Position),
                 document.PositionAt(selection.ActivePoint.TranslateTo(snapshot).Position.Position))).ToList();
             var hats = new SnapshotHats(spokenMap, spokenSnapshot, snapshot, document);
-            var result = CursorlessEngine.Execute(command.Command, new EditorState(document, selections, LanguageId(snapshot)), hats);
+            var languageId = LanguageId(snapshot);
+            // Pairs respect C# strings, comments, and operators. Other text files are matched as
+            // plain text, which approximates Cursorless's CSS, XML, and Markdown syntax rules.
+            var captures = languageId == "csharp"
+                ? CSharpLanguageCaptures.Create(snapshot == syntaxSnapshot && syntaxTree != null ? syntaxTree
+                    : CSharpSyntaxTree.ParseText(SourceText.From(document.Text), new CSharpParseOptions(LanguageVersion.Preview)), document)
+                : LanguageCaptures.None;
+            var result = CursorlessEngine.Execute(command.Command, new EditorState(document, selections, languageId, captures), hats);
 
             if (result.Edits.Count > 0)
             {

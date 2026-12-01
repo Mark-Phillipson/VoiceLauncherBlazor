@@ -6,15 +6,19 @@ namespace CursorlessVisualStudio.Core.Engine
     // Ported from the Cursorless engine (MIT licence, Copyright (c) 2021 Brandon Virgil Rule):
     // packages/lib-engine/src/processTargets/targets and its insertion/removal behaviours.
 
-    public enum TargetKind { Untyped, Plain, RawSelection, Token, Line, Paragraph, Document, SubTokenWord }
+    public enum TargetKind { Untyped, Plain, RawSelection, Token, Line, Paragraph, Document, SubTokenWord, SurroundingPair, Interior }
     public enum TextualType { Character, Word, Token, Line }
 
     /// <summary>A resolved Cursorless target: a range in the document plus how it behaves when removed.</summary>
     public sealed class Target
     {
         private Target(TargetKind kind, Range contentRange, bool isReversed, bool hasExplicitRange, TextualType textualType,
-            Range? leadingDelimiter = null, Range? trailingDelimiter = null)
+            Range? leadingDelimiter = null, Range? trailingDelimiter = null, Range? interiorRange = null,
+            Range? openingDelimiter = null, Range? closingDelimiter = null)
         {
+            InteriorRange = interiorRange;
+            OpeningDelimiter = openingDelimiter;
+            ClosingDelimiter = closingDelimiter;
             Kind = kind;
             ContentRange = contentRange;
             IsReversed = isReversed;
@@ -34,12 +38,17 @@ namespace CursorlessVisualStudio.Core.Engine
         /// <summary>For word targets: the separators around the word within its identifier.</summary>
         public Range? LeadingDelimiter { get; }
         public Range? TrailingDelimiter { get; }
+        /// <summary>For pairs: the range between the delimiters. For interiors: the whole inside, before trimming.</summary>
+        public Range? InteriorRange { get; }
+        /// <summary>For pairs: the opening and closing delimiters ("bounds").</summary>
+        public Range? OpeningDelimiter { get; }
+        public Range? ClosingDelimiter { get; }
 
         /// <summary>The name Cursorless records in test fixtures, for example "UntypedTarget".</summary>
         public string TypeName => Kind + "Target";
         public Selection ContentSelection => Selection.FromRange(ContentRange, IsReversed);
 
-        internal object EqualityKey => (Kind, ContentRange, IsReversed, HasExplicitRange, TextualType, LeadingDelimiter, TrailingDelimiter);
+        internal object EqualityKey => (Kind, ContentRange, IsReversed, HasExplicitRange, TextualType, LeadingDelimiter, TrailingDelimiter, InteriorRange, OpeningDelimiter, ClosingDelimiter);
 
         public static Target Untyped(Range range, bool isReversed, bool hasExplicitRange, TextualType textualType = TextualType.Token) =>
             new Target(TargetKind.Untyped, range, isReversed, hasExplicitRange, textualType);
@@ -57,6 +66,40 @@ namespace CursorlessVisualStudio.Core.Engine
             new Target(TargetKind.Document, range, isReversed, true, TextualType.Line);
         public static Target SubTokenWord(Range range, bool isReversed, Range? leading, Range? trailing) =>
             new Target(TargetKind.SubTokenWord, range, isReversed, true, TextualType.Word, leading, trailing);
+        public static Target SurroundingPair(Range range, bool isReversed, Range interior, Range opening, Range closing) =>
+            new Target(TargetKind.SurroundingPair, range, isReversed, true, TextualType.Token, interiorRange: interior,
+                openingDelimiter: opening, closingDelimiter: closing);
+
+        /// <summary>The inside of a pair: removal takes all of it, selection trims surrounding whitespace.</summary>
+        public static Target Interior(TextDocument document, Range fullInterior, bool isReversed) =>
+            new Target(TargetKind.Interior, ShrinkToContent(document, fullInterior), isReversed, true, TextualType.Token, interiorRange: fullInterior);
+
+        /// <summary>"inside": the pair's interior, or null for targets without one.</summary>
+        public Target? GetInterior(TextDocument document)
+        {
+            switch (Kind)
+            {
+                case TargetKind.SurroundingPair: return Interior(document, InteriorRange!.Value, IsReversed);
+                // "inside file": the text without leading and trailing blank space.
+                case TargetKind.Document: return Plain(ShrinkToContent(document, ContentRange), IsReversed);
+                default: return null;
+            }
+        }
+
+        /// <summary>"bounds": the pair's two delimiters as tokens, or null for targets without them.</summary>
+        public IReadOnlyList<Target>? GetBoundary() =>
+            Kind == TargetKind.SurroundingPair
+                ? new[] { Token(OpeningDelimiter!.Value, IsReversed), Token(ClosingDelimiter!.Value, IsReversed) }
+                : null;
+
+        private static Range ShrinkToContent(TextDocument document, Range range)
+        {
+            var text = document.GetText(range);
+            var start = document.OffsetAt(range.Start) + (text.Length - text.TrimStart().Length);
+            var end = document.OffsetAt(range.End) - (text.Length - text.TrimEnd().Length);
+            // All whitespace: start passes end, and the range (like VS Code's) swaps them, keeping all of it.
+            return new Range(document.PositionAt(start), document.PositionAt(end));
+        }
 
         public Range GetRemovalRange(TextDocument document)
         {
@@ -72,7 +115,10 @@ namespace CursorlessVisualStudio.Core.Engine
                         ? ContentRange
                         : TokenRemoval.GetRemovalRange(document, ContentRange);
                 case TargetKind.Token:
+                case TargetKind.SurroundingPair:
                     return TokenRemoval.GetRemovalRange(document, ContentRange);
+                case TargetKind.Interior:
+                    return InteriorRange!.Value;
                 case TargetKind.Line:
                     return LineRemoval.GetRemovalRange(document, ContentRange);
                 case TargetKind.Paragraph:
@@ -89,17 +135,20 @@ namespace CursorlessVisualStudio.Core.Engine
         /// The target from this one to <paramref name="end"/> when both ends are included and both
         /// targets are the same kind (maybeCreateRichRangeTarget). Null when the kind has no rich form.
         /// </summary>
-        internal Target? CreateRichRange(Target end, bool isReversed)
+        internal Target? CreateRichRange(TextDocument document, Target end, bool isReversed)
         {
             var range = new Range(ContentRange.Start, end.ContentRange.End);
             switch (Kind)
             {
                 case TargetKind.Untyped:
                     return null;
+                case TargetKind.Interior:
+                    return Interior(document, InteriorRange!.Value.Union(end.InteriorRange!.Value), isReversed);
                 case TargetKind.SubTokenWord:
                     return new Target(Kind, range, isReversed, true, TextualType, LeadingDelimiter, end.TrailingDelimiter);
                 default:
-                    return new Target(Kind, range, isReversed, HasExplicitRange, TextualType, LeadingDelimiter, TrailingDelimiter);
+                    return new Target(Kind, range, isReversed, HasExplicitRange, TextualType, LeadingDelimiter, TrailingDelimiter,
+                        InteriorRange, OpeningDelimiter, ClosingDelimiter);
             }
         }
     }

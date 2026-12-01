@@ -180,7 +180,7 @@ namespace CursorlessVisualStudio.Core.Engine
             // Modifiers arrive in reverse spoken order. Stages are built before the mark is resolved,
             // so an unsupported modifier is reported even when the mark is missing.
             var stages = ((JArray)target["modifiers"]!).OfType<JObject>().Reverse()
-                .Select(modifier => Modifiers.Create(modifier, state.Document, state.LanguageId)).ToList();
+                .Select(modifier => Modifiers.Create(modifier, state.Document, state.LanguageId, state.Captures)).ToList();
             stages.Add(Modifiers.ContainingTokenIfUntypedEmpty(state.Document, state.LanguageId));
             IReadOnlyList<Target> targets = Mark((JObject)target["mark"]!);
             var multiple = targets.Count > 1;

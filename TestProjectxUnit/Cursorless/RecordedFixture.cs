@@ -43,7 +43,12 @@ namespace TestProjectxUnit.Cursorless
 
             var initial = (JObject)fixture["initialState"]!;
             var document = new TextDocument((string?)initial["documentContents"] ?? string.Empty);
-            var state = new EditorState(document, ReadSelections(initial["selections"]), (string?)fixture["languageId"] ?? "plaintext");
+            var languageId = (string?)fixture["languageId"] ?? "plaintext";
+            // Languages with an upstream tree-sitter query file have syntax captures this engine does
+            // not compute, so pair commands in them are reported as unsupported.
+            var queries = Path.Combine(root, "..", "..", "queries");
+            var captures = File.Exists(Path.Combine(queries, languageId + ".scm")) ? null : LanguageCaptures.None;
+            var state = new EditorState(document, ReadSelections(initial["selections"]), languageId, captures);
             var hats = new FixtureHats(initial["marks"] as JObject);
             var expectedError = (string?)fixture["thrownError"]?["name"];
 

@@ -98,6 +98,8 @@ namespace CursorlessVisualStudio.Core.Engine
         public abstract string ScopeType { get; }
         public abstract string IterationScopeType { get; }
         public string LanguageId { get; internal set; } = "plaintext";
+        /// <summary>Syntax information for pairs; null when the language's syntax tree is unavailable.</summary>
+        public LanguageCaptures? Captures { get; internal set; }
         protected abstract bool IsHierarchical { get; }
         public virtual bool IncludeAdjacentInEvery => false;
 
@@ -137,7 +139,7 @@ namespace CursorlessVisualStudio.Core.Engine
 
         private static bool ShouldYield(Position initial, Position current, Direction direction, ScopeRequirements hints, Scope? previous, Scope scope) =>
             CheckRequirements(initial, hints, previous, scope)
-            && (previous == null || Compare(direction, hints.IncludeDescendantScopes ? initial : current, previous.Domain, scope.Domain) < 0);
+            && (previous == null || CompareScopes(direction, hints.IncludeDescendantScopes ? initial : current, previous.Domain, scope.Domain) < 0);
 
         private static bool CheckRequirements(Position position, ScopeRequirements hints, Scope? previous, Scope scope)
         {
@@ -157,7 +159,7 @@ namespace CursorlessVisualStudio.Core.Engine
         internal static bool Contains(Range range, Position position) => range.Start <= position && position <= range.End;
         internal static bool Contains(Range range, Range other) => range.Start <= other.Start && other.End <= range.End;
 
-        private static int Compare(Direction direction, Position position, Range a, Range b) =>
+        internal static int CompareScopes(Direction direction, Position position, Range a, Range b) =>
             direction == Direction.Forward ? CompareForward(position, a, b) : CompareBackward(position, a, b);
 
         private static int CompareForward(Position position, Range a, Range b)
@@ -243,10 +245,31 @@ namespace CursorlessVisualStudio.Core.Engine
 
     internal static class ScopeHandlers
     {
-        public static ScopeHandler Create(string scopeType, string languageId)
+        public static ScopeHandler Create(string scopeType, string languageId, LanguageCaptures? captures = null)
         {
             var handler = CreateHandler(scopeType, languageId);
             handler.LanguageId = languageId;
+            handler.Captures = captures;
+            return handler;
+        }
+
+        /// <summary>Creates a handler from a command's scope type, such as {"type":"surroundingPair","delimiter":"any"}.</summary>
+        public static ScopeHandler Create(Newtonsoft.Json.Linq.JObject scopeType, string languageId, LanguageCaptures? captures)
+        {
+            var name = Json.Text(scopeType["type"]) ?? throw new FormatException("The scope type has no name.");
+            var isPair = name == "surroundingPair" || name == "surroundingPairInterior";
+            foreach (var property in scopeType.Properties())
+            {
+                if (property.Name != "type" && !(isPair && property.Name == "delimiter"))
+                    throw new NotSupportedException($"The scope option '{property.Name}' is not supported yet.");
+            }
+            if (!isPair) return Create(name, languageId, captures);
+            var delimiter = Json.Text(scopeType["delimiter"]) ?? throw new FormatException("The pair scope has no delimiter.");
+            ScopeHandler handler = name == "surroundingPair"
+                ? new SurroundingPairScopeHandler(delimiter, requireStrongContainment: false)
+                : new SurroundingPairInteriorScopeHandler(delimiter, languageId, captures);
+            handler.LanguageId = languageId;
+            handler.Captures = captures;
             return handler;
         }
 
@@ -263,6 +286,7 @@ namespace CursorlessVisualStudio.Core.Engine
                 case "nonWhitespaceSequence": return new RegexScopeHandler("nonWhitespaceSequence", Tokenizer.NonWhitespaceSequence);
                 case "character": return new CharacterScopeHandler();
                 case "word": return new WordScopeHandler();
+                case "nonEmptyLine": return new NonEmptyLineScopeHandler();
                 default: throw new NotSupportedException($"The '{scopeType}' scope is not supported in Visual Studio yet.");
             }
         }
@@ -366,7 +390,7 @@ namespace CursorlessVisualStudio.Core.Engine
 
         protected override IEnumerable<Scope> GenerateCandidates(TextDocument document, Position position, Direction direction, ScopeRequirements hints)
         {
-            search ??= ScopeHandlers.Create(SearchScopeType, LanguageId);
+            search ??= ScopeHandlers.Create(SearchScopeType, LanguageId, Captures);
             var nested = hints.Clone();
             nested.Containment = hints.Containment == Containment.Required ? Containment.Required : (Containment?)null;
             return search.GenerateScopes(document, position, direction, nested)

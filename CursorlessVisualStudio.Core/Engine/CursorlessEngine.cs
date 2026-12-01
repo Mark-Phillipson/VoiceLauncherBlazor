@@ -16,8 +16,10 @@ namespace CursorlessVisualStudio.Core.Engine
 
     public sealed class EditorState
     {
-        public EditorState(TextDocument document, IReadOnlyList<Selection> selections, string languageId = "plaintext")
+        public EditorState(TextDocument document, IReadOnlyList<Selection> selections, string languageId = "plaintext",
+            LanguageCaptures? captures = null)
         {
+            Captures = captures;
             Document = document ?? throw new ArgumentNullException(nameof(document));
             Selections = selections ?? throw new ArgumentNullException(nameof(selections));
             LanguageId = languageId ?? throw new ArgumentNullException(nameof(languageId));
@@ -27,6 +29,12 @@ namespace CursorlessVisualStudio.Core.Engine
         public IReadOnlyList<Selection> Selections { get; }
         /// <summary>A VS Code language id such as "csharp" or "css". It changes how identifiers split.</summary>
         public string LanguageId { get; }
+        /// <summary>
+        /// Strings, comments, and operators from the language's syntax tree, used to match pairs.
+        /// <see cref="LanguageCaptures.None"/> for languages without one; null if unknown, which
+        /// makes pair commands unsupported rather than approximate.
+        /// </summary>
+        public LanguageCaptures? Captures { get; }
     }
 
     public sealed class CommandResult

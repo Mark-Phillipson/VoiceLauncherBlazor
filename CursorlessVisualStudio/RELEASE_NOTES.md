@@ -1,3 +1,19 @@
+# Cursorless Visual Studio 0.6.0
+
+Publisher: MSP Systems  
+Author: Mark Phillipson
+
+## Highlights
+
+- Adds surrounding pairs: `round`, `curly`, `box`, `diamond`, `quad`, `twin`, `skis`, `string`, and `pair`, with `inside` and `bounds`.
+- In C#, pairs follow Cursorless's C# rules: strings and comments pair separately, and comparison operators and `=>` are not angle brackets.
+- Hats stay on screen while Visual Studio re-colours code after an edit, instead of flickering.
+
+## Notes
+
+- 332 of the Cursorless project's recorded test fixtures now pass against the engine, with none failing.
+- Outside C#, pairs are matched as plain text.
+
 # Cursorless Visual Studio 0.5.0
 
 Publisher: MSP Systems  

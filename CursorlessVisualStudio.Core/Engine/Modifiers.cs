@@ -13,26 +13,26 @@ namespace CursorlessVisualStudio.Core.Engine
 
     internal static class Modifiers
     {
-        public static ModifierStage Create(JObject modifier, TextDocument document, string languageId)
+        public static ModifierStage Create(JObject modifier, TextDocument document, string languageId, LanguageCaptures? captures)
         {
             var type = Text(modifier["type"]);
             switch (type)
             {
                 case "containingScope":
                 {
-                    var handler = Handler(modifier, languageId);
+                    var handler = Handler(modifier, languageId, captures);
                     var ancestorIndex = modifier["ancestorIndex"]?.Type == JTokenType.Integer ? (int)modifier["ancestorIndex"]! : 0;
                     return (target, _) => ContainingScopeTarget(document, target, handler, ancestorIndex)
                         ?? throw NoContainingScope(handler.ScopeType);
                 }
                 case "everyScope":
                 {
-                    var handler = Handler(modifier, languageId);
+                    var handler = Handler(modifier, languageId, captures);
                     return (target, multiple) => Every(document, target, handler, multiple);
                 }
                 case "ordinalScope":
                 {
-                    var handler = Handler(modifier, languageId);
+                    var handler = Handler(modifier, languageId, captures);
                     var start = (int?)modifier["start"] ?? throw new FormatException("An ordinal modifier has no start.");
                     var length = (int?)modifier["length"] ?? 1;
                     var isEvery = modifier["isEvery"]?.Type == JTokenType.Boolean && (bool)modifier["isEvery"]!;
@@ -45,6 +45,34 @@ namespace CursorlessVisualStudio.Core.Engine
                         if (isEvery) return targets.Skip(startIndex).Take(endIndex - startIndex + 1).ToList();
                         return new[] { startIndex == endIndex ? targets[startIndex]
                             : Ranges.Continuous(document, target.IsReversed, targets[startIndex], targets[endIndex], true, true) };
+                    };
+                }
+                case "interiorOnly":
+                {
+                    // "inside air": the inside of the nearest pair; "inside pair air": that pair's inside.
+                    var interior = ScopeHandlers.Create(new JObject { ["type"] = "surroundingPairInterior", ["delimiter"] = "any" }, languageId, captures);
+                    return (target, _) =>
+                    {
+                        var own = target.GetInterior(document);
+                        if (own != null) return new[] { own };
+                        if (target.HasExplicitScopeType)
+                        {
+                            // Cursorless asks the language for an "interior" scope here, such as a function body.
+                            if (captures != null && ReferenceEquals(captures, LanguageCaptures.None)) throw NoContainingScope("interior");
+                            throw new NotSupportedException("'inside' on a code scope needs the language's syntax tree, which Visual Studio does not provide yet.");
+                        }
+                        return ContainingScopeTarget(document, target, interior, 0) ?? throw NoContainingScope("interior");
+                    };
+                }
+                case "excludeInterior":
+                {
+                    // "bounds": the delimiters of the target's pair, or of the nearest pair around it.
+                    var pair = ScopeHandlers.Create(new JObject { ["type"] = "surroundingPair", ["delimiter"] = "any" }, languageId, captures);
+                    return (target, _) =>
+                    {
+                        var pairs = target.GetBoundary() != null ? new[] { target }
+                            : ContainingScopeTarget(document, target, pair, 0) ?? throw NoContainingScope("surroundingPair");
+                        return pairs.SelectMany(current => current.GetBoundary()!).ToList();
                     };
                 }
                 default:
@@ -66,16 +94,8 @@ namespace CursorlessVisualStudio.Core.Engine
             };
         }
 
-        private static ScopeHandler Handler(JObject modifier, string languageId)
-        {
-            var scopeType = modifier["scopeType"] as JObject ?? throw new FormatException("The modifier has no scope type.");
-            foreach (var property in scopeType.Properties())
-            {
-                if (property.Name != "type")
-                    throw new NotSupportedException($"The scope option '{property.Name}' is not supported yet.");
-            }
-            return ScopeHandlers.Create(Text(scopeType["type"]) ?? throw new FormatException("The scope type has no name."), languageId);
-        }
+        private static ScopeHandler Handler(JObject modifier, string languageId, LanguageCaptures? captures) =>
+            ScopeHandlers.Create(modifier["scopeType"] as JObject ?? throw new FormatException("The modifier has no scope type."), languageId, captures);
 
         internal static IReadOnlyList<Target>? ContainingScopeTarget(TextDocument document, Target target, ScopeHandler handler, int ancestorIndex)
         {
@@ -140,7 +160,7 @@ namespace CursorlessVisualStudio.Core.Engine
             }
             if (scopes == null)
             {
-                var iteration = ScopeHandlers.Create(handler.IterationScopeType, handler.LanguageId);
+                var iteration = ScopeHandlers.Create(handler.IterationScopeType, handler.LanguageId, handler.Captures);
                 var iterationTargets = ContainingScopeTarget(document, target, iteration, 0)
                     ?? throw NoContainingScope("iteration scope for " + handler.ScopeType);
                 scopes = iterationTargets.SelectMany(iterationTarget => Overlapping(document, handler, iterationTarget.ContentRange)).ToList();
@@ -189,7 +209,7 @@ namespace CursorlessVisualStudio.Core.Engine
         {
             if (includeStart && includeEnd && start.Kind == end.Kind)
             {
-                var rich = start.CreateRichRange(end, isReversed);
+                var rich = start.CreateRichRange(document, end, isReversed);
                 if (rich != null) return rich;
             }
             if (start.TextualType == TextualType.Line && end.TextualType == TextualType.Line)

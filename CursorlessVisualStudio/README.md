@@ -80,7 +80,8 @@ With Talon, the [community](https://github.com/talonhub/community) repository, a
 - `chuck air` (delete, tidying the whitespace around it), `change air` (delete and leave the cursor there), `pre air` / `post air` (cursor before / after)
 - Lists and ranges: `take air and bat`, `chuck air past bat`, `take air until bat`, `change air between bat`
 - `this`, for example `chuck this`; with nothing selected it means the token at the cursor
-- Text scopes, on a hat or on `this`: `token`, `line`, `sub` (word within an identifier, split on `_` and camelCase), `char`, `block` (paragraph), `file`, `identifier`, and `paint` (non-whitespace run). For example `chuck line air`, `take block`, `change sub`.
+- Text scopes, on a hat or on `this`: `token`, `line`, `sub` (word within an identifier, split on `_` and camelCase), `char`, `block` (paragraph), `file`, `identifier`, and `paint` (non-whitespace run). For example `chuck line air`, `take block`, `change sub`. These are Cursorless's default spoken forms; yours come from `cursorless-settings` (for example, if `modifier_scope_types.csv` has `word, word`, say `word` instead of `sub`).
+- Pairs: `round`, `curly`, `box`, `diamond`, `quad`, `twin`, `skis`, `string`, and `pair` (any of them), plus `inside` and `bounds`. For example `take round`, `change inside`, `chuck bounds curly air`, `take every pair`. In C#, brackets and quotes inside strings and comments only pair with each other, comparison and shift operators and `=>` are not angle brackets, and `@"..."` strings count as quotes, following Cursorless's C# rules.
 - `every` and ordinals: `take every line`, `chuck every token air`, `take first sub air`, `chuck last char`, `take second past fourth sub air`
 - Inheritance as in Cursorless: `chuck line air and bat` removes both lines
 - `toggle hats`
@@ -103,8 +104,9 @@ Talon also touches a signal file when a phrase starts. The extension keeps the h
 
 ### Limits
 
-- Only the commands above are implemented. Everything else is refused with an error: Talon logs it, the status bar shows it, and nothing is selected or edited. That includes other actions (`bring`, `pour`, `wrap`, ...), code scopes (`funk`, `arg`, `state`, `item`, `type`, ...), surrounding pairs (`round`, `quad`, ...), relative scopes (`next line`, `previous token`), `head`/`tail`, `every line air past bat`, and vertical ranges. Because the whole Cursorless grammar becomes active in Visual Studio, expect those errors for anything not listed above.
+- Only the commands above are implemented. Everything else is refused with an error: Talon logs it, the status bar shows it, and nothing is selected or edited. That includes other actions (`bring`, `pour`, `wrap`, ...), code scopes (`funk`, `arg`, `state`, `item`, `type`, ...), `inside` on a code scope (`inside funk`), `void` (whitespace pairs), relative scopes (`next line`, `previous token`), `head`/`tail`, `every line air past bat`, and vertical ranges. Because the whole Cursorless grammar becomes active in Visual Studio, expect those errors for anything not listed above.
 - In CSS, SCSS, and LESS files `-` joins identifiers (as in Cursorless), so `margin-top` is one token with two `sub`s; elsewhere only `_` does.
+- Outside C#, pairs are matched as plain text. Cursorless's own rules for CSS, XML, and Markdown (for example, ignoring brackets inside comments) are not applied.
 - Only Cursorless command version 7 is accepted (cursorless-talon as of September 2026). A cursorless-talon that sends a different version is refused until it has been checked.
 - Shapes are limited to the default dot, `wing`, `curve`, and `bolt`. Colours are the default, blue, green, red, pink, yellow, userColor1, and userColor2. The spoken names available come from your VS Code Cursorless settings, so naming a shape this extension does not draw (for example `fox`) gives an error.
 - Visual Studio running in a Remote Desktop session is not supported, because the request directory is on the machine where Talon runs.
@@ -146,6 +148,13 @@ dotnet test .\TestProjectxUnit\TestProjectxUnit.csproj --configuration Debug --f
 `CursorlessHatTests` cover uppercase/lowercase separation, lexical spans/trivia, CSS/XML/plain-text fallback, string words and opening quotes (including escaped, raw, UTF-8, nested, and interpolated strings), clipped words, multiline/disjoint visibility, assignment stability, priority on exhaustion, empty/incomplete code, Unicode, and invalid/canceled requests. Native rendering and commands must also be checked in the experimental IDE, not a browser.
 
 Manual checks: select `A` versus `a`, scroll vertically/horizontally, toggle wrapping/outlining, edit/undo, switch documents, change zoom/theme, toggle hats, and close/reopen views. Check that document contents and dirty state are unchanged by hats/selection. A 100 ms p95 refresh target is a goal, not a measured guarantee from a single status-bar timing.
+
+### Version 0.6.0 (2026-12-01)
+
+- Debug VSIX build: zero warnings/errors; all **87** focused xUnit tests passed, including the conformance test and C#-specific pair tests.
+- Conformance at Cursorless commit `3c77c478`: **332** of 3,016 fixtures pass (up from 209), **0** fail. Pair fixtures in languages with tree-sitter queries (typescript, python, ...) are reported as needing a syntax tree; upstream has no C# pair fixtures, so C# pair rules are covered by `CSharpPairTests`.
+- Hats no longer flicker while the editor re-colours code (verified by the user).
+- **Not yet verified in a running IDE:** pairs, `inside`, and `bounds` by voice.
 
 ### Version 0.5.0 (2026-12-01)
 
