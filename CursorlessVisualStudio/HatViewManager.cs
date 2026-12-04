@@ -63,6 +63,7 @@ namespace CursorlessVisualStudio
             this.view = view;
             this.settings = settings;
             languageMode = view.TextBuffer.Properties.GetOrCreateSingletonProperty(() => new CursorlessLanguageMode());
+            languageMode.Changed += OnLanguageModeChanged;
             tasks = ThreadHelper.JoinableTaskContext.CreateCollection();
             taskFactory = ThreadHelper.JoinableTaskContext.CreateFactory(tasks);
             layer = view.GetAdornmentLayer(HatViewProvider.LayerName);
@@ -237,11 +238,16 @@ namespace CursorlessVisualStudio
             if (mode != "html" && mode != "csharp")
                 throw new ArgumentOutOfRangeException(nameof(mode));
             if (languageMode.Override == mode) return;
-            languageMode.Override = mode;
+            languageMode.Set(mode);
+        }
+
+        private void OnLanguageModeChanged(object? sender, EventArgs args)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
             syntaxTree = null;
             sourceText = null;
             syntaxSnapshot = null;
-            Status = "Cursorless language mode: " + (mode == "html" ? "HTML" : "C#") + ".";
+            Status = "Cursorless language mode: " + (languageMode.Override == "html" ? "HTML" : "C#") + ".";
             Schedule();
         }
 
@@ -568,6 +574,7 @@ namespace CursorlessVisualStudio
             view.GotAggregateFocus -= OnFocus;
             view.VisualElement.IsVisibleChanged -= OnVisibilityChanged;
             settings.Changed -= OnSettingsChanged;
+            languageMode.Changed -= OnLanguageModeChanged;
             VSColorTheme.ThemeChanged -= OnThemeChanged;
             ThreadHelper.JoinableTaskFactory.Run(tasks.JoinTillEmptyAsync);
             layer.RemoveAllAdornments();
@@ -588,7 +595,15 @@ namespace CursorlessVisualStudio
     /// <summary>Shared by editor views backed by the same document buffer.</summary>
     internal sealed class CursorlessLanguageMode
     {
-        public string? Override { get; set; }
+        public string? Override { get; private set; }
+        public event EventHandler? Changed;
+
+        public void Set(string mode)
+        {
+            if (Override == mode) return;
+            Override = mode;
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     internal static class HatVisual
