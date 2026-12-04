@@ -29,12 +29,19 @@ namespace CursorlessVisualStudio.Core
             if (document == null) throw new ArgumentNullException(nameof(document));
 
             var scopes = new List<ScopeCapture>();
-            var fragments = Comments.Matches(document.Text).Cast<Match>()
-                .Select(match => Span(document, match.Index, match.Index + match.Length)).ToList();
+            var commentMatches = Comments.Matches(document.Text).Cast<Match>().ToList();
+            var fragments = commentMatches.Select(match => Span(document, match.Index, match.Index + match.Length)).ToList();
+            foreach (var comment in commentMatches)
+            {
+                var commentRange = Span(document, comment.Index, comment.Index + comment.Length);
+                Add(scopes, "comment", commentRange, commentRange);
+            }
             var openElements = new List<OpenElement>();
 
             foreach (Match tag in Tags.Matches(document.Text))
             {
+                if (commentMatches.Any(comment => comment.Index <= tag.Index && comment.Index + comment.Length >= tag.Index + tag.Length))
+                    continue;
                 var name = tag.Groups["name"];
                 var tagRange = Span(document, tag.Index, tag.Index + tag.Length);
                 var nameRange = Span(document, name.Index, name.Index + name.Length);
@@ -77,7 +84,7 @@ namespace CursorlessVisualStudio.Core
             }
 
             var codeScopes = new CodeScopes(
-                new[] { "xmlElement", "xmlElementInterior", "xmlStartTag", "xmlEndTag", "xmlTags", "xmlAttribute", "xmlAttributeKey", "xmlAttributeValue", "name", "value" },
+                new[] { "xmlElement", "xmlElementInterior", "xmlStartTag", "xmlEndTag", "xmlTags", "xmlAttribute", "xmlAttributeKey", "xmlAttributeValue", "name", "value", "comment" },
                 scopes,
                 Array.Empty<IterationCapture>());
             return new LanguageCaptures(fragments, Array.Empty<Range>(), codeScopes: codeScopes);
