@@ -1,3 +1,19 @@
+# Cursorless Visual Studio 0.10.0
+
+Publisher: MSP Systems  
+Author: Mark Phillipson
+
+## Highlights
+
+- Razor `.cshtml` and `.razor` documents default to HTML Cursorless scopes.
+- Adds voice switching with `language html`, `language c sharp`, and the clearer `language code` alias.
+- The selected mode is shared across views of the same open document and shown in the Visual Studio status bar.
+
+## Notes
+
+- The mode changes Cursorless parsing only; Visual Studio's Razor editor and syntax highlighting are unchanged.
+- HTML mode is markup-first and is not yet a complete Razor parser.
+
 # Cursorless Visual Studio 0.9.0
 
 Publisher: MSP Systems  
