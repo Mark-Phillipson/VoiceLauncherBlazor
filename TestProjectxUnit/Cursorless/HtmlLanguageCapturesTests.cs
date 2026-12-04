@@ -77,6 +77,18 @@ namespace TestProjectxUnit.Cursorless
 
         [Fact]
         [Fact]
+        public void Create_CapturesBothOpeningAndClosingTags()
+        {
+            var document = new TextDocument("<section><p>Text</p></section>");
+            var captures = HtmlLanguageCaptures.Create(document).CodeScopes!;
+
+            var tags = captures.Scopes.Where(scope => scope.ScopeType == "xmlBothTags")
+                .Select(scope => document.GetText(scope.Content)).ToArray();
+
+            Assert.Equal(new[] { "<section>", "<p>", "</p>", "</section>" }, tags);
+        }
+
+        [Fact]
         public void Create_CapturesMarkupInsideRazorExpressions()
         {
             var document = new TextDocument(@"<h1>@Model.Title</h1><div class=""@Model.CssClass"">@if (Model.Show) { <span>Visible</span> }</div>");
