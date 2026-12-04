@@ -25,6 +25,35 @@ namespace TestProjectxUnit.Cursorless
         }
 
         [Fact]
+        public void TakeElement_UsesTheInnermostContainingHtmlElement()
+        {
+            var document = new TextDocument("<main><h1>Hello</h1></main>");
+            var captures = HtmlLanguageCaptures.Create(document);
+            var cursor = document.PositionAt(document.Text.IndexOf("Hello"));
+            var target = new Newtonsoft.Json.Linq.JObject
+            {
+                ["type"] = "primitive",
+                ["modifiers"] = new Newtonsoft.Json.Linq.JArray(
+                    new Newtonsoft.Json.Linq.JObject
+                    {
+                        ["type"] = "containingScope",
+                        ["scopeType"] = new Newtonsoft.Json.Linq.JObject { ["type"] = "xmlElement" }
+                    })
+            };
+            var command = new Newtonsoft.Json.Linq.JObject
+            {
+                ["version"] = 7,
+                ["action"] = new Newtonsoft.Json.Linq.JObject { ["name"] = "setSelection", ["target"] = target }
+            };
+
+            var result = CursorlessEngine.Execute(command,
+                new EditorState(document, new[] { new Selection(cursor, cursor) }, "html", captures),
+                new NoHats());
+
+            Assert.Equal("<h1>Hello</h1>", document.GetText(Assert.Single(result.Selections).Range));
+        }
+
+        [Fact]
         public void Create_CapturesAttributeKeyAndValueWithoutQuotes()
         {
             var document = new TextDocument("<input aria-label='Search box' disabled>");
@@ -53,6 +82,14 @@ namespace TestProjectxUnit.Cursorless
 
             Assert.Single(captures.TextFragments);
             Assert.Equal("<!-- <fake> -->", document.GetText(captures.TextFragments[0]));
+        }
+        private sealed class NoHats : IHatLookup
+        {
+            public bool TryGetToken(string hatStyle, string character, out Range token)
+            {
+                token = default;
+                return false;
+            }
         }
     }
 }
