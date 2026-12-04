@@ -24,6 +24,13 @@ Issue [#71](https://github.com/Mark-Phillipson/VoiceLauncherBlazor/issues/71). A
 
 C# comments, including `///` documentation comments, get the same word and punctuation hats as plain text. Whitespace, preprocessor directives, disabled preprocessor text, and parser-generated missing tokens do not receive hats. C# parsing uses a full-document standalone Roslyn syntax tree, not project-specific preprocessor symbols.
 
+## Razor and CSHTML language modes
+
+- Open `.cshtml` and `.razor` documents in **HTML mode** by default, so the existing HTML element, tag, and attribute scopes are available while editing Razor markup.
+- Switch the active document to C# parsing with **`language c sharp`** or the easier-to-recognise alias **`language code`**. Switch back with **`language html`**.
+- The mode is shared by views of the same open text buffer and is shown in the Visual Studio status bar (for example, `Cursorless [HTML]`). It does not change Visual Studio's own Razor language service or syntax highlighting. The override lasts for the lifetime of the open document; reopening it returns to the default mode.
+- HTML mode is intended for markup-first editing. Razor expressions remain part of the original source text; this is not a full Razor parser, so complex markup embedded in Razor code blocks and Razor-specific constructs may need further language-aware handling.
+
 ## Build
 
 Prerequisites: the stable **.NET 10 SDK** required by the repository, Visual Studio 2026 with the **Visual Studio SDK**, and .NET Framework 4.8 targeting support. A .NET 10 RC alone does not satisfy the repository SDK pin.
@@ -68,6 +75,7 @@ Tools commands (also available for assignment in **Tools > Options > Environment
 - **Cursorless Select Hat...** (`Tools.CursorlessSelectHat`): enter the exact character, color, and shape; press **Select**. Access keys are provided for every field and button. Default means gray/dot; UserColor1/2 are cyan/orange.
 - **Cursorless Hat Diagnostics...** (`Tools.CursorlessHatDiagnostics`): show the current visible-hat count, refresh time, and capacity warning. Warnings/errors also go to Visual Studio's activity log.
 - **Cursorless Run Talon Command** (`Tools.CursorlessRunTalonCommand`, Ctrl+Shift+F17): runs the request Talon has just written. Talon presses this for you; it is not meant to be used by hand.
+- **Cursorless Language: HTML** (`Tools.Cursorless.LanguageHtml`, Ctrl+Shift+F18) and **Cursorless Language: C Sharp** (`Tools.Cursorless.LanguageCSharp`, Ctrl+Shift+F19): switch the active document's Cursorless parsing mode. These shortcuts are also used by the Talon voice commands.
 
 The selection dialog captures the current map revision. If the document or viewport changes while it is open, selection is refused rather than targeting stale text. Close and reopen the dialog to use the new hats.
 
@@ -89,6 +97,7 @@ With Talon, the [community](https://github.com/talonhub/community) repository, a
 - Viewport scrolling: `crown air` (target line to top), `center air`, and `bottom air`.
 - HTML code scopes: `element`, `start tag`, `end tag`, `tags`, `attribute`, `key`, `value`, and `comment`. These use source ranges from a lightweight, tolerant HTML tag parser; this is an initial implementation rather than full browser-grade HTML error recovery.
 - Inheritance as in Cursorless: `chuck line air and bat` removes both lines
+- `language html` switches to HTML scopes; `language c sharp` or `language code` switches to C# scopes. Razor and CSHTML documents start in HTML mode.
 - `toggle hats`
 
 Every edit made by one command is a single undo step.
