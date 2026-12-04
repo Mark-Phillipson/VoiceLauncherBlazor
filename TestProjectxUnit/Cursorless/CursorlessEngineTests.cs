@@ -31,7 +31,7 @@ namespace TestProjectxUnit.Cursorless
         [InlineData("scrollToBottom", "bottom")]
         public void ScrollActions_ReturnViewportAlignmentWithoutEditingOrChangingSelection(string action, string alignment)
         {
-            var document = new TextDocument("first line\\r\\nsecond line");
+            var document = new TextDocument("first line\r\nsecond line");
             var selection = new Selection(new Position(1, 0), new Position(1, 0));
             var result = Run(action, Hat("default", "f"), document,
                 new Hats { ["default.f"] = Span(0, 0, 0, 5) }, selection);
