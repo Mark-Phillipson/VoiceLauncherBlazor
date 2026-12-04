@@ -1,10 +1,12 @@
 using DataAccessLibrary.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Primitives;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace DataAccessLibrary.Services
@@ -12,14 +14,27 @@ namespace DataAccessLibrary.Services
     public class LauncherService
     {
         private readonly IDbContextFactory<ApplicationDbContext> _contextFactory;
-        private readonly IMemoryCache _cache;        private const string LAUNCHERS_CACHE_KEY = "launchers";
+        private readonly IMemoryCache _cache;
+        private const string LAUNCHERS_CACHE_KEY = "launchers";
         private const string MULTIPLE_LAUNCHERS_CACHE_KEY = "multiple_launchers";
         private static readonly TimeSpan _cacheDuration = TimeSpan.FromHours(1);
+
+        // Every cache entry written by this service is tied to this token. Cancelling it (and swapping in a
+        // fresh source) expires all of them at once. The cache is a shared singleton while this service is
+        // scoped, so the source has to be static.
+        private static CancellationTokenSource _cacheResetSource = new CancellationTokenSource();
 
         public LauncherService(IDbContextFactory<ApplicationDbContext> context, IMemoryCache cache)
         {
             _contextFactory = context;
             _cache = cache;
+        }
+
+        private static MemoryCacheEntryOptions CreateCacheOptions()
+        {
+            return new MemoryCacheEntryOptions()
+                .SetAbsoluteExpiration(_cacheDuration)
+                .AddExpirationToken(new CancellationChangeToken(Volatile.Read(ref _cacheResetSource).Token));
         }
 
         public async Task<List<MultipleLauncher>> GetMultipleLaunchersAsync(string? SearchTerm = null)
@@ -42,7 +57,7 @@ namespace DataAccessLibrary.Services
                 }
 
                 multipleLaunchers = await query.ToListAsync();
-                _cache.Set(cacheKey, multipleLaunchers, _cacheDuration);
+                _cache.Set(cacheKey, multipleLaunchers, CreateCacheOptions());
             }
 
             return multipleLaunchers ?? new List<MultipleLauncher>();
@@ -83,7 +98,7 @@ namespace DataAccessLibrary.Services
                 }
 
                 launchers = await query.Take(maximumRows).ToListAsync();
-                _cache.Set(cacheKey, launchers, _cacheDuration);
+                _cache.Set(cacheKey, launchers, CreateCacheOptions());
             }
 
             return launchers ?? new List<Launcher>();
@@ -105,31 +120,27 @@ namespace DataAccessLibrary.Services
 
                 if (launcher != null)
                 {
-                    _cache.Set(cacheKey, launcher, _cacheDuration);
+                    _cache.Set(cacheKey, launcher, CreateCacheOptions());
                 }
             }
 
             return launcher;
-        }        public void InvalidateCache(string pattern = "*")
+        }
+
+        public void InvalidateCache(string pattern = "*")
         {
             if (pattern == "*")
             {
-                // Remove all launcher-related cache entries
-                var field = typeof(MemoryCache).GetField("_entries", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-                var entries = field?.GetValue(_cache) as System.Collections.IDictionary;
-                
-                if (entries != null)
+                // Expire every entry created by this service. (The previous implementation reflected on a
+                // private MemoryCache field that no longer exists in current .NET, so it removed nothing.)
+                var previous = Interlocked.Exchange(ref _cacheResetSource, new CancellationTokenSource());
+                try
                 {
-                    var keys = entries.Keys.Cast<object>()
-                                    .Where(k => k.ToString()?.StartsWith(LAUNCHERS_CACHE_KEY) == true ||
-                                              k.ToString()?.StartsWith(MULTIPLE_LAUNCHERS_CACHE_KEY) == true ||
-                                              k.ToString()?.StartsWith("launcher_") == true)
-                                    .ToList();
-                    
-                    foreach (var key in keys)
-                    {
-                        _cache.Remove(key);
-                    }
+                    previous.Cancel();
+                }
+                finally
+                {
+                    previous.Dispose();
                 }
             }
             else
@@ -217,6 +228,7 @@ namespace DataAccessLibrary.Services
                 context.MultipleLauncher.Add(multipleLauncher);
             }
             await context.SaveChangesAsync();
+            InvalidateCache();
             return "Successfully Saved Multiple Launcher!";
         }
 
@@ -241,13 +253,21 @@ namespace DataAccessLibrary.Services
                 context.MultipleLauncher.Remove(multipleLauncher);
             }
             await context.SaveChangesAsync();
+            InvalidateCache();
             return "Multiple Launcher has been deleted successfully!";
         }
         public async Task<string> DeleteBridge(LauncherMultipleLauncherBridge bridge)
         {
             using var context = _contextFactory.CreateDbContext();
-            context.LauncherMultipleLauncherBridge.Remove(bridge);
-            await context.SaveChangesAsync();
+            // Look the link up by id rather than removing the (possibly stale, cached) object graph. If it has
+            // already been deleted there is nothing left to do, so don't treat that as an error.
+            var existing = await context.LauncherMultipleLauncherBridge.FirstOrDefaultAsync(b => b.Id == bridge.Id);
+            if (existing != null)
+            {
+                context.LauncherMultipleLauncherBridge.Remove(existing);
+                await context.SaveChangesAsync();
+            }
+            InvalidateCache();
             return "Deleted successfully!";
         }
         public async Task<List<Launcher>> SaveAllLaunchers(List<Launcher> launchers)
