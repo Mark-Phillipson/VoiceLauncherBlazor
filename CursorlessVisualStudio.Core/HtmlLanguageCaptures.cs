@@ -51,6 +51,7 @@ namespace CursorlessVisualStudio.Core
                 if (closing)
                 {
                     Add(scopes, "xmlEndTag", tagRange, tagRange);
+                    Add(scopes, "xmlBothTags", tagRange, tagRange);
                     Add(scopes, "name", nameRange, tagRange);
                     var openIndex = openElements.FindLastIndex(item => string.Equals(item.Name, elementName, StringComparison.OrdinalIgnoreCase));
                     if (openIndex >= 0)
@@ -68,6 +69,7 @@ namespace CursorlessVisualStudio.Core
                 }
 
                 Add(scopes, "xmlStartTag", tagRange, tagRange);
+                Add(scopes, "xmlBothTags", tagRange, tagRange);
                 Add(scopes, "name", nameRange, tagRange);
                 ReadAttributes(document, tag, scopes);
 
@@ -84,7 +86,7 @@ namespace CursorlessVisualStudio.Core
             }
 
             var codeScopes = new CodeScopes(
-                new[] { "xmlElement", "xmlElementInterior", "xmlStartTag", "xmlEndTag", "xmlTags", "xmlAttribute", "xmlAttributeKey", "xmlAttributeValue", "name", "value", "comment" },
+                new[] { "xmlElement", "xmlElementInterior", "xmlStartTag", "xmlEndTag", "xmlBothTags", "xmlTags", "xmlAttribute", "xmlAttributeKey", "xmlAttributeValue", "name", "value", "comment" },
                 scopes,
                 new[]
                 {
