@@ -29,8 +29,8 @@
     </Buttons>
   </Commands>
   <KeyBindings>
-    <!-- The key Talon's command client presses after writing its request. -->
-    <KeyBinding guid="guidCursorlessCommands" id="RunTalonCommand" editor="guidVSStd97" key1="VK_F17" mod1="Control Shift" />
+    <!-- Talon and manual users share this command trigger. -->
+    <KeyBinding guid="guidCursorlessCommands" id="RunTalonCommand" editor="guidVSStd97" key1="VK_V" mod1="Control Alt Shift" />
   </KeyBindings>
   <Symbols>
     <GuidSymbol name="guidCursorlessPackage" value="{8c659f0b-6f7f-4852-9126-281c01e7cc90}" />
