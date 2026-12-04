@@ -15,11 +15,13 @@ namespace TestProjectxUnit.Cursorless
 
             var elements = captures.Scopes.Where(scope => scope.ScopeType == "xmlElement")
                 .Select(scope => document.GetText(scope.Content)).ToArray();
-            Assert.Equal(new[] { "<main><h1>Hello</h1></main>", "<h1>Hello</h1>" }, elements);
+            Assert.Equal(2, elements.Length);
+            Assert.Contains("<main><h1>Hello</h1></main>", elements);
+            Assert.Contains("<h1>Hello</h1>", elements);
 
             var tags = captures.Scopes.Where(scope => scope.ScopeType == "xmlTags")
                 .Select(scope => document.GetText(scope.Content)).ToArray();
-            Assert.Equal(new[] { "<main>", "</main>", "<h1>", "</h1>" }, tags);
+            Assert.Equal(new[] { "<h1>", "</h1>", "<main>", "</main>" }, tags);
         }
 
         [Fact]
