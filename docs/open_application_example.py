@@ -17,3 +17,10 @@ class Actions:
         args = [' /Launcher', f'/{category}']
         cwd = r"C:\Users\<you>\Downloads\VoiceLauncherBlazor-win-x64\WinFormsApp"
         ui.launch(path=commandline, args=args, cwd=cwd)
+
+    def run_application_voice_admin_windows_forms_multi_launch(self, name: str):
+        """Launches every launcher linked to a Multiple Launcher (see docs/multi-launch-talon-voice.md)"""
+        commandline = r"C:\Users\<you>\Downloads\VoiceLauncherBlazor-win-x64\WinFormsApp\WinFormsApp.exe"
+        args = [' /MultiLaunch', f'/{name}']
+        cwd = r"C:\Users\<you>\Downloads\VoiceLauncherBlazor-win-x64\WinFormsApp"
+        ui.launch(path=commandline, args=args, cwd=cwd)

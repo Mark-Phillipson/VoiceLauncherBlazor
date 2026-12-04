@@ -31,6 +31,14 @@ namespace WinFormsApp
 		[STAThread]
 		static void Main(string[] args)
 		{
+			// Talon Voice multi-launch (issue #102): launch every launcher linked to a Multiple Launcher
+			// without showing any UI and without needing (or disturbing) the tray instance.
+			if (MultiLaunchCommand.IsMultiLaunchRequest(args))
+			{
+				MultiLaunchCommand.Run(args);
+				return;
+			}
+
 			// Try to acquire a named mutex; if another instance exists, bring it to foreground and exit
 			bool createdNew = false;
 			// Allow tests or special runs to bypass the single-instance guard by setting this env var to '1'
