@@ -86,7 +86,12 @@ namespace CursorlessVisualStudio.Core
             var codeScopes = new CodeScopes(
                 new[] { "xmlElement", "xmlElementInterior", "xmlStartTag", "xmlEndTag", "xmlTags", "xmlAttribute", "xmlAttributeKey", "xmlAttributeValue", "name", "value", "comment" },
                 scopes,
-                Array.Empty<IterationCapture>());
+                new[]
+                {
+                    new IterationCapture("xmlElement", Documents.Whole(document)),
+                    new IterationCapture("xmlAttribute", Documents.Whole(document)),
+                    new IterationCapture("comment", Documents.Whole(document)),
+                });
             return new LanguageCaptures(fragments, Array.Empty<Range>(), codeScopes: codeScopes);
         }
 
