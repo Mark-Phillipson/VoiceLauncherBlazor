@@ -53,7 +53,8 @@ namespace CursorlessVisualStudio.Core
                         var elementRange = Span(document, open.Start, tag.Index + tag.Length);
                         var interior = Span(document, open.End, tag.Index);
                         Add(scopes, "xmlElement", elementRange, elementRange);
-                        Add(scopes, "xmlTags", elementRange, elementRange);
+                        Add(scopes, "xmlTags", Span(document, open.Start, open.End), elementRange);
+                        Add(scopes, "xmlTags", tagRange, elementRange);
                         Add(scopes, "xmlElementInterior", interior, elementRange);
                     }
                     continue;
@@ -89,7 +90,7 @@ namespace CursorlessVisualStudio.Core
             {
                 var name = attribute.Groups["name"];
                 if (name.Length == 0) continue;
-                var start = tail.Index + name.Index;
+                var start = tail.Index + attribute.Index + name.Index;
                 var nameRange = Span(document, start, start + name.Length);
                 var attributeRange = Span(document, tail.Index + attribute.Index, tail.Index + attribute.Index + attribute.Length);
                 Add(scopes, "xmlAttribute", attributeRange, Span(document, tag.Index, tag.Index + tag.Length));
@@ -101,7 +102,7 @@ namespace CursorlessVisualStudio.Core
                     : attribute.Groups["bare"];
                 if (value.Success)
                 {
-                    var valueRange = Span(document, tail.Index + value.Index, tail.Index + value.Index + value.Length);
+                    var valueRange = Span(document, tail.Index + attribute.Index + value.Index, tail.Index + attribute.Index + value.Index + value.Length);
                     Add(scopes, "xmlAttributeValue", valueRange, attributeRange);
                     Add(scopes, "value", valueRange, attributeRange);
                 }
