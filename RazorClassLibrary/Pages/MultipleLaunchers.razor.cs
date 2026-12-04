@@ -1,4 +1,4 @@
-﻿using DataAccessLibrary.Services;
+using DataAccessLibrary.Services;
 
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
@@ -80,6 +80,12 @@ namespace RazorClassLibrary.Pages
         {
             StatusMessage = await LauncherService.DeleteMultipleLauncher(multipleLauncherId);
             multipleLaunchers = await LauncherService.GetMultipleLaunchersAsync(SearchTerm ?? "");
+        }
+        private async Task LaunchAll(int multipleLauncherId)
+        {
+            var result = await LauncherService.LaunchMultipleByIdAsync(multipleLauncherId);
+            StatusMessage = result.Summary;
+            StatusClassName = result.Succeeded ? "text-success" : "text-danger";
         }
         private async Task ApplyFilter()
         {

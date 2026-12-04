@@ -266,5 +266,100 @@ namespace DataAccessLibrary.Services
             }
             return multipleLaunchers;
         }
+
+        // ---------------------------------------------------------------
+        // Multi-launch (issue #102): launch every launcher linked to a
+        // MultipleLauncher with a single call / voice command.
+        // These deliberately bypass the memory cache so edits made on the
+        // Multiple Launchers page are always honoured.
+        // ---------------------------------------------------------------
+
+        /// <summary>
+        /// Finds a Multiple Launcher by description: exact (case-insensitive) match first,
+        /// otherwise the shortest description that contains the supplied text.
+        /// </summary>
+        public async Task<MultipleLauncher?> FindMultipleLauncherAsync(string? nameOrDescription)
+        {
+            var term = nameOrDescription?.Trim();
+            if (string.IsNullOrEmpty(term))
+            {
+                return null;
+            }
+            var lower = term.ToLower();
+
+            using var context = _contextFactory.CreateDbContext();
+            IQueryable<MultipleLauncher> query = context.MultipleLauncher
+                .Include(i => i.LaunchersMultipleLauncherBridges)
+                .ThenInclude(t => t.Launcher);
+
+            var exact = await query.FirstOrDefaultAsync(m => m.Description != null && m.Description.ToLower() == lower);
+            if (exact != null)
+            {
+                return exact;
+            }
+
+            return await query
+                .Where(m => m.Description != null && m.Description.ToLower().Contains(lower))
+                .OrderBy(m => m.Description!.Length)
+                .ThenBy(m => m.Description)
+                .FirstOrDefaultAsync();
+        }
+
+        public async Task<MultipleLaunchResult> LaunchMultipleByNameAsync(string? nameOrDescription)
+        {
+            var query = nameOrDescription?.Trim() ?? string.Empty;
+            var multipleLauncher = await FindMultipleLauncherAsync(query);
+            return await LaunchBridgesAsync(multipleLauncher, query);
+        }
+
+        public async Task<MultipleLaunchResult> LaunchMultipleByIdAsync(int multipleLauncherId)
+        {
+            using var context = _contextFactory.CreateDbContext();
+            var multipleLauncher = await context.MultipleLauncher
+                .Include(i => i.LaunchersMultipleLauncherBridges)
+                .ThenInclude(t => t.Launcher)
+                .FirstOrDefaultAsync(m => m.Id == multipleLauncherId);
+            return await LaunchBridgesAsync(multipleLauncher, multipleLauncherId.ToString());
+        }
+
+        private static async Task<MultipleLaunchResult> LaunchBridgesAsync(MultipleLauncher? multipleLauncher, string query)
+        {
+            var result = new MultipleLaunchResult { Query = query };
+            if (multipleLauncher == null)
+            {
+                return result;
+            }
+
+            result.Found = true;
+            result.MultipleLauncherId = multipleLauncher.Id;
+            result.Description = multipleLauncher.Description;
+
+            // Launch in the order the launchers were linked to the Multiple Launcher.
+            var launchers = multipleLauncher.LaunchersMultipleLauncherBridges
+                .Where(b => b.Launcher != null)
+                .OrderBy(b => b.Id)
+                .Select(b => b.Launcher)
+                .ToList();
+
+            for (var index = 0; index < launchers.Count; index++)
+            {
+                var launcher = launchers[index];
+                if (LauncherProcessStarter.TryStart(launcher, out var error))
+                {
+                    result.Started.Add(launcher.Name);
+                }
+                else
+                {
+                    result.Failed.Add($"{launcher.Name} ({error})");
+                }
+
+                // Small pause so windows open in a predictable order.
+                if (index < launchers.Count - 1)
+                {
+                    await Task.Delay(250);
+                }
+            }
+            return result;
+        }
     }
 }
