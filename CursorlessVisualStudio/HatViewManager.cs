@@ -182,7 +182,9 @@ namespace CursorlessVisualStudio
             var contentType = snapshot.ContentType;
             if (contentType.IsOfType("Razor") || IsRazorDocument()) return "html";
             if (contentType.IsOfType("CSharp")) return "csharp";
-            if (contentType.IsOfType("HTML")) return "html";
+            // Visual Studio's web editor commonly exposes HTML as HTMLX rather than HTML.
+            // Use the document extension as a fallback because some editor hosts report plaintext.
+            if (contentType.IsOfType("HTML") || contentType.IsOfType("HTMLX") || IsHtmlDocument()) return "html";
             if (contentType.IsOfType("SCSS")) return "scss";
             if (contentType.IsOfType("LESS")) return "less";
             if (contentType.IsOfType("CSS")) return "css";
@@ -257,6 +259,19 @@ namespace CursorlessVisualStudio
             if (language == "csharp") return "C#";
             if (language == "html") return "HTML";
             return language;
+        }
+
+        private bool IsHtmlDocument()
+        {
+            if (view.TextBuffer.Properties.TryGetProperty(typeof(ITextDocument), out ITextDocument document))
+            {
+                var extension = Path.GetExtension(document.FilePath);
+                return string.Equals(extension, ".html", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(extension, ".htm", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(extension, ".xhtml", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(extension, ".xml", StringComparison.OrdinalIgnoreCase);
+            }
+            return false;
         }
 
         private bool IsRazorDocument()
