@@ -45,9 +45,10 @@ namespace RazorClassLibrary.Pages
             StatusClassName = "text-danger";
             multipleLaunchers = await LauncherService.GetMultipleLaunchersAsync(SearchTerm ?? "");
         }
-        private void CreateBridge()
+        private void CreateBridge(int multipleLauncherId)
         {
-            NavigationManager.NavigateTo($"/multiplelauncherbridge");
+            // Pass the group so the Add Link page pre-selects it.
+            NavigationManager.NavigateTo($"/multiplelauncherbridge?multipleLauncherId={multipleLauncherId}");
         }
         private async Task ReloadLaunchers()
         {

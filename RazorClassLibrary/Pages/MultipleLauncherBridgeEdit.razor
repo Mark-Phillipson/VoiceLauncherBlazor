@@ -1,4 +1,4 @@
-﻿@page "/multiplelauncherbridge"
+@page "/multiplelauncherbridge"
 @page "/multiplelauncherbridge/{MultipleLauncherBridgeId}"
 @using RazorClassLibrary.Shared
 
@@ -10,6 +10,11 @@
     else
     {
         <h3 class="page-title">Add New Multiple Launcher/Launcher Link</h3>
+    }
+
+    @if (!string.IsNullOrEmpty(Message))
+    {
+        <div class="alert alert-danger" role="alert">@Message</div>
     }
 
     <EditForm Model="@LauncherMultipleLauncherBridge" OnValidSubmit="@HandleValidSubmit">
@@ -46,14 +51,14 @@
             {
                 <button @onclick="ShowDeleteConfirmation" type="button" class="btn btn-danger btn-lg">Delete</button>
             }
+            <button @onclick="NavigateToOverview" type="button" class="btn btn-secondary btn-lg">Back</button>
         </div>
     </EditForm>
 </div>
 
 <TemplatedDialog Show="ShowDialog">
-    <ConfirmDialog Message="Please confirm you wish to Delete this MultipleLauncherBridge!"
-                   Title="Please confirm you wish to delete the expense"
+    <ConfirmDialog Message="Please confirm you wish to Delete this Multiple Launcher/Launcher link!"
+                   Title="Please confirm you wish to delete the link"
                    OnCancel="CancelDelete" OnConfirm="DeleteLauncherMultipleLauncherBridge">
     </ConfirmDialog>
 </TemplatedDialog>
-

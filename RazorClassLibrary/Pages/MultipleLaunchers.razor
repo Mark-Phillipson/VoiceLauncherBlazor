@@ -114,7 +114,7 @@ else
 						<td>
 							<button type="button" class="btn btn-sm btn-primary"
 								@onclick="@(() => LaunchAll(multipleLauncher.Id))">Launch All</button>
-							<button type="button" class="btn btn-sm btn-success" @onclick="@(() => CreateBridge())">Create
+							<button type="button" class="btn btn-sm btn-success" @onclick="@(() => CreateBridge(multipleLauncher.Id))">Create
 								Link</button>
 							<button type="button" class="btn btn-sm btn-danger"
 								@onclick="@(() => DeleteMultipleLauncher(multipleLauncher.Id))">Delete</button>
