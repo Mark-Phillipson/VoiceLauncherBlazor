@@ -245,6 +245,14 @@ namespace CursorlessVisualStudio
             Schedule();
         }
 
+        private string LanguageDisplayName(ITextSnapshot snapshot)
+        {
+            var language = LanguageId(snapshot);
+            if (language == "csharp") return "C#";
+            if (language == "html") return "HTML";
+            return language;
+        }
+
         private bool IsRazorDocument()
         {
             if (view.TextBuffer.Properties.TryGetProperty(typeof(ITextDocument), out ITextDocument document))
@@ -422,7 +430,7 @@ namespace CursorlessVisualStudio
                     translatedTargets = Array.Empty<HatTarget>();
                     DrawHats();
                     var elapsed = (Stopwatch.GetTimestamp() - requestedAt) * 1000 / Stopwatch.Frequency;
-                    Status = $"Cursorless: {map.Targets.Count} visible hats ({elapsed} ms including debounce).";
+                    Status = $"Cursorless [{LanguageDisplayName(snapshot)}]: {map.Targets.Count} visible hats ({elapsed} ms including debounce).";
                     if (map.OmittedTokenCount > 0)
                     {
                         Status += $" WARNING: {map.OmittedTokenCount} targets have no available visible mark; longer targets take priority.";
