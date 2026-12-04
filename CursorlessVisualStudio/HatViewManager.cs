@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -31,6 +32,7 @@ namespace CursorlessVisualStudio
         internal const double HatSpace = 8;
         private readonly IWpfTextView view;
         private readonly HatSettings settings;
+        private readonly CursorlessLanguageMode languageMode;
         private readonly IAdornmentLayer layer;
         private readonly DispatcherTimer timer;
         private readonly JoinableTaskCollection tasks;
@@ -60,6 +62,7 @@ namespace CursorlessVisualStudio
             ThreadHelper.ThrowIfNotOnUIThread();
             this.view = view;
             this.settings = settings;
+            languageMode = view.TextBuffer.Properties.GetOrCreateSingletonProperty(() => new CursorlessLanguageMode());
             tasks = ThreadHelper.JoinableTaskContext.CreateCollection();
             taskFactory = ThreadHelper.JoinableTaskContext.CreateFactory(tasks);
             layer = view.GetAdornmentLayer(HatViewProvider.LayerName);
@@ -172,9 +175,11 @@ namespace CursorlessVisualStudio
         }
 
         /// <summary>The VS Code language id the engine uses; it decides whether "-" joins identifiers.</summary>
-        private static string LanguageId(ITextSnapshot snapshot)
+        private string LanguageId(ITextSnapshot snapshot)
         {
+            if (languageMode.Override != null) return languageMode.Override;
             var contentType = snapshot.ContentType;
+            if (contentType.IsOfType("Razor") || IsRazorDocument()) return "html";
             if (contentType.IsOfType("CSharp")) return "csharp";
             if (contentType.IsOfType("HTML")) return "html";
             if (contentType.IsOfType("SCSS")) return "scss";
@@ -223,6 +228,32 @@ namespace CursorlessVisualStudio
             phraseSignal = signal;
             phraseMap = map;
             phraseSnapshot = mapSnapshot;
+        }
+
+        /// <summary>Sets the Cursorless parsing mode for every view of this document.</summary>
+        public void SetLanguageMode(string mode)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            if (mode != "html" && mode != "csharp")
+                throw new ArgumentOutOfRangeException(nameof(mode));
+            if (languageMode.Override == mode) return;
+            languageMode.Override = mode;
+            syntaxTree = null;
+            sourceText = null;
+            syntaxSnapshot = null;
+            Status = "Cursorless language mode: " + (mode == "html" ? "HTML" : "C#") + ".";
+            Schedule();
+        }
+
+        private bool IsRazorDocument()
+        {
+            if (view.TextBuffer.Properties.TryGetProperty(typeof(ITextDocument), out ITextDocument document))
+            {
+                var extension = Path.GetExtension(document.FilePath);
+                return string.Equals(extension, ".cshtml", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(extension, ".razor", StringComparison.OrdinalIgnoreCase);
+            }
+            return false;
         }
 
         public long CaptureRevision()
@@ -349,7 +380,7 @@ namespace CursorlessVisualStudio
             var currentRevision = revision;
             var requestedAt = refreshRequestedAt;
             var snapshot = view.TextSnapshot;
-            var isCSharp = snapshot.ContentType.IsOfType("CSharp");
+            var isCSharp = LanguageId(snapshot) == "csharp";
             var visible = GetVisibleSpans(snapshot);
             var retained = TranslatePreviousTargets(snapshot);
             var oldTree = syntaxTree;
@@ -544,6 +575,12 @@ namespace CursorlessVisualStudio
             sourceText = null;
             syntaxSnapshot = null;
         }
+    }
+
+    /// <summary>Shared by editor views backed by the same document buffer.</summary>
+    internal sealed class CursorlessLanguageMode
+    {
+        public string? Override { get; set; }
     }
 
     internal static class HatVisual
