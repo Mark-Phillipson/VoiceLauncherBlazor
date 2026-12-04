@@ -162,7 +162,7 @@ Manual checks: select `A` versus `a`, scroll vertically/horizontally, toggle wra
 - Scope fixtures: **all 269** of upstream's C# scope fixtures pass, plus 43 plain-text ones (312 in total), with none failing.
 - Recorded fixtures: **544** of 3,016 pass (up from 508), **0** fail; text-based `item` unlocked the extra ones.
 - Bring, move, and swap verified by voice by the user.
-- **Not yet verified in a running IDE:** C# code scopes by voice.
+- C# code scopes verified by voice by the user in the running Visual Studio instance.
 
 ### Version 0.8.0 (2026-12-01)
 
