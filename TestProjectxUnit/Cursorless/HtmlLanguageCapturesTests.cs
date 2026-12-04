@@ -76,6 +76,19 @@ namespace TestProjectxUnit.Cursorless
         }
 
         [Fact]
+        [Fact]
+        public void Create_CapturesMarkupInsideRazorExpressions()
+        {
+            var document = new TextDocument(@"<h1>@Model.Title</h1><div class=""@Model.CssClass"">@if (Model.Show) { <span>Visible</span> }</div>");
+            var captures = HtmlLanguageCaptures.Create(document).CodeScopes!;
+
+            var elements = captures.Scopes.Where(scope => scope.ScopeType == "xmlElement")
+                .Select(scope => document.GetText(scope.Content)).ToArray();
+            Assert.Contains("<h1>@Model.Title</h1>", elements);
+            Assert.Contains("<span>Visible</span>", elements);
+            Assert.Contains(@"<div class=""@Model.CssClass"">@if (Model.Show) { <span>Visible</span> }</div>", elements);
+        }
+
         public void Create_CommentsAreTextFragments()
         {
             var document = new TextDocument("<div><!-- <fake> --></div>");
