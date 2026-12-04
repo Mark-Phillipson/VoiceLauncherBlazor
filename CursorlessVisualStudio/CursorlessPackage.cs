@@ -43,6 +43,8 @@ namespace CursorlessVisualStudio
             commands.AddCommand(new MenuCommand(SelectHat, new CommandID(CommandSet, 0x0101)));
             commands.AddCommand(new MenuCommand(ShowStatus, new CommandID(CommandSet, 0x0102)));
             commands.AddCommand(new MenuCommand(RunTalonCommand, new CommandID(CommandSet, 0x0103)));
+            commands.AddCommand(new MenuCommand(SetHtmlLanguage, new CommandID(CommandSet, 0x0104)));
+            commands.AddCommand(new MenuCommand(SetCSharpLanguage, new CommandID(CommandSet, 0x0105)));
         }
 
         private HatViewManager? FindManager()
@@ -80,6 +82,20 @@ namespace CursorlessVisualStudio
             ActivityLog.LogWarning(nameof(CursorlessVisualStudio), "Talon command failed: " + error);
             if (GetService(typeof(SVsStatusbar)) is IVsStatusbar statusBar)
                 statusBar.SetText("Cursorless: " + error);
+        }
+
+        private void SetHtmlLanguage(object sender, EventArgs args)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            var manager = GetManager();
+            if (manager != null) manager.SetLanguageMode("html");
+        }
+
+        private void SetCSharpLanguage(object sender, EventArgs args)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            var manager = GetManager();
+            if (manager != null) manager.SetLanguageMode("csharp");
         }
 
         private void SelectHat(object sender, EventArgs args)
