@@ -123,10 +123,14 @@ namespace CursorlessVisualStudio
             var languageId = LanguageId(snapshot);
             // Pairs respect C# strings, comments, and operators. Other text files are matched as
             // plain text, which approximates Cursorless's CSS, XML, and Markdown syntax rules.
-            var captures = languageId == "csharp"
-                ? CSharpLanguageCaptures.Create(snapshot == syntaxSnapshot && syntaxTree != null ? syntaxTree
-                    : CSharpSyntaxTree.ParseText(SourceText.From(document.Text), new CSharpParseOptions(LanguageVersion.Preview)), document)
-                : LanguageCaptures.None;
+            LanguageCaptures captures;
+            if (languageId == "csharp")
+                captures = CSharpLanguageCaptures.Create(snapshot == syntaxSnapshot && syntaxTree != null ? syntaxTree
+                    : CSharpSyntaxTree.ParseText(SourceText.From(document.Text), new CSharpParseOptions(LanguageVersion.Preview)), document);
+            else if (languageId == "html")
+                captures = HtmlLanguageCaptures.Create(document);
+            else
+                captures = LanguageCaptures.None;
             var result = CursorlessEngine.Execute(command.Command, new EditorState(document, selections, languageId, captures), hats);
 
             if (result.Edits.Count > 0)
@@ -163,6 +167,7 @@ namespace CursorlessVisualStudio
         {
             var contentType = snapshot.ContentType;
             if (contentType.IsOfType("CSharp")) return "csharp";
+            if (contentType.IsOfType("HTML")) return "html";
             if (contentType.IsOfType("SCSS")) return "scss";
             if (contentType.IsOfType("LESS")) return "less";
             if (contentType.IsOfType("CSS")) return "css";
