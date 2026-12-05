@@ -2,6 +2,7 @@ using System.Linq;
 using CursorlessVisualStudio.Core;
 using CursorlessVisualStudio.Core.Engine;
 using Xunit;
+using Range = CursorlessVisualStudio.Core.Engine.Range;
 
 namespace TestProjectxUnit.Cursorless
 {
