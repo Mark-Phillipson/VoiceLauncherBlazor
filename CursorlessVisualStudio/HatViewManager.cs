@@ -134,7 +134,7 @@ namespace CursorlessVisualStudio
             {
                 result = CursorlessEngine.Execute(command.Command, new EditorState(document, selections, languageId, captures), hats);
             }
-            catch (InvalidOperationException exception) when (languageId == "plaintext")
+            catch (NotSupportedException exception) when (languageId == "plaintext")
             {
                 // Temporary diagnostic: identify the actual VS content type when a structural
                 // scope is rejected as plaintext. This helps distinguish a missing language
