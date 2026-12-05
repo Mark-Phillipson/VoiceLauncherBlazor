@@ -126,7 +126,9 @@ namespace CursorlessVisualStudio
             var captures = languageId == "csharp"
                 ? CSharpLanguageCaptures.Create(snapshot == syntaxSnapshot && syntaxTree != null ? syntaxTree
                     : CSharpSyntaxTree.ParseText(SourceText.From(document.Text), new CSharpParseOptions(LanguageVersion.Preview)), document)
-                : LanguageCaptures.None;
+                : languageId == "html"
+                    ? HtmlLanguageCaptures.Create(document.Text, document)
+                    : LanguageCaptures.None;
             var result = CursorlessEngine.Execute(command.Command, new EditorState(document, selections, languageId, captures), hats);
 
             if (result.Edits.Count > 0)
@@ -163,6 +165,7 @@ namespace CursorlessVisualStudio
         {
             var contentType = snapshot.ContentType;
             if (contentType.IsOfType("CSharp")) return "csharp";
+            if (contentType.IsOfType("HTML") || contentType.IsOfType("HTMLX")) return "html";
             if (contentType.IsOfType("SCSS")) return "scss";
             if (contentType.IsOfType("LESS")) return "less";
             if (contentType.IsOfType("CSS")) return "css";
