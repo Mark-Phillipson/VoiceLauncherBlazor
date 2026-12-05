@@ -52,6 +52,7 @@ namespace TestProjectxUnit.Cursorless
             var captures = Create(source);
 
             Assert.Contains(captures.Scopes, scope => scope.ScopeType == "argumentList");
+            Assert.Contains(captures.Scopes, scope => scope.ScopeType == "argumentOrParameter");
             Assert.Contains(captures.Scopes, scope => scope.ScopeType == "interior");
             Assert.True(captures.Scopes.Count(scope => scope.ScopeType == "functionCall") >= 2);
         }
