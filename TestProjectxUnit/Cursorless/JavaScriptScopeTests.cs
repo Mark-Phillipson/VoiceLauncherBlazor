@@ -57,7 +57,7 @@ namespace TestProjectxUnit.Cursorless
         }
 
         private static CodeScopes Create(string source) =>
-            JavaScriptLanguageCaptures.Create(source, new TextDocument(source)).CodeScopes;
+            JavaScriptLanguageCaptures.Create(source, new TextDocument(source)).CodeScopes!;
 
         private static int Offset(string source, Position position)
         {
