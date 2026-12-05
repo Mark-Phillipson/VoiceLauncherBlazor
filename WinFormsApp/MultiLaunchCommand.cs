@@ -1,6 +1,7 @@
 using DataAccessLibrary.Models;
 using DataAccessLibrary.Services;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.IO;
@@ -68,7 +69,18 @@ internal static class MultiLaunchCommand
 
         try
         {
+            // Program.Configuration is only built after this early exit, and ApplicationDbContext's constructor
+            // requires an IConfiguration, so build one here (appsettings files are optional for this command).
+            var environment = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") ?? "Development";
+            IConfiguration configuration = new ConfigurationBuilder()
+                .SetBasePath(AppDomain.CurrentDomain.BaseDirectory ?? Environment.CurrentDirectory)
+                .AddJsonFile("appsettings.json", optional: true)
+                .AddJsonFile($"appsettings.{environment}.json", optional: true)
+                .AddEnvironmentVariables()
+                .Build();
+
             var services = new ServiceCollection();
+            services.AddSingleton(configuration);
             services.AddMemoryCache();
             var sqliteConnection = DataAccessLibrary.Configuration.DatabaseConfiguration.GetConnectionString();
             services.AddDbContextFactory<ApplicationDbContext>(options => options.UseSqlite(sqliteConnection));
