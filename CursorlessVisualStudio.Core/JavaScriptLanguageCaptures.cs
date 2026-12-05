@@ -63,7 +63,7 @@ namespace CursorlessVisualStudio.Core
                     var quote = text[i++];
                     while (i < text.Length)
                     {
-                        if (text[i] == '\\\\') { i = Math.Min(text.Length, i + 2); continue; }
+                        if (text[i] == '\\') { i = Math.Min(text.Length, i + 2); continue; }
                         if (text[i++] == quote) break;
                     }
                     Add("string", start, i);
@@ -117,7 +117,7 @@ namespace CursorlessVisualStudio.Core
 
                 var previous = pair.Key > 0 ? tokens[pair.Key - 1].Text : "";
                 var isObject = open.Text == "{" && (previous == "=" || previous == "(" || previous == "[" ||
-                    previous == "," || previous == ":" || previous == "return" || previous == "=>" || previous == "of");
+                    previous == "," || previous == ":" || previous == "return" || previous == "of");
                 var isBlock = open.Text == "{" && !isObject;
                 var scope = open.Text == "[" ? "list" : open.Text == "(" ? "argumentList" : isObject ? "map" : "interior";
                 if (scope != "interior") Add(scope, open.Start, close.End);
