@@ -25,3 +25,8 @@ what can I say new:
 
 launch {user.launcher_category} {user.text}:
     user.run_application_voice_admin_windows_forms_launcher_with_parameter({user.launcher_category}, {user.text})
+
+# Multi-launch (issue #102): start every launcher linked to a Multiple Launcher, e.g. "multi launch morning setup"
+# (see docs/multi_launch_example.talon for more examples)
+multi launch <user.text>:
+    user.run_application_voice_admin_windows_forms_multi_launch(user.text)
