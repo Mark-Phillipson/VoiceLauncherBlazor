@@ -29,6 +29,21 @@ namespace TestProjectxUnit.Cursorless
         }
 
         [Fact]
+        public void TagScopesHaveIterationCaptures()
+        {
+            var document = new TextDocument(Html);
+            var captures = HtmlLanguageCaptures.Create(Html, document);
+            var expected = new[] { "xmlElement", "xmlBothTags", "xmlStartTag", "xmlEndTag" };
+
+            foreach (var scopeType in expected)
+            {
+                var iteration = Assert.Single(captures.Iterations.Where(item => item.ScopeType == scopeType));
+                Assert.Equal("Hello <strong>world</strong>",
+                    document.GetText(iteration.Content));
+            }
+        }
+
+        [Fact]
         public void Interior_SelectsTheElementContents()
         {
             var result = Run("interior", "Hello");
