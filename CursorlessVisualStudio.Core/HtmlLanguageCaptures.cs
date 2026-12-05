@@ -15,11 +15,11 @@ namespace CursorlessVisualStudio.Core
     public static class HtmlLanguageCaptures
     {
         private static readonly Regex Markup = new Regex(
-            @"<!--[\\s\\S]*?-->|<![^>]*>|<\\?[\\s\\S]*?\\?>|</?[A-Za-z][A-Za-z0-9:_-]*(?:\\s+(?:""[^""]*""|'[^']*'|[^'"">])*)?\\s*/?>",
+            @"<!--[\s\S]*?-->|<![^>]*>|<\?[\s\S]*?\?>|</?[A-Za-z][A-Za-z0-9:_-]*(?:\s+(?:""[^""]*""|'[^']*'|[^'"">])*)?\s*/?>",
             RegexOptions.CultureInvariant);
         private static readonly Regex TagName = new Regex(@"^</?([A-Za-z][A-Za-z0-9:_-]*)", RegexOptions.CultureInvariant);
         private static readonly Regex Attribute = new Regex(
-            @"([^\\s=/>]+)(?:\\s*=\\s*(?:""([^""]*)""|'([^']*)'|([^\\s>]+)))?",
+            @"([^\s=/>]+)(?:\s*=\s*(?:""([^""]*)""|'([^']*)'|([^\s>]+)))?",
             RegexOptions.CultureInvariant);
         private static readonly HashSet<string> VoidElements = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
