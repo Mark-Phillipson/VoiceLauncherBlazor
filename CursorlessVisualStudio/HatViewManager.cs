@@ -129,22 +129,8 @@ namespace CursorlessVisualStudio
                 : languageId == "html"
                     ? HtmlLanguageCaptures.Create(document.Text, document)
                     : LanguageCaptures.None;
-            CommandResult result;
-            try
-            {
-                result = CursorlessEngine.Execute(command.Command, new EditorState(document, selections, languageId, captures), hats);
-            }
-            catch (NotSupportedException exception) when (languageId == "plaintext")
-            {
-                // Temporary diagnostic: identify the actual VS content type when a structural
-                // scope is rejected as plaintext. This helps distinguish a missing language
-                // registration from an incorrect content-type name in LanguageId().
-                var contentType = snapshot.ContentType;
-                var baseTypes = string.Join(", ", contentType.BaseTypes.Select(type => type.TypeName));
-                throw new InvalidOperationException(
-                    exception.Message + " Visual Studio content type: '" + contentType.TypeName
-                    + "'; base types: [" + baseTypes + "].", exception);
-            }
+            var result = CursorlessEngine.Execute(command.Command,
+                new EditorState(document, selections, languageId, captures), hats);
 
             if (result.Edits.Count > 0)
             {
