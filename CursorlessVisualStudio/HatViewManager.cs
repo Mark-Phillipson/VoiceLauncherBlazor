@@ -129,7 +129,7 @@ namespace CursorlessVisualStudio
                 : languageId == "html"
                     ? HtmlLanguageCaptures.Create(document.Text, document)
                     : LanguageCaptures.None;
-            EngineResult result;
+            CommandResult result;
             try
             {
                 result = CursorlessEngine.Execute(command.Command, new EditorState(document, selections, languageId, captures), hats);
