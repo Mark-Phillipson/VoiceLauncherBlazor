@@ -77,9 +77,6 @@ namespace CursorlessVisualStudio.Core
                 {
                     var tagRange = R(match.Index, match.Index + match.Length);
                     var domain = tagRange;
-                    Add("xmlStartTag", match.Index, match.Index + match.Length, domain);
-                    Add("name", nameStart, nameStart + name.Length, domain);
-                    Add("attribute", nameStart + name.Length, match.Index + match.Length - (isSelfClosing ? 2 : 1), domain);
 
                     var attributeStart = nameStart + name.Length;
                     var attributeText = text.Substring(attributeStart, match.Index + match.Length - attributeStart - (isSelfClosing ? 2 : 1));
@@ -89,6 +86,7 @@ namespace CursorlessVisualStudio.Core
                         var attrNameStart = attributeStart + attributeMatch.Groups[1].Index;
                         var attrNameEnd = attrNameStart + attributeMatch.Groups[1].Length;
                         var attrDomain = R(attrNameStart, attributeStart + attributeMatch.Index + attributeMatch.Length);
+                        Add("attribute", attrNameStart, attributeStart + attributeMatch.Index + attributeMatch.Length, domain);
                         Add("collectionKey", attrNameStart, attrNameEnd, attrDomain);
                         var valueGroup = attributeMatch.Groups[2].Success ? attributeMatch.Groups[2]
                             : attributeMatch.Groups[3].Success ? attributeMatch.Groups[3]
@@ -133,7 +131,9 @@ namespace CursorlessVisualStudio.Core
                         var elementRange = R(open.Start, match.Index + match.Length);
                         var endTagRange = R(match.Index, match.Index + match.Length);
                         Add("xmlElement", open.Start, match.Index + match.Length, elementRange);
+                        Add("xmlStartTag", open.Start, open.StartTagEnd, elementRange);
                         Add("xmlEndTag", match.Index, match.Index + match.Length, elementRange);
+                        Add("name", open.NameStart, open.NameStart + open.NameLength, elementRange);
                         Add("xmlBothTags", open.Start, open.StartTagEnd, elementRange);
                         Add("xmlBothTags", match.Index, match.Index + match.Length, elementRange);
                         Add("interior", open.StartTagEnd, match.Index, elementRange);
