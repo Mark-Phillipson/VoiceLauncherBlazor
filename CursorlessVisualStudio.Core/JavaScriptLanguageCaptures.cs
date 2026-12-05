@@ -123,6 +123,24 @@ namespace CursorlessVisualStudio.Core
                 if (scope != "interior") Add(scope, open.Start, close.End);
                 if (isBlock) iterations.Add(new IterationCapture("statement", R(interiorStart, interiorEnd), R(open.Start, close.End)));
 
+                if (open.Text == "(")
+                {
+                    var argumentStart = interiorStart;
+                    var depth = 0;
+                    for (var j = pair.Key + 1; j < pair.Value; j++)
+                    {
+                        var current = tokens[j];
+                        if (current.Text == "(" || current.Text == "[" || current.Text == "{") depth++;
+                        else if (current.Text == ")" || current.Text == "]" || current.Text == "}") depth--;
+                        if (current.Text != "," || depth != 0) continue;
+                        if (argumentStart < current.Start)
+                            Add("argumentOrParameter", argumentStart, current.Start, R(open.Start, close.End));
+                        argumentStart = current.End;
+                    }
+                    if (argumentStart < interiorEnd)
+                        Add("argumentOrParameter", argumentStart, interiorEnd, R(open.Start, close.End));
+                }
+
                 if (open.Text == "{" || open.Text == "[")
                 {
                     var itemStart = interiorStart;
@@ -168,6 +186,8 @@ namespace CursorlessVisualStudio.Core
                 var token = tokens[i];
                 if (token.Kind != "identifier") continue;
                 if (i > 0 && tokens[i - 1].Text == ".") continue;
+                if (i > 0 && (tokens[i - 1].Text == "const" || tokens[i - 1].Text == "let" || tokens[i - 1].Text == "var"))
+                    Add("name", token.Start, token.End);
                 if (i + 1 < tokens.Count && tokens[i + 1].Text == "(")
                 {
                     Add("functionCallee", token.Start, token.End);
