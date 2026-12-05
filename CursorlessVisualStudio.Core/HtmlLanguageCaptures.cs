@@ -138,7 +138,9 @@ namespace CursorlessVisualStudio.Core
                         Add("xmlBothTags", match.Index, match.Index + match.Length, elementRange);
                         Add("interior", open.StartTagEnd, match.Index, elementRange);
                         Add("name", nameStart, nameStart + name.Length, endTagRange);
-                        iterations.Add(new IterationCapture("xmlElement", R(open.StartTagEnd, match.Index), elementRange));
+                        var interior = R(open.StartTagEnd, match.Index);
+                        foreach (var scopeType in new[] { "xmlElement", "xmlBothTags", "xmlStartTag", "xmlEndTag" })
+                            iterations.Add(new IterationCapture(scopeType, interior, elementRange));
                     }
                 }
 
