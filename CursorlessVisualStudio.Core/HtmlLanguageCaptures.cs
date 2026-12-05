@@ -42,9 +42,6 @@ namespace CursorlessVisualStudio.Core
             var iterations = new List<IterationCapture>();
             var stack = new List<OpenElement>();
             var fragments = new List<Range>();
-            var comments = new List<Range>();
-            var markupRanges = new List<(int Start, int End)>();
-            var elements = new List<(int Start, int End)>();
 
             Range R(int start, int end) => new Range(document.PositionAt(start), document.PositionAt(end));
             void Add(string type, int start, int end, Range? domain = null) =>
@@ -55,12 +52,10 @@ namespace CursorlessVisualStudio.Core
             {
                 if (match.Index > cursor)
                     fragments.Add(R(cursor, match.Index));
-                markupRanges.Add((match.Index, match.Index + match.Length));
 
                 if (match.Value.StartsWith("<!--", StringComparison.Ordinal))
                 {
                     var comment = R(match.Index, match.Index + match.Length);
-                    comments.Add(comment);
                     Add("comment", match.Index, match.Index + match.Length);
                     fragments.Add(comment);
                     cursor = match.Index + match.Length;
@@ -136,18 +131,14 @@ namespace CursorlessVisualStudio.Core
                         var open = stack[openIndex];
                         stack.RemoveRange(openIndex, stack.Count - openIndex);
                         var elementRange = R(open.Start, match.Index + match.Length);
-                        var startTagRange = R(open.Start, open.StartTagEnd);
                         var endTagRange = R(match.Index, match.Index + match.Length);
                         Add("xmlElement", open.Start, match.Index + match.Length, elementRange);
-                        Add("xmlStartTag", open.Start, open.StartTagEnd, elementRange);
                         Add("xmlEndTag", match.Index, match.Index + match.Length, elementRange);
                         Add("xmlBothTags", open.Start, open.StartTagEnd, elementRange);
                         Add("xmlBothTags", match.Index, match.Index + match.Length, elementRange);
                         Add("interior", open.StartTagEnd, match.Index, elementRange);
-                        Add("name", open.NameStart, open.NameStart + open.NameLength, startTagRange);
                         Add("name", nameStart, nameStart + name.Length, endTagRange);
                         iterations.Add(new IterationCapture("xmlElement", R(open.StartTagEnd, match.Index), elementRange));
-                        elements.Add((open.Start, match.Index + match.Length));
                     }
                 }
 
