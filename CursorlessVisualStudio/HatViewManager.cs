@@ -180,7 +180,7 @@ namespace CursorlessVisualStudio
         {
             var contentType = snapshot.ContentType;
             if (contentType.IsOfType("CSharp")) return "csharp";
-            if (contentType.IsOfType("HTML") || contentType.IsOfType("HTMLX")) return "html";
+            if (contentType.IsOfType("HTML") || contentType.IsOfType("HTMLX") || contentType.IsOfType("HTMLProjection")) return "html";
             if (contentType.IsOfType("SCSS")) return "scss";
             if (contentType.IsOfType("LESS")) return "less";
             if (contentType.IsOfType("CSS")) return "css";
