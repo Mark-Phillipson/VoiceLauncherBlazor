@@ -108,7 +108,6 @@ namespace CursorlessVisualStudio.Core.Engine
                     CheckOptions(action, "snippetDescription", "destination");
                     var description = action["snippetDescription"] as JObject
                         ?? throw new FormatException("The snippet action has no snippetDescription.");
-                    var snippet = CursorlessSnippetResolver.Resolve(description, state.LanguageId);
                     var destinations = context.Destinations(Required(action, "destination"));
                     if (destinations.Count != 1)
                         throw new NotSupportedException("Inserting one snippet into multiple destinations is not supported in Visual Studio yet.");
@@ -116,8 +115,9 @@ namespace CursorlessVisualStudio.Core.Engine
                     var position = destination.Target.ContentRange.Start;
                     if (destination.InsertionMode == "after")
                         position = destination.Target.ContentRange.End;
+                    var snippet = CursorlessSnippetResolver.Resolve(description, state.LanguageId, position);
                     return new CommandResult(state.Document, state.Selections, Array.Empty<TextEdit>(), null,
-                        snippetInsertion: new SnippetInsertionRequest(snippet.Body, snippet.Substitutions, position, state.LanguageId));
+                        snippetInsertion: snippet);
                 }
                 case "indentLine":
                 case "outdentLine":
