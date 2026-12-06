@@ -58,7 +58,7 @@ namespace CursorlessVisualStudio.Core.Engine
                 {
                     if (property.Value.Type != JTokenType.String)
                         throw new FormatException($"The snippet substitution '{property.Name}' must be text.");
-                    values[property.Name] = (string)property.Value;
+                    values[property.Name] = property.Value.Value<string>() ?? string.Empty;
                 }
             }
 
@@ -90,8 +90,15 @@ namespace CursorlessVisualStudio.Core.Engine
             return snippets.OrderBy(snippet => Languages(snippet).Count).First();
         }
 
-        private static IReadOnlyList<string> Languages(JObject snippet) =>
-            (snippet["languages"] as JArray)?.Values<string>().Where(value => value != null).Cast<string>().ToList()
-            ?? Array.Empty<string>();
+        private static IReadOnlyList<string> Languages(JObject snippet)
+        {
+            var languages = snippet["languages"] as JArray;
+            if (languages == null) return Array.Empty<string>();
+
+            return languages.Values<string>()
+                .Where(value => !string.IsNullOrEmpty(value))
+                .Select(value => value!)
+                .ToArray();
+        }
     }
 }
