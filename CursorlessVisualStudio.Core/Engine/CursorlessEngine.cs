@@ -90,7 +90,8 @@ namespace CursorlessVisualStudio.Core.Engine
         public static readonly IReadOnlyCollection<string> SupportedActions = new[]
         {
             "setSelection", "setSelectionBefore", "setSelectionAfter", "clearAndSetSelection", "remove",
-            "replaceWithTarget", "moveToTarget", "swapTargets", "scrollToTop", "scrollToCenter", "scrollToBottom"
+            "replaceWithTarget", "moveToTarget", "swapTargets", "scrollToTop", "scrollToCenter", "scrollToBottom",
+            "editNewLineBefore", "editNewLineAfter", "insertCopyBefore", "insertCopyAfter", "wrapWithPairedDelimiter"
         };
 
         public static CommandResult Execute(JObject command, EditorState state, IHatLookup hats)
@@ -111,6 +112,28 @@ namespace CursorlessVisualStudio.Core.Engine
 
             switch (name)
             {
+                case "editNewLineBefore":
+                case "editNewLineAfter":
+                {
+                    CheckOptions(action, "target");
+                    var targets = context.Targets(Required(action, "target"), defaultToLine: true);
+                    return CursorlessEditingActions.EditNewLine(state, targets, name == "editNewLineBefore");
+                }
+                case "insertCopyBefore":
+                case "insertCopyAfter":
+                {
+                    CheckOptions(action, "target");
+                    var targets = context.Targets(Required(action, "target"), defaultToLine: true);
+                    return CursorlessEditingActions.Clone(state, targets, name == "insertCopyBefore");
+                }
+                case "wrapWithPairedDelimiter":
+                {
+                    CheckOptions(action, "left", "right", "target");
+                    var left = Text(action["left"]) ?? throw new FormatException("The wrap action has no left delimiter.");
+                    var right = Text(action["right"]) ?? throw new FormatException("The wrap action has no right delimiter.");
+                    var targets = context.Targets(Required(action, "target"));
+                    return CursorlessEditingActions.Wrap(state, targets, left, right);
+                }
                 case "replaceWithTarget":
                 case "moveToTarget":
                 {
@@ -251,14 +274,41 @@ namespace CursorlessVisualStudio.Core.Engine
 
         public bool AllowDuplicateTargets { get; set; }
 
-        public IReadOnlyList<Target> Targets(JObject partial)
+        public IReadOnlyList<Target> Targets(JObject partial, bool defaultToLine = false)
         {
             var full = Inference.Infer(partial, previous);
+            if (defaultToLine) AddDefaultLineScope(full);
             previous.Add(partial);
             var targets = pipeline.Process(full);
             // Like Cursorless, a target named twice ("take air and air") is used once.
             return AllowDuplicateTargets ? targets
                 : targets.GroupBy(target => target.EqualityKey).Select(group => group.First()).ToList();
+        }
+
+        private static void AddDefaultLineScope(JObject target)
+        {
+            switch (Json.Text(target["type"]))
+            {
+                case "primitive":
+                {
+                    var modifiers = target["modifiers"] as JArray;
+                    if (modifiers == null || modifiers.Count == 0)
+                        target["modifiers"] = new JArray(new JObject
+                        {
+                            ["type"] = "containingScope",
+                            ["scopeType"] = new JObject { ["type"] = "line" }
+                        });
+                    break;
+                }
+                case "list":
+                    foreach (var element in (target["elements"] as JArray ?? new JArray()).OfType<JObject>())
+                        AddDefaultLineScope(element);
+                    break;
+                case "range":
+                    if (target["anchor"] is JObject anchor) AddDefaultLineScope(anchor);
+                    if (target["active"] is JObject active) AddDefaultLineScope(active);
+                    break;
+            }
         }
 
         public IReadOnlyList<Destination> Destinations(JObject destination)
