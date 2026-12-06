@@ -8,24 +8,24 @@ namespace CursorlessVisualStudio.Core.Engine
     /// <summary>The language-selected community snippet supplied by cursorless-talon.</summary>
     public sealed class SnippetInsertionRequest
     {
-        public SnippetInsertionRequest(string body, IReadOnlyDictionary<string, string> substitutions, Position position, string languageId)
+        public SnippetInsertionRequest(string body, IReadOnlyDictionary<string, string> substitutions, Range insertionRange, string languageId)
         {
             Body = body ?? throw new ArgumentNullException(nameof(body));
             Substitutions = substitutions ?? throw new ArgumentNullException(nameof(substitutions));
-            Position = position;
+            InsertionRange = insertionRange ?? throw new ArgumentNullException(nameof(insertionRange));
             LanguageId = languageId ?? throw new ArgumentNullException(nameof(languageId));
         }
 
         public string Body { get; }
         public IReadOnlyDictionary<string, string> Substitutions { get; }
-        public Position Position { get; }
+        public Range InsertionRange { get; }
         public string LanguageId { get; }
     }
 
     /// <summary>Matches Cursorless getPreferredSnippet for the custom/list payloads sent by Talon.</summary>
     internal static class CursorlessSnippetResolver
     {
-        public static SnippetInsertionRequest Resolve(JObject description, string languageId, Position position)
+        public static SnippetInsertionRequest Resolve(JObject description, string languageId, Range insertionRange)
         {
             if (description == null) throw new ArgumentNullException(nameof(description));
             if (languageId == null) throw new ArgumentNullException(nameof(languageId));
@@ -62,7 +62,7 @@ namespace CursorlessVisualStudio.Core.Engine
                 }
             }
 
-            return new SnippetInsertionRequest(body!, values, position, languageId);
+            return new SnippetInsertionRequest(body!, values, insertionRange, languageId);
         }
 
         private static JObject SelectLanguageSnippet(JObject description, string languageId)
