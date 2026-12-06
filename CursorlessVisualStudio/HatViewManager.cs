@@ -114,7 +114,10 @@ namespace CursorlessVisualStudio
                 throw new InvalidOperationException("The hats are still being redrawn. Try again.");
 
             var snapshot = view.TextBuffer.CurrentSnapshot;
-            var document = new TextDocument(snapshot.GetText());
+            var useSpaces = view.Options.GetOptionValue(DefaultOptions.ConvertTabsToSpacesOptionId);
+            var indentSize = view.Options.GetOptionValue(DefaultOptions.IndentSizeOptionId);
+            var indentUnit = useSpaces ? new string(' ', Math.Max(1, indentSize)) : "\t";
+            var document = new TextDocument(snapshot.GetText(), indentUnit);
             var broker = view.GetMultiSelectionBroker();
             var selections = broker.AllSelections.Select(selection => new EngineSelection(
                 document.PositionAt(selection.AnchorPoint.TranslateTo(snapshot).Position.Position),
