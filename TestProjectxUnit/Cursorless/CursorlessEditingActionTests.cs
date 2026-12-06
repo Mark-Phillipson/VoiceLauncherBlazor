@@ -9,6 +9,28 @@ namespace TestProjectxUnit.Cursorless
     public class CursorlessEditingActionTests
     {
         [Fact]
+        public void Join_JoinsTheTargetLineToTheFollowingLineWithASpace()
+        {
+            var result = Run("joinLines", "one\ntwo", Span(0, 1, 0, 2));
+            Assert.Equal("one two", result.Document.Text);
+            Assert.Single(result.Edits);
+        }
+
+        [Fact]
+        public void Join_MultipleLineTargetJoinsEveryLineInTheRange()
+        {
+            var result = Run("joinLines", "one\ntwo\nthree", Span(0, 0, 2, 5));
+            Assert.Equal("one two three", result.Document.Text);
+            Assert.Equal(2, result.Edits.Count);
+        }
+
+        [Fact]
+        public void Join_RemovesBlankFollowingLineWithoutAddingASpace()
+        {
+            var result = Run("joinLines", "one\n   \ntwo", Span(0, 0, 0, 3));
+            Assert.Equal("one\ntwo", result.Document.Text);
+        }
+        [Fact]
         public void Comment_TogglesTheContainingLineThroughTheHostEditor()
         {
             var result = Run("toggleLineComment", "hello", Span(0, 1, 0, 4));
