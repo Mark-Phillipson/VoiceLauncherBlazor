@@ -31,6 +31,23 @@ namespace TestProjectxUnit.Cursorless
             Assert.Equal("one\ntwo", result.Document.Text);
         }
         [Fact]
+        public void BlockComment_PassesTheTargetTextRangeToTheHostEditor()
+        {
+            var result = Run("toggleBlockComment", "first second", Span(0, 6, 0, 12));
+            Assert.Equal(Span(0, 6, 0, 12), Assert.Single(result.ToggleBlockCommentRanges!));
+            Assert.Empty(result.Edits);
+        }
+
+        [Fact]
+        public void BlockComment_MergesOverlappingTargetsIntoOneHostCommandRange()
+        {
+            var first = new TargetRangeFixture(0, 0, 0, 5);
+            var second = new TargetRangeFixture(0, 3, 0, 8);
+            var result = RunWithTwoHats("toggleBlockComment", "first second", first, second);
+            Assert.Equal(Span(0, 0, 0, 8), Assert.Single(result.ToggleBlockCommentRanges!));
+        }
+
+        [Fact]
         public void Comment_TogglesTheContainingLineThroughTheHostEditor()
         {
             var result = Run("toggleLineComment", "hello", Span(0, 1, 0, 4));
