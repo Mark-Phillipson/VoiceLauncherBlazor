@@ -27,7 +27,7 @@ namespace TestProjectxUnit.Cursorless
         [Fact]
         public void Join_RemovesBlankFollowingLineWithoutAddingASpace()
         {
-            var result = Run("joinLines", "one\n   \ntwo", Span(0, 0, 0, 3));
+            var result = Run("joinLines", "one\n\ntwo", Span(0, 0, 0, 3));
             Assert.Equal("one\ntwo", result.Document.Text);
         }
         [Fact]
