@@ -21,6 +21,7 @@ namespace RazorClassLibrary.Components
         [Parameter] public string AriaLabel { get; set; } = "Filter items";
         [Parameter] public string Value { get; set; } = string.Empty;
         [Parameter] public EventCallback<string> ValueChanged { get; set; }
+        [Parameter] public EventCallback<string> OnInputChanged { get; set; }
         [Parameter] public EventCallback<string> OnDebounced { get; set; }
         [Parameter] public int DebounceMilliseconds { get; set; } = 300;
         [Parameter] public bool ImmediateOnEnter { get; set; } = true;
@@ -50,6 +51,13 @@ namespace RazorClassLibrary.Components
         {
             CurrentValue = e?.Value?.ToString() ?? string.Empty;
             var inputValue = CurrentValue;
+
+            // Notify consumers immediately so they can invalidate pending actions
+            // (such as auto-selection) while the debounce timer is still running.
+            if (OnInputChanged.HasDelegate)
+            {
+                await OnInputChanged.InvokeAsync(inputValue);
+            }
 
             if (UpdateOnBlurOnly)
             {
