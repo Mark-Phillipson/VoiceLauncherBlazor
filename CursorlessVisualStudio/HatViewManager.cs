@@ -17,6 +17,9 @@ using EngineSelection = CursorlessVisualStudio.Core.Engine.Selection;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Text;
+using Microsoft.VisualStudio.ComponentModelHost;
+using Microsoft.VisualStudio.Editor;
+using Microsoft.VisualStudio.OLE.Interop;
 using Microsoft.VisualStudio.PlatformUI;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
@@ -227,12 +230,22 @@ namespace CursorlessVisualStudio
             }
         }
 
-        /// <summary>Runs Visual Studio's language-aware block-comment command on the requested text ranges.</summary>
+        /// <summary>Runs Visual Studio's language-aware block-comment editor command on the requested text ranges.</summary>
         private void ExecuteToggleBlockComment(IReadOnlyList<EngineRange> ranges)
         {
             ThreadHelper.ThrowIfNotOnUIThread();
-            var dte = ServiceProvider.GlobalProvider.GetService(typeof(EnvDTE.DTE)) as EnvDTE.DTE
-                ?? throw new InvalidOperationException("Visual Studio's automation service is unavailable.");
+
+            var componentModel = ServiceProvider.GlobalProvider.GetService(typeof(SComponentModel)) as IComponentModel
+                ?? throw new InvalidOperationException("Visual Studio's component model is unavailable.");
+            var adapters = componentModel.GetService<IVsEditorAdaptersFactoryService>()
+                ?? throw new InvalidOperationException("Visual Studio's editor adapter service is unavailable.");
+            var viewAdapter = adapters.GetViewAdapter(view)
+                ?? throw new InvalidOperationException("The current editor view has no Visual Studio adapter.");
+            var commandTarget = viewAdapter as IOleCommandTarget
+                ?? throw new InvalidOperationException("The current editor view cannot execute Visual Studio editor commands.");
+
+            // EditorConstants.EditorCommandID.ToggleBlockComments (49), in the editor command set.
+            var commandGroup = new Guid("160961B3-909D-4B28-9353-A1BEF587B4A6");
             foreach (var range in ranges.OrderByDescending(item => item.Start))
             {
                 var snapshot = view.TextBuffer.CurrentSnapshot;
@@ -243,7 +256,8 @@ namespace CursorlessVisualStudio
                 var span = new SnapshotSpan(snapshot, start, Math.Max(0, end - start));
                 view.VisualElement.Focus();
                 view.Selection.Select(span, isReversed: false);
-                dte.ExecuteCommand("Edit.ToggleBlockComment");
+                ErrorHandler.ThrowOnFailure(commandTarget.Exec(
+                    ref commandGroup, 49, 0, IntPtr.Zero, IntPtr.Zero));
             }
         }
 
