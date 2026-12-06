@@ -15,8 +15,10 @@ namespace CursorlessVisualStudio.Core.Engine
             var edits = destinationEdits.Select(item => EditApplier.Normalize(state.Document, item.Edit)).ToList();
             var insertedRanges = new TrackedRanges(destinationEdits.Select(item => item.Edit.Range), open: true);
             var newDocument = EditApplier.Apply(state.Document, edits, insertedRanges);
-            var cursors = insertedRanges.Ranges.Select(range => new Selection(range.Start, range.Start)).ToList();
-            var that = insertedRanges.Ranges.Select(range => Target.RawSelection(range, false)).ToList();
+            var actualRanges = destinationEdits.Select((item, index) =>
+                item.UpdateRange(insertedRanges.Ranges[index], newDocument)).ToList();
+            var cursors = actualRanges.Select(range => new Selection(range.Start, range.Start)).ToList();
+            var that = actualRanges.Select(range => Target.RawSelection(range, false)).ToList();
             return new CommandResult(newDocument, cursors, edits, that);
         }
 
@@ -30,8 +32,10 @@ namespace CursorlessVisualStudio.Core.Engine
             var originalRanges = new TrackedRanges(targets.Select(target => target.ContentRange), open: false);
             var newDocument = EditApplier.Apply(state.Document, edits, insertedRanges, originalRanges);
 
-            var cursors = insertedRanges.Ranges.Select(range => new Selection(range.Start, range.Start)).ToList();
-            var copies = insertedRanges.Ranges.Select(range => Target.RawSelection(range, false)).ToList();
+            var actualRanges = destinationEdits.Select((item, index) =>
+                item.UpdateRange(insertedRanges.Ranges[index], newDocument)).ToList();
+            var cursors = actualRanges.Select(range => new Selection(range.Start, range.Start)).ToList();
+            var copies = actualRanges.Select(range => Target.RawSelection(range, false)).ToList();
             var originals = originalRanges.Ranges.Select((range, index) => Target.RawSelection(range, targets[index].IsReversed)).ToList();
             return new CommandResult(newDocument, cursors, edits, copies, originals);
         }
