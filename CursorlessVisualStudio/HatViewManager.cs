@@ -137,6 +137,12 @@ namespace CursorlessVisualStudio
             var result = CursorlessEngine.Execute(command.Command,
                 new EditorState(document, selections, languageId, captures), hats);
 
+            if (result.ToggleLineCommentRanges != null)
+            {
+                ExecuteToggleLineComment(result.ToggleLineCommentRanges);
+                return;
+            }
+
             if (result.Edits.Count > 0)
             {
                 using (var edit = view.TextBuffer.CreateEdit())
@@ -196,6 +202,24 @@ namespace CursorlessVisualStudio
             if (contentType.IsOfType("LESS")) return "less";
             if (contentType.IsOfType("CSS")) return "css";
             return "plaintext";
+        }
+
+        /// <summary>Runs Visual Studio's language-aware line-comment command on the requested line runs.</summary>
+        private void ExecuteToggleLineComment(IReadOnlyList<EngineRange> ranges)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            var dte = ServiceProvider.GlobalProvider.GetService(typeof(EnvDTE.DTE)) as EnvDTE.DTE
+                ?? throw new InvalidOperationException("Visual Studio's automation service is unavailable.");
+            foreach (var range in ranges.OrderByDescending(item => item.Start.Line))
+            {
+                var snapshot = view.TextBuffer.CurrentSnapshot;
+                var firstLine = snapshot.GetLineFromLineNumber(range.Start.Line);
+                var lastLine = snapshot.GetLineFromLineNumber(range.End.Line);
+                var span = new SnapshotSpan(firstLine.Start, lastLine.End);
+                view.VisualElement.Focus();
+                view.Selection.Select(span, isReversed: false);
+                dte.ExecuteCommand("Edit.ToggleLineComment");
+            }
         }
 
         /// <summary>Resolves hats from the map the user saw, translated to the current text.</summary>
