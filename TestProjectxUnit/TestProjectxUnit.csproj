@@ -41,8 +41,11 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\CursorlessVisualStudio.Core\CursorlessVisualStudio.Core.csproj" />
     <ProjectReference Include="..\VoiceAdmin\VoiceAdmin.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Remove="Cursorless\**\*.cs;CursorlessHatTests.cs;CursorlessTalonCommandTests.cs" />
   </ItemGroup>
 
 </Project>
