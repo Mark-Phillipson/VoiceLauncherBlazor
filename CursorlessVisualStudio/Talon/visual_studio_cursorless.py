@@ -22,6 +22,31 @@ app: visual_studio_cursorless
 ctx.tags = ["user.cursorless", "user.command_client"]
 
 
+@ctx.action_class("code")
+class CodeActions:
+    def language():
+        # The community snippet list is filtered by code.language. Visual Studio does
+        # not expose that Talon context automatically, so derive it from the active file.
+        extension = actions.win.file_ext().lower()
+        return {
+            ".cs": "csharp",
+            ".cshtml": "html",
+            ".razor": "html",
+            ".html": "html",
+            ".xml": "xml",
+            ".js": "javascript",
+            ".jsx": "javascriptreact",
+            ".ts": "typescript",
+            ".tsx": "typescriptreact",
+            ".css": "css",
+            ".scss": "scss",
+            ".sql": "sql",
+            ".json": "json",
+            ".py": "python",
+            ".md": "markdown",
+        }.get(extension, "")
+
+
 @ctx.action_class("user")
 class UserActions:
     def command_server_directory() -> str:
