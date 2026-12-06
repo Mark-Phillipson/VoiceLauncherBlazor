@@ -142,6 +142,11 @@ namespace CursorlessVisualStudio
                 ExecuteToggleLineComment(result.ToggleLineCommentRanges);
                 return;
             }
+            if (result.ToggleBlockCommentRanges != null)
+            {
+                ExecuteToggleBlockComment(result.ToggleBlockCommentRanges);
+                return;
+            }
 
             if (result.Edits.Count > 0)
             {
@@ -219,6 +224,26 @@ namespace CursorlessVisualStudio
                 view.VisualElement.Focus();
                 view.Selection.Select(span, isReversed: false);
                 dte.ExecuteCommand("Edit.ToggleLineComment");
+            }
+        }
+
+        /// <summary>Runs Visual Studio's language-aware block-comment command on the requested text ranges.</summary>
+        private void ExecuteToggleBlockComment(IReadOnlyList<EngineRange> ranges)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            var dte = ServiceProvider.GlobalProvider.GetService(typeof(EnvDTE.DTE)) as EnvDTE.DTE
+                ?? throw new InvalidOperationException("Visual Studio's automation service is unavailable.");
+            foreach (var range in ranges.OrderByDescending(item => item.Start))
+            {
+                var snapshot = view.TextBuffer.CurrentSnapshot;
+                var firstLine = snapshot.GetLineFromLineNumber(range.Start.Line);
+                var lastLine = snapshot.GetLineFromLineNumber(range.End.Line);
+                var start = firstLine.Start.Position + range.Start.Character;
+                var end = lastLine.Start.Position + range.End.Character;
+                var span = new SnapshotSpan(snapshot, start, Math.Max(0, end - start));
+                view.VisualElement.Focus();
+                view.Selection.Select(span, isReversed: false);
+                dte.ExecuteCommand("Edit.ToggleBlockComment");
             }
         }
 
