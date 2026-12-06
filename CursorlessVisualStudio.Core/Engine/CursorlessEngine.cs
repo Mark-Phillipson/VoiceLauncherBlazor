@@ -37,7 +37,8 @@ namespace CursorlessVisualStudio.Core.Engine
             IReadOnlyList<Target>? thatTargets, IReadOnlyList<Target>? sourceTargets = null,
             Position? scrollPosition = null, string? scrollAlignment = null,
             IReadOnlyList<Range>? toggleLineCommentRanges = null,
-            IReadOnlyList<Range>? toggleBlockCommentRanges = null)
+            IReadOnlyList<Range>? toggleBlockCommentRanges = null,
+            SnippetInsertionRequest? snippetInsertion = null)
         {
             Document = document;
             Selections = selections;
@@ -48,6 +49,7 @@ namespace CursorlessVisualStudio.Core.Engine
             ScrollAlignment = scrollAlignment;
             ToggleLineCommentRanges = toggleLineCommentRanges;
             ToggleBlockCommentRanges = toggleBlockCommentRanges;
+            SnippetInsertion = snippetInsertion;
         }
 
         public TextDocument Document { get; }
@@ -61,6 +63,8 @@ namespace CursorlessVisualStudio.Core.Engine
         public IReadOnlyList<Range>? ToggleLineCommentRanges { get; }
         /// <summary>Text ranges to pass to the host IDE's native toggle-block-comment command.</summary>
         public IReadOnlyList<Range>? ToggleBlockCommentRanges { get; }
+        /// <summary>A community Cursorless snippet to insert through the host editor's native snippet engine.</summary>
+        public SnippetInsertionRequest? SnippetInsertion { get; }
     }
 
     public sealed class CursorlessCommandException : Exception
@@ -78,7 +82,7 @@ namespace CursorlessVisualStudio.Core.Engine
             "setSelection", "setSelectionBefore", "setSelectionAfter", "clearAndSetSelection", "remove",
             "replaceWithTarget", "moveToTarget", "swapTargets", "scrollToTop", "scrollToCenter", "scrollToBottom",
             "editNewLineBefore", "editNewLineAfter", "insertCopyBefore", "insertCopyAfter", "wrapWithPairedDelimiter",
-            "indentLine", "outdentLine", "toggleLineComment", "toggleBlockComment", "joinLines"
+            "indentLine", "outdentLine", "toggleLineComment", "toggleBlockComment", "joinLines", "insertSnippet"
         };
 
         public static CommandResult Execute(JObject command, EditorState state, IHatLookup hats)
@@ -99,6 +103,22 @@ namespace CursorlessVisualStudio.Core.Engine
 
             switch (name)
             {
+                case "insertSnippet":
+                {
+                    CheckOptions(action, "snippetDescription", "destination");
+                    var description = action["snippetDescription"] as JObject
+                        ?? throw new FormatException("The snippet action has no snippetDescription.");
+                    var snippet = CursorlessSnippetResolver.Resolve(description, state.LanguageId);
+                    var destinations = context.Destinations(Required(action, "destination"));
+                    if (destinations.Count != 1)
+                        throw new NotSupportedException("Inserting one snippet into multiple destinations is not supported in Visual Studio yet.");
+                    var destination = destinations[0];
+                    var position = destination.Target.ContentRange.Start;
+                    if (destination.InsertionMode == "after")
+                        position = destination.Target.ContentRange.End;
+                    return new CommandResult(state.Document, state.Selections, Array.Empty<TextEdit>(), null,
+                        snippetInsertion: new SnippetInsertionRequest(snippet.Body, snippet.Substitutions, position, state.LanguageId));
+                }
                 case "indentLine":
                 case "outdentLine":
                 {
