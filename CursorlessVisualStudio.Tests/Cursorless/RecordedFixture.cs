@@ -95,6 +95,14 @@ namespace TestProjectxUnit.Cursorless
             // hat map keeps the exact character instead.
             if (fixture["initialState"]?["marks"] is JObject marks && marks.Properties().Any(mark => mark.Name.Contains('�')))
                 return "hat grapheme normalisation";
+
+            // These actions are deliberately delegated to Visual Studio's native editor/snippet
+            // services. The IDE-independent engine returns a request; it does not mutate the text,
+            // so comparing its document directly with the post-IDE fixture state is invalid.
+            var actionName = (string?)fixture["command"]?["action"]?["name"];
+            if (actionName == "insertSnippet") return "snippet insertion is performed by the Visual Studio host";
+            if (actionName is "toggleLineComment" or "toggleBlockComment")
+                return "comment toggling is performed by the Visual Studio host";
             return null;
         }
 

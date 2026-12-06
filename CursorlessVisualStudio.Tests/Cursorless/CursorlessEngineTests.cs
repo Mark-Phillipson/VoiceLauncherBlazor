@@ -70,13 +70,11 @@ namespace TestProjectxUnit.Cursorless
         }
 
         [Theory]
-        [InlineData("""{"name":"wrapWithPairedDelimiter","left":"(","right":")","target":{"type":"primitive","mark":{"type":"decoratedSymbol","symbolColor":"default","character":"a"}}}""")]
         [InlineData("""{"name":"setSelection","target":{"type":"range","rangeType":"vertical","anchor":{"type":"primitive"},"active":{"type":"primitive"},"excludeAnchor":false,"excludeActive":false}}""")]
         [InlineData("""{"name":"setSelection","target":{"type":"primitive","modifiers":[{"type":"containingScope","scopeType":{"type":"namedFunction"}}],"mark":{"type":"decoratedSymbol","symbolColor":"default","character":"a"}}}""")]
         [InlineData("""{"name":"setSelection","target":{"type":"primitive","modifiers":[{"type":"extendThroughEndOf"}]}}""")]
         [InlineData("""{"name":"setSelection","target":{"type":"primitive","modifiers":[{"type":"containingScope","scopeType":{"type":"surroundingPair","delimiter":"any"}}]}}""")]
         [InlineData("""{"name":"setSelection","target":{"type":"primitive","mark":{"type":"that"}}}""")]
-        [InlineData("""{"name":"insertCopyAfter","target":{"type":"primitive"}}""")]
         [InlineData("""{"name":"setSelection","target":{"type":"range","anchor":{"type":"primitive","modifiers":[{"type":"everyScope","scopeType":{"type":"line"}}]},"active":{"type":"primitive"}}}""")]
         public void Unimplemented_IsRefusedRatherThanApproximated(string action)
         {

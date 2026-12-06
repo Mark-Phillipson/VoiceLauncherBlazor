@@ -45,19 +45,19 @@ C# comments, including `///` documentation comments, get the same word and punct
 
 ## Build
 
-Prerequisites: the stable **.NET 10 SDK** required by the repository, Visual Studio 2026 with the **Visual Studio SDK**, and .NET Framework 4.8 targeting support. A .NET 10 RC alone does not satisfy the repository SDK pin.
+Prerequisites: the stable **.NET 11 SDK** pinned by the repository, Visual Studio 2026 with the **Visual Studio SDK**, and .NET Framework 4.8 targeting support. A .NET 10 RC alone does not satisfy the repository SDK pin.
 
 Run from the repository root.
 
 > Note: `stop-processes-on-port-5008.ps1` is for the VoiceAdmin web app workflow and is not required for this VSIX project.
 
 ```powershell
-dotnet build .\CursorlessVisualStudio\CursorlessVisualStudio.csproj --configuration Debug
+dotnet build .\CursorlessVisualStudio\CursorlessVisualStudio.slnx --configuration Debug
 ```
 
 Output: [bin/Debug/net48/CursorlessVisualStudio.vsix](bin/Debug/net48/CursorlessVisualStudio.vsix).
 
-The host targets .NET Framework 4.8, with portable token logic in [CursorlessVisualStudio.Core](../CursorlessVisualStudio.Core). The VSIX is deliberately not added to the application's solution, so application builds do not require Windows VSIX packaging. The existing xUnit project references only the portable library.
+The host targets .NET Framework 4.8, with portable token logic in [CursorlessVisualStudio.Core](../CursorlessVisualStudio.Core). The VSIX and its portable engine are deliberately excluded from `VoiceLauncherBlazor.sln`. The dedicated `CursorlessVisualStudio.slnx` contains the VSIX, portable engine, and the isolated `CursorlessVisualStudio.Tests` project. This keeps Cursorless builds and tests independent of the VoiceLauncherBlazor application solution.
 
 The project follows the installed SDK-style VSIX template, using explicit VSSDK targets and pinned 17.14 SDK/build tools for compatibility with the available public NuGet packages in this repository setup.
 
@@ -145,7 +145,7 @@ Cursorless keeps its tests as language-neutral recorded fixtures: each YAML file
 
 ```powershell
 .\CursorlessVisualStudio\Get-CursorlessFixtures.ps1   # once: pinned upstream fixtures into a git-ignored folder
-dotnet test .\TestProjectxUnit\TestProjectxUnit.csproj --configuration Debug --filter FullyQualifiedName~CursorlessFixtureConformance --logger "console;verbosity=detailed"
+dotnet test .\CursorlessVisualStudio.Tests\CursorlessVisualStudio.Tests.csproj --configuration Debug --filter FullyQualifiedName~CursorlessFixtureConformance --logger "console;verbosity=detailed"
 ```
 
 Every fixture gets one of four outcomes:
@@ -157,14 +157,14 @@ Every fixture gets one of four outcomes:
 
 A second test runs upstream's **scope fixtures** for C# and plain text: each `.scope` file is a small snippet with every scope of one type written out, including its content, removal, domain, delimiters, and insertion delimiter. The engine's output is serialized in the same format and compared as text. The C# code scopes come from [CSharpCodeScopes.cs](../CursorlessVisualStudio.Core/CSharpCodeScopes.cs), a Roslyn port of upstream's tree-sitter query `queries/csharp.scm`, with each section naming the query pattern it reproduces.
 
-[CursorlessFixtureBaseline.txt](../TestProjectxUnit/Cursorless/CursorlessFixtureBaseline.txt) and [CursorlessScopeFixtureBaseline.txt](../TestProjectxUnit/Cursorless/CursorlessScopeFixtureBaseline.txt) list the fixtures that pass; the test fails if any of them stops passing. To extend the engine, pick the top NotSupported reason, implement it from the upstream source, run the test until nothing fails, then record the new passes with `$env:UPDATE_CURSORLESS_BASELINE='1'`. To move to newer fixtures, change the pinned commit in `Get-CursorlessFixtures.ps1`. Without the fixtures the test passes with a message, unless `CURSORLESS_FIXTURES_REQUIRED=1` is set.
+[CursorlessFixtureBaseline.txt](../CursorlessVisualStudio.Tests/Cursorless/CursorlessFixtureBaseline.txt) and [CursorlessScopeFixtureBaseline.txt](../CursorlessVisualStudio.Tests/Cursorless/CursorlessScopeFixtureBaseline.txt) list the fixtures that pass; the test fails if any of them stops passing. To extend the engine, pick the top NotSupported reason, implement it from the upstream source, run the test until nothing fails, then record the new passes with `$env:UPDATE_CURSORLESS_BASELINE='1'`. To move to newer fixtures, change the pinned commit in `Get-CursorlessFixtures.ps1`. Without the fixtures the test passes with a message, unless `CURSORLESS_FIXTURES_REQUIRED=1` is set.
 
 The engine ports behaviour from the Cursorless engine (MIT licence, Copyright (c) 2021 Brandon Virgil Rule); the ported files say which upstream code they follow. The fixtures are fetched, not copied into this repository.
 
 ## Focused tests
 
 ```powershell
-dotnet test .\TestProjectxUnit\TestProjectxUnit.csproj --configuration Debug --filter FullyQualifiedName~Cursorless
+dotnet test .\CursorlessVisualStudio.Tests\CursorlessVisualStudio.Tests.csproj --configuration Debug --filter FullyQualifiedName~Cursorless
 ```
 
 `CursorlessEngineTests` cover what the fixtures do not: CRLF documents, case-sensitive hats, edits expressed against the original document, and refusal of unimplemented features.
