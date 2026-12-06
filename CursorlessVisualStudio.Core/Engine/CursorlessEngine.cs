@@ -40,13 +40,16 @@ namespace CursorlessVisualStudio.Core.Engine
     public sealed class CommandResult
     {
         internal CommandResult(TextDocument document, IReadOnlyList<Selection> selections, IReadOnlyList<TextEdit> edits,
-            IReadOnlyList<Target>? thatTargets, IReadOnlyList<Target>? sourceTargets = null)
+            IReadOnlyList<Target>? thatTargets, IReadOnlyList<Target>? sourceTargets = null,
+            Position? scrollPosition = null, string? scrollAlignment = null)
         {
             Document = document;
             Selections = selections;
             Edits = edits;
             ThatTargets = thatTargets;
             SourceTargets = sourceTargets;
+            ScrollPosition = scrollPosition;
+            ScrollAlignment = scrollAlignment;
         }
 
         /// <summary>The document after the command.</summary>
@@ -59,6 +62,9 @@ namespace CursorlessVisualStudio.Core.Engine
         public IReadOnlyList<Target>? ThatTargets { get; }
         /// <summary>What "source" refers to after the command (the text "bring" copied from).</summary>
         public IReadOnlyList<Target>? SourceTargets { get; }
+        /// <summary>Optional editor viewport destination for Cursorless scroll actions.</summary>
+        public Position? ScrollPosition { get; }
+        public string? ScrollAlignment { get; }
     }
 
     /// <summary>
@@ -84,7 +90,7 @@ namespace CursorlessVisualStudio.Core.Engine
         public static readonly IReadOnlyCollection<string> SupportedActions = new[]
         {
             "setSelection", "setSelectionBefore", "setSelectionAfter", "clearAndSetSelection", "remove",
-            "replaceWithTarget", "moveToTarget", "swapTargets"
+            "replaceWithTarget", "moveToTarget", "swapTargets", "scrollToTop", "scrollToCenter", "scrollToBottom"
         };
 
         public static CommandResult Execute(JObject command, EditorState state, IHatLookup hats)
@@ -128,6 +134,12 @@ namespace CursorlessVisualStudio.Core.Engine
             var targets = context.Targets(Required(action, "target"));
             switch (name)
             {
+                case "scrollToTop":
+                    return Scroll(state, targets, "top");
+                case "scrollToCenter":
+                    return Scroll(state, targets, "center");
+                case "scrollToBottom":
+                    return Scroll(state, targets, "bottom");
                 case "setSelection":
                     return SetSelection(state, targets, target => target.ContentSelection);
                 case "setSelectionBefore":
@@ -157,6 +169,10 @@ namespace CursorlessVisualStudio.Core.Engine
 
         private static CommandResult SetSelection(EditorState state, IReadOnlyList<Target> targets, Func<Target, Selection> select) =>
             new CommandResult(state.Document, targets.Select(select).ToList(), Array.Empty<TextEdit>(), targets);
+
+        private static CommandResult Scroll(EditorState state, IReadOnlyList<Target> targets, string alignment) =>
+            new CommandResult(state.Document, state.Selections, Array.Empty<TextEdit>(), targets,
+                scrollPosition: targets[0].ContentRange.Start, scrollAlignment: alignment);
 
         private static CommandResult Remove(EditorState state, IReadOnlyList<Target> targets)
         {
