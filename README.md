@@ -119,6 +119,8 @@ Below are examples of the WinForms Blazor hybrid application showing common work
 - **DataAccessLibrary**: EF Core with SQLite for data access.
 - **TestProjectxUnit**: Unit tests using XUnit.
 
+> **Independent Visual Studio prototype:** Cursorless Visual Studio lives in `CursorlessVisualStudio/` with its own `CursorlessVisualStudio.slnx` and `CursorlessVisualStudio.Tests` project. It is intentionally excluded from `VoiceLauncherBlazor.sln`.
+
 > **Note:** The `TalonVoiceCommandsServer` project is deprecated; its folder remains for historical reference and is marked with `TalonVoiceCommandsServer/DEPRECATED.md`.
 
 ## Technologies
