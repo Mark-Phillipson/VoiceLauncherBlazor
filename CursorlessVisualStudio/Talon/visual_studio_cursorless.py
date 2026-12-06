@@ -4,7 +4,7 @@ Requires the community repository (command client) and cursorless-talon. Spoken 
 alphabet, and hat colour/shape names all come from your existing Cursorless setup.
 """
 
-from talon import Context, Module, actions
+from talon import Context, Module, actions, cron, ui
 
 mod = Module()
 ctx = Context()
@@ -19,7 +19,8 @@ ctx.matches = r"""
 app: visual_studio_cursorless
 """
 
-ctx.tags = ["user.cursorless", "user.command_client"]
+VISUAL_STUDIO_TAGS = ["user.cursorless", "user.command_client"]
+ctx.tags = VISUAL_STUDIO_TAGS
 
 
 @ctx.action_class("code")
@@ -45,6 +46,26 @@ class CodeActions:
             ".py": "python",
             ".md": "markdown",
         }.get(extension, "")
+
+
+def refresh_visual_studio_language_context():
+    # Only refresh while Visual Studio is still the focused application.
+    app = ui.active_app()
+    if not app or not app.exe or not app.exe.lower().endswith("devenv.exe"):
+        return
+
+    # Re-evaluate the language-dependent community snippet contexts after the
+    # active document and its file extension have had time to settle.
+    ctx.tags = []
+    ctx.tags = VISUAL_STUDIO_TAGS
+
+
+def on_window_focus(*_):
+    # Visual Studio can report focus before its active document is ready.
+    cron.after("500ms", refresh_visual_studio_language_context)
+
+
+ui.register("win_focus", on_window_focus)
 
 
 @ctx.action_class("user")
