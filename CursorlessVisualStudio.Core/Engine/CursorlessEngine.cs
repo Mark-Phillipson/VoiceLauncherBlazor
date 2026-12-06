@@ -106,6 +106,8 @@ namespace CursorlessVisualStudio.Core.Engine
                 {
                     CheckOptions(action, "target");
                     var joinTargets = context.Targets(Required(action, "target"), defaultToLine: true);
+                    if (joinTargets.Any(target => target.TextualType != TextualType.Line))
+                        throw new NotSupportedException("Joining token targets is not supported in Visual Studio yet; use a line target.");
                     return CursorlessEditingActions.JoinLines(state, joinTargets);
                 }
                 case "toggleLineComment":
