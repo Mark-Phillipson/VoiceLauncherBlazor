@@ -50,7 +50,8 @@ internal sealed class SpeechFileSearchWindowForm : Form
             "#app",
             new Dictionary<string, object?>
             {
-                ["RequestFolderAsync"] = (Func<Task<string?>>)RequestFolderAsync
+                ["RequestFolderAsync"] = (Func<Task<string?>>)RequestFolderAsync,
+                ["SelectFileAsync"] = (Func<string, bool, Task<string>>)SelectFileAsync
             });
 
         var webViewHost = new Panel
@@ -60,6 +61,89 @@ internal sealed class SpeechFileSearchWindowForm : Form
         };
         webViewHost.Controls.Add(_blazorWebView);
         Controls.Add(webViewHost);
+    }
+
+    private Task<string> SelectFileAsync(string filePath, bool openDirectly)
+    {
+        if (InvokeRequired)
+        {
+            var completion = new TaskCompletionSource<string>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
+
+            BeginInvoke(new Action(() =>
+            {
+                try
+                {
+                    completion.TrySetResult(SelectFileCore(filePath, openDirectly));
+                }
+                catch (Exception exception)
+                {
+                    completion.TrySetException(exception);
+                }
+            }));
+
+            return completion.Task;
+        }
+
+        try
+        {
+            return Task.FromResult(SelectFileCore(filePath, openDirectly));
+        }
+        catch (Exception exception)
+        {
+            return Task.FromException<string>(exception);
+        }
+    }
+
+    private static string SelectFileCore(string filePath, bool openDirectly)
+    {
+        var copiedToClipboard = false;
+        var opened = false;
+        string? clipboardError = null;
+        string? openError = null;
+
+        try
+        {
+            Clipboard.SetText(filePath);
+            copiedToClipboard = true;
+        }
+        catch (Exception exception)
+        {
+            clipboardError = exception.Message;
+        }
+
+        try
+        {
+            var startInfo = openDirectly
+                ? new System.Diagnostics.ProcessStartInfo(filePath) { UseShellExecute = true }
+                : new System.Diagnostics.ProcessStartInfo(
+                    "explorer.exe",
+                    $"/select,\"{filePath}\"")
+                {
+                    UseShellExecute = true
+                };
+
+            System.Diagnostics.Process.Start(startInfo);
+            opened = true;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
+            or InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            openError = exception.Message;
+        }
+
+        if (!copiedToClipboard && !opened)
+            throw new InvalidOperationException($"Clipboard: {clipboardError ?? "unavailable"}. File launch: {openError ?? "unavailable"}.");
+
+        if (copiedToClipboard && opened)
+            return openDirectly
+                ? "File path copied to the clipboard and the file was opened."
+                : "File path copied to the clipboard and its location was opened in File Explorer.";
+
+        if (copiedToClipboard)
+            return $"File path copied to the clipboard. The file could not be opened: {openError}";
+
+        return $"The file was opened, but its path could not be copied to the clipboard: {clipboardError}";
     }
 
     private async Task<string?> RequestFolderAsync()
