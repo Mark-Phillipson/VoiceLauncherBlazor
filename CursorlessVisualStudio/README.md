@@ -2,6 +2,24 @@
 
 Issue [#71](https://github.com/Mark-Phillipson/VoiceLauncherBlazor/issues/71). An independent, in-process VSIX for **Visual Studio 2026 on Windows**. It draws hats, runs a growing subset of Cursorless voice commands through Talon (`take`, `chuck`, `change`, `pre`, `post` on hats, lists, ranges, and text scopes such as `line` and `sub`), and also provides a keyboard-accessible selection dialog.
 
+## Development update — 6 December 2026
+
+Today's work extended the Visual Studio implementation and corrected a command-dispatch regression. The following records the current implementation state; it is not a claim that every command or snippet has completed full manual acceptance testing.
+
+- **Talon command dispatch restored and verified:** the community command client sends `Ctrl+Shift+F17`. The VSIX had drifted to `Ctrl+Alt+Shift+V`, so Talon's trigger never reached Visual Studio and every command timed out. The VSIX binding now matches the community client, and the user has confirmed that Cursorless commands are working again in Visual Studio.
+- **Command diagnostics added:** the VSIX writes startup, command-registration, trigger, execution, exception, and response information to `%TEMP%\\visual-studio-command-server\\visual-studio.log`. This helped distinguish package startup from command-trigger dispatch. The package startup log confirms that all four menu commands are registered.
+- **Snippet language detection improved in the companion Talon integration:** [talon_my_stuff](https://github.com/Mark-Phillipson/talon_my_stuff) now derives the active document extension from Visual Studio's window-title segments, including unsaved-document markers, and supplies `code.language` for the community snippet resolver. A delayed context refresh allows the active document to settle after focus changes. Supported extensions are listed in the Talon setup section above.
+- **Native Visual Studio snippet sessions implemented:** community `.snippet` definitions are expanded through Visual Studio's native snippet support. Numbered/named placeholders and the final cursor stop are translated for the native session; Tab and Shift+Tab navigate placeholders, and the Talon `snip next` action uses Tab. The current implementation remains intentionally limited to simple placeholders; choice lists, transforms, nested placeholder expressions, snippet wrappers, and insertion at another target are not supported.
+- **Snippet caret handling adjusted:** the final Cursorless `$0` marker is mapped to Visual Studio's final `$end# Cursorless Visual Studio prototype
+
+Issue [#71](https://github.com/Mark-Phillipson/VoiceLauncherBlazor/issues/71). An independent, in-process VSIX for **Visual Studio 2026 on Windows**. It draws hats, runs a growing subset of Cursorless voice commands through Talon (`take`, `chuck`, `change`, `pre`, `post` on hats, lists, ranges, and text scopes such as `line` and `sub`), and also provides a keyboard-accessible selection dialog.
+
+ stop. The user has confirmed that snippet insertion is available again, but has deferred thorough snippet testing until next week. Treat caret placement and placeholder navigation as awaiting that further acceptance pass.
+- **Additional editing and language work:** the implementation includes native Visual Studio line/block comment commands, indentation/dedentation, and line joining. HTML tag/attribute captures and lightweight JavaScript/TypeScript captures supplement the Roslyn-based C# captures. JavaScript captures are lexical approximations, not a complete ECMAScript parser; HTML captures are a targeted markup scan, not a browser DOM.
+- **Scrolling remains a known limitation:** hat refreshes at the top and bottom of large documents are not yet consistently reliable. Keep the existing workaround and manual checks below; do not treat scrolling as fully resolved.
+
+The Visual Studio extension branch for this work is `issue-71/html-syntax-captures`. The companion Talon changes are on `fix/visual-studio-snippet-language-detection` in `talon_my_stuff`.
+
 ## Demo video
 
 - [Demo video](https://youtu.be/f2gqan0o7HE)
