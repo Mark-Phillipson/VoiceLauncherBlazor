@@ -59,12 +59,12 @@ namespace CursorlessVisualStudio
             var languageResult = textLines.GetLanguageServiceID(out var languageGuid);
             if (languageResult < 0) MarshalError(languageResult);
 
+            if (ActiveClients.TryGetValue(view, out var previousClient))
+                previousClient.Dispose();
             var client = new ExpansionClient(viewAdapter, view);
             if (viewAdapter.AddCommandFilter(client, out var nextTarget) < 0)
                 throw new InvalidOperationException("Visual Studio could not install the snippet navigation command filter.");
             client.SetNextTarget(nextTarget);
-            if (ActiveClients.TryGetValue(view, out var previousClient))
-                previousClient.Dispose();
             ActiveClients.Add(view, client);
 
             try
