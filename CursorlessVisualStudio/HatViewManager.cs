@@ -168,9 +168,17 @@ namespace CursorlessVisualStudio
             if (result.ScrollPosition.HasValue)
             {
                 var target = new SnapshotPoint(snapshot, result.Document.OffsetAt(result.ScrollPosition.Value));
-                var alignment = result.ScrollAlignment == "top" ? ViewRelativePosition.Top
-                    : result.ScrollAlignment == "bottom" ? ViewRelativePosition.Bottom : ViewRelativePosition.Center;
-                view.DisplayTextLineContainingBufferPosition(target, 0, alignment);
+                if (result.ScrollAlignment == "center")
+                {
+                    // ViewRelativePosition supports only Top and Bottom. Position the target
+                    // halfway down the viewport to achieve the centre alignment.
+                    view.DisplayTextLineContainingBufferPosition(target, view.ViewportHeight / 2, ViewRelativePosition.Top);
+                }
+                else
+                {
+                    var alignment = result.ScrollAlignment == "top" ? ViewRelativePosition.Top : ViewRelativePosition.Bottom;
+                    view.DisplayTextLineContainingBufferPosition(target, 0, alignment);
+                }
             }
         }
 
