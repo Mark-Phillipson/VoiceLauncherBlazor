@@ -59,6 +59,7 @@
     private int _inputRevision;
     private int _filterResetVersion;
     private bool _disposedForSelection;
+    private CancellationTokenSource? _autoSelectCts;
     private List<SelectionItem> FilteredItems { get; set; } = new();
     // Keep track of the previous Items reference so we can clear filter when switching item sets
     private List<SelectionItem>? _previousItemsReference;
@@ -97,35 +98,60 @@
         // invalidates any pending auto-selection based on an earlier partial word.
         _latestInputValue = value ?? string.Empty;
         _inputRevision++;
+        CancelPendingAutoSelection();
         return Task.CompletedTask;
     }
 
-    private async Task OnFilterDebounced(string value)
+    private Task OnFilterDebounced(string value)
     {
         FilterText = value ?? string.Empty;
         UpdateFilteredItems();
 
         if (FilteredItems.Count != 1)
         {
-            return;
+            CancelPendingAutoSelection();
+            return Task.CompletedTask;
         }
 
         var only = FilteredItems[0];
         var revisionAtDebounce = _inputRevision;
+        CancelPendingAutoSelection();
+        _autoSelectCts = new CancellationTokenSource();
 
-        // Dictation can arrive in bursts. Keep the modal open until the input has
-        // remained unchanged for a further 1.2 seconds after the debounce.
-        await Task.Delay(1200);
+        // Keep the debounce input event free while waiting for remaining dictated characters.
+        _ = TryAutoSelectAsync(only, value, revisionAtDebounce, _autoSelectCts.Token);
+        return Task.CompletedTask;
+    }
 
-        if (!_disposedForSelection &&
-            revisionAtDebounce == _inputRevision &&
-            string.Equals(_latestInputValue, value, StringComparison.Ordinal) &&
-            string.Equals(FilterText, value, StringComparison.Ordinal) &&
-            FilteredItems.Count == 1 &&
-            FilteredItems[0].Id == only.Id)
+    private async Task TryAutoSelectAsync(SelectionItem item, string value, int revisionAtDebounce, CancellationToken cancellationToken)
+    {
+        try
         {
-            await SelectItem(only);
+            // Require a further 1.2 seconds of silence after debounce before auto-selecting.
+            await Task.Delay(1200, cancellationToken);
+
+            if (!_disposedForSelection &&
+                !cancellationToken.IsCancellationRequested &&
+                revisionAtDebounce == _inputRevision &&
+                string.Equals(_latestInputValue, value, StringComparison.Ordinal) &&
+                string.Equals(FilterText, value, StringComparison.Ordinal) &&
+                FilteredItems.Count == 1 &&
+                FilteredItems[0].Id == item.Id)
+            {
+                await SelectItem(item);
+            }
         }
+        catch (OperationCanceledException)
+        {
+            // New input, reset, or disposal invalidated this pending selection.
+        }
+    }
+
+    private void CancelPendingAutoSelection()
+    {
+        _autoSelectCts?.Cancel();
+        _autoSelectCts?.Dispose();
+        _autoSelectCts = null;
     }
 
     private async Task OnKeyPress(KeyboardEventArgs e, SelectionItem item)
@@ -141,6 +167,7 @@
         FilterText = string.Empty;
         _latestInputValue = string.Empty;
         _inputRevision++;
+        CancelPendingAutoSelection();
         _filterResetVersion++;
         UpdateFilteredItems();
         // After clearing, focus and select the filter input
@@ -224,5 +251,6 @@
     {
         _disposedForSelection = true;
         _inputRevision++;
+        CancelPendingAutoSelection();
     }
 }
