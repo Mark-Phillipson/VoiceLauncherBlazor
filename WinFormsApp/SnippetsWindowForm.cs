@@ -110,7 +110,7 @@ internal sealed class SnippetsWindowForm : Form
             {
                 { "LaunchArguments", launchArguments ?? string.Empty },
                 { "CloseWindowCallback", new EventCallback(null, Hide) },
-                { "MaximizeWindowCallback", new EventCallback(null, () => WindowState = FormWindowState.Maximized) },
+                { "MaximizeWindowCallback", new EventCallback(null, MaximizeWindow) },
                 { "CompactViewChangedCallback", new EventCallback<bool>(null, SetCompactView) }
             });
 
@@ -124,6 +124,22 @@ internal sealed class SnippetsWindowForm : Form
         Controls.Add(webViewHost);
     }
 
+    private void MaximizeWindow()
+    {
+        if (IsDisposed || Disposing)
+            return;
+
+        // Blazor WebView callbacks can arrive away from the WinForms UI thread.
+        // Complete the state change before the caller proceeds to display a modal.
+        if (InvokeRequired)
+        {
+            Invoke(new Action(MaximizeWindow));
+            return;
+        }
+
+        if (WindowState != FormWindowState.Maximized)
+            WindowState = FormWindowState.Maximized;
+    }
 
     private void SetCompactView(bool compact)
     {
