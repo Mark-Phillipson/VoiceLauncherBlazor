@@ -132,7 +132,10 @@ namespace CursorlessVisualStudio
                 {
                     if (request.Substitutions.TryGetValue(number, out var replacement))
                         return replacement;
-                    if (number == "0") return "~end~";
+                    // Visual Studio reserves the literal $end$ marker for the final
+                    // caret position. It remains dollar-delimited even when the Code
+                    // element uses a custom delimiter for named literal fields.
+                    if (number == "0") return "$end$";
                     var defaultValue = match.Groups["numberDefault"].Success ? match.Groups["numberDefault"].Value : string.Empty;
                     var id = "cursorlessField" + number;
                     AddField(fields, fieldOrder, id, defaultValue);
@@ -152,7 +155,7 @@ namespace CursorlessVisualStudio
                 return "~" + fields[name] + "~";
             });
 
-            if (!body.Contains("~end~")) body += "~end~";
+            if (!body.Contains("$end$")) body += "$end$";
             body = body.Replace(escapedBackslash, "\\").Replace(escapedDollar, "$");
             var language = request.LanguageId == "javascript" || request.LanguageId == "javascriptreact" ? "JavaScript"
                 : request.LanguageId == "typescript" || request.LanguageId == "typescriptreact" ? "TypeScript"
