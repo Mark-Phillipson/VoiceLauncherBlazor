@@ -8,6 +8,7 @@ using System.Text.RegularExpressions;
 using CursorlessVisualStudio.Core.Engine;
 using Microsoft.VisualStudio;
 using Microsoft.VisualStudio.Editor;
+using Microsoft.VisualStudio.ComponentModelHost;
 using Microsoft.VisualStudio.OLE.Interop;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Text;
@@ -73,9 +74,9 @@ namespace CursorlessVisualStudio
                     snippetNode,
                     new TextSpan
                     {
-                        iStartLine = start.Line,
+                        iStartLine = start.LineNumber,
                         iStartIndex = startOffset - start.Start.Position,
-                        iEndLine = end.Line,
+                        iEndLine = end.LineNumber,
                         iEndIndex = endOffset - end.Start.Position
                     },
                     client,
@@ -237,6 +238,7 @@ namespace CursorlessVisualStudio
 
             public int QueryStatus(ref Guid commandGroup, uint commandCount, OLECMD[] commands, IntPtr commandText)
             {
+                ThreadHelper.ThrowIfNotOnUIThread();
                 if (session != null && commandGroup == StandardEditorCommandSet)
                 {
                     for (var i = 0; i < commandCount; i++)
@@ -262,6 +264,7 @@ namespace CursorlessVisualStudio
 
             public int Exec(ref Guid commandGroup, uint commandId, uint executionOptions, IntPtr input, IntPtr output)
             {
+                ThreadHelper.ThrowIfNotOnUIThread();
                 if (session != null && commandGroup == StandardEditorCommandSet)
                 {
                     var id = (VSConstants.VSStd2KCmdID)commandId;
