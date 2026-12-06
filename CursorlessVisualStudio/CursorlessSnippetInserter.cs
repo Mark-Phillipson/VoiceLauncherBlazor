@@ -241,7 +241,7 @@ namespace CursorlessVisualStudio
                         if (id != VSConstants.VSStd2KCmdID.TAB && id != VSConstants.VSStd2KCmdID.BACKTAB
                             && id != VSConstants.VSStd2KCmdID.RETURN && id != VSConstants.VSStd2KCmdID.CANCEL)
                             return nextTarget?.QueryStatus(ref commandGroup, commandCount, commands, commandText)
-                                ?? VSConstants.OLECMDERR_E_NOTSUPPORTED;
+                                ?? (int)Constants.OLECMDERR_E_NOTSUPPORTED;
                     }
                     for (var i = 0; i < commandCount; i++)
                         commands[i].cmdf = (uint)(OLECMDF.OLECMDF_SUPPORTED | OLECMDF.OLECMDF_ENABLED);
