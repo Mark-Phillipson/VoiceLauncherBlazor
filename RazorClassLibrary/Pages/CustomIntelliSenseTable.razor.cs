@@ -13,6 +13,7 @@ using System.Security.Claims;
 using System.Linq;
 using VoiceLauncher.Services;
 using RazorClassLibrary.Services;
+using RazorClassLibrary.Models;
 
 namespace RazorClassLibrary.Pages
 {
@@ -75,6 +76,10 @@ namespace RazorClassLibrary.Pages
       public bool ShowCategorySuggestions { get; set; } = false;
       private int LanguageSuggestionIndex { get; set; } = -1;
       private int CategorySuggestionIndex { get; set; } = -1;
+      private SelectionModal? _lookupSelectionModal;
+      private string _lookupSelectionModalTitle = "Select";
+      private string _activeLookupFilter = string.Empty;
+      private List<SelectionItem> _lookupSelectionItems = new();
 
       private async Task LoadLookups()
       {
@@ -103,6 +108,51 @@ namespace RazorClassLibrary.Pages
          }
       }
 
+
+      private async Task ShowLanguageFilterAsync()
+      {
+         _activeLookupFilter = "Language";
+         _lookupSelectionModalTitle = "Select Language";
+         _lookupSelectionItems = Languages
+            .Where(item => !string.IsNullOrWhiteSpace(item.LanguageName))
+            .Select(item => new SelectionItem { Id = item.Id.ToString(), Label = item.LanguageName })
+            .OrderBy(item => item.Label)
+            .ToList();
+
+         if (_lookupSelectionModal != null)
+            await _lookupSelectionModal.ShowAsync();
+      }
+
+      private async Task ShowCategoryFilterAsync()
+      {
+         _activeLookupFilter = "Category";
+         _lookupSelectionModalTitle = "Select Category";
+         _lookupSelectionItems = Categories
+            .Where(item => !string.IsNullOrWhiteSpace(item.CategoryName))
+            .Select(item => new SelectionItem { Id = item.Id.ToString(), Label = item.CategoryName })
+            .OrderBy(item => item.Label)
+            .ToList();
+
+         if (_lookupSelectionModal != null)
+            await _lookupSelectionModal.ShowAsync();
+      }
+
+      private async Task OnLookupFilterItemSelected(SelectionItem item)
+      {
+         if (!int.TryParse(item.Id, out var selectedId))
+            return;
+
+         if (_activeLookupFilter == "Language")
+         {
+            var language = Languages.FirstOrDefault(value => value.Id == selectedId);
+            await SelectLanguageById(selectedId, language?.LanguageName ?? item.Label);
+         }
+         else if (_activeLookupFilter == "Category")
+         {
+            var category = Categories.FirstOrDefault(value => value.Id == selectedId);
+            await SelectCategoryById(selectedId, category?.CategoryName ?? item.Label);
+         }
+      }
 
       public static string NormalizeSpeechInput(string? value)
       {
