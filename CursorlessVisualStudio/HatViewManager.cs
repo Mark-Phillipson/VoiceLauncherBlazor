@@ -212,7 +212,10 @@ namespace CursorlessVisualStudio
         {
             var contentType = snapshot.ContentType;
             if (contentType.IsOfType("CSharp")) return "csharp";
-            if (contentType.IsOfType("JavaScript") || contentType.IsOfType("TypeScript") || contentType.IsOfType("JSX") || contentType.IsOfType("TSX")) return "javascript";
+            if (contentType.IsOfType("TypeScript")) return "typescript";
+            if (contentType.IsOfType("TSX")) return "typescriptreact";
+            if (contentType.IsOfType("JSX")) return "javascriptreact";
+            if (contentType.IsOfType("JavaScript")) return "javascript";
             if (contentType.IsOfType("HTML") || contentType.IsOfType("HTMLX") || contentType.IsOfType("HTMLProjection") || contentType.IsOfType("Razor")) return "html";
             if (contentType.IsOfType("SCSS")) return "scss";
             if (contentType.IsOfType("LESS")) return "less";
