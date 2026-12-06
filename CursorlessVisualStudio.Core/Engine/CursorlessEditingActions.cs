@@ -7,6 +7,35 @@ namespace CursorlessVisualStudio.Core.Engine
     /// <summary>Text-editing actions that operate on resolved Cursorless targets.</summary>
     internal static class CursorlessEditingActions
     {
+        public static CommandResult ToggleLineComment(EditorState state, IReadOnlyList<Target> targets)
+        {
+            var lines = new SortedSet<int>();
+            foreach (var target in targets)
+                for (var line = target.ContentRange.Start.Line; line <= target.ContentRange.End.Line; line++)
+                    lines.Add(line);
+
+            var ranges = new List<Range>();
+            var runStart = -1;
+            var previous = -2;
+            foreach (var line in lines)
+            {
+                if (runStart >= 0 && line != previous + 1)
+                {
+                    ranges.Add(LineRun(state.Document, runStart, previous));
+                    runStart = -1;
+                }
+                if (runStart < 0) runStart = line;
+                previous = line;
+            }
+            if (runStart >= 0) ranges.Add(LineRun(state.Document, runStart, previous));
+
+            return new CommandResult(state.Document, state.Selections, Array.Empty<TextEdit>(), targets,
+                toggleLineCommentRanges: ranges);
+        }
+
+        private static Range LineRun(TextDocument document, int first, int last) =>
+            new Range(new Position(first, 0), new Position(last, document.LineText(last).Length));
+
         public static CommandResult IndentLines(EditorState state, IReadOnlyList<Target> targets, bool indent)
         {
             var lineNumbers = new SortedSet<int>();
@@ -20,9 +49,7 @@ namespace CursorlessVisualStudio.Core.Engine
                 var lineRange = state.Document.LineRange(lineNumber);
                 var lineText = state.Document.LineText(lineNumber);
                 if (indent)
-                {
                     edits.Add(new TextEdit(Range.Empty(lineRange.Start), state.Document.IndentUnit));
-                }
                 else
                 {
                     var removeLength = 0;
@@ -31,8 +58,7 @@ namespace CursorlessVisualStudio.Core.Engine
                         && lineText[removeLength] == state.Document.IndentUnit[removeLength])
                         removeLength++;
                     if (removeLength > 0)
-                        edits.Add(new TextEdit(new Range(lineRange.Start,
-                            new Position(lineNumber, removeLength)), string.Empty));
+                        edits.Add(new TextEdit(new Range(lineRange.Start, new Position(lineNumber, removeLength)), string.Empty));
                 }
             }
 
@@ -94,9 +120,7 @@ namespace CursorlessVisualStudio.Core.Engine
             {
                 var range = target.ContentRange;
                 if (range.IsEmpty)
-                {
                     edits.Add(new TextEdit(new Range(range.Start, range.Start), left + right));
-                }
                 else
                 {
                     edits.Add(new TextEdit(new Range(range.Start, range.Start), left));
