@@ -21,6 +21,7 @@ Issue [#71](https://github.com/Mark-Phillipson/VoiceLauncherBlazor/issues/71). A
 - Longer tokens receive priority when marks are scarce. Single-character tokens normally receive hats, but are omitted first when marks run out. A warning reports the omitted count; no duplicate/ambiguous mark is displayed.
 - The prototype palette is gray (Default), blue, green, red, pink, yellow, cyan (UserColor1), and orange (UserColor2). Shapes are dot (Default), wing, curve, and bolt. Light/dark backgrounds use different contrast palettes. This is not yet a synchronized copy of VS Code settings.
 - Hats do not edit the buffer or intercept mouse clicks. A small amount of space above each line keeps hats clear of the code. Assignments are retained for unchanged tokens where possible; scrolling/editing can change the map.
+- **Known scrolling limitation:** after scrolling to the very bottom of a large document, hats may fail to reappear. The top and bottom refreshes are not yet fully reliable, so this is a known limitation rather than a fixed behavior. Workaround: say `select hats second` to use the voice-driven hat-selection command. This provides a way to target text without relying on the missing on-screen hats.
 
 C# comments, including `///` documentation comments, get the same word and punctuation hats as plain text. Whitespace, preprocessor directives, disabled preprocessor text, and parser-generated missing tokens do not receive hats. C# parsing uses a full-document standalone Roslyn syntax tree, not project-specific preprocessor symbols.
 
@@ -75,9 +76,9 @@ The selection dialog captures the current map revision. If the document or viewp
 
 With Talon, the [community](https://github.com/talonhub/community) repository, and [cursorless-talon](https://github.com/cursorless-dev/cursorless) installed, the normal Cursorless grammar drives the hats:
 
-- `take air`, `take blue air`, `take blue wing air`, `take wing air`
+- `take act`, `take blue act`, `take blue wing act`, `take wing act`
 - `take alpha` (uppercase `A`) versus `take act` (lowercase `a`), using whatever alphabet you have configured
-- `chuck air` (delete, tidying the whitespace around it), `change air` (delete and leave the cursor there), `pre air` / `post air` (cursor before / after), `drink air` / `pour air` (start editing on a new line before / after the target), `clone air` (duplicate the target's line or explicitly named scope), and `round wrap air` (wrap the target in parentheses)
+- `chuck act` (delete, tidying the whitespace around it), `change act` (delete and leave the cursor there), `pre act` / `post act` (cursor before / after), `drink act` / `pour act` (start editing on a new line before / after the target), `clone act` (duplicate the target's line or explicitly named scope), and `round wrap act` (wrap the target in parentheses)
 - Lists and ranges: `take air and bat`, `chuck air past bat`, `take air until bat`, `change air between bat`
 - `this`, for example `chuck this`; with nothing selected it means the token at the cursor
 - Text scopes, on a hat or on `this`: `token`, `line`, `sub` (word within an identifier, split on `_` and camelCase), `char`, `block` (paragraph), `file`, `identifier`, and `paint` (non-whitespace run). For example `chuck line air`, `take block`, `change sub`. These are Cursorless's default spoken forms; yours come from `cursorless-settings` (for example, if `modifier_scope_types.csv` has `word, word`, say `word` instead of `sub`).
