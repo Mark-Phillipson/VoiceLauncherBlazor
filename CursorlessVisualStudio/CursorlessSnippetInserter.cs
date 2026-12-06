@@ -1,12 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Security;
 using System.Text;
 using System.Text.RegularExpressions;
 using CursorlessVisualStudio.Core.Engine;
 using Microsoft.VisualStudio;
 using Microsoft.VisualStudio.Editor;
+using Microsoft.VisualStudio.OLE.Interop;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Text;
 using Microsoft.VisualStudio.Text.Editor;
@@ -49,23 +51,39 @@ namespace CursorlessVisualStudio
 
             var xml = ToVisualStudioSnippetXml(request);
             var snippetNode = ParseSnippetXml(xml);
-            var languageGuid = Guid.Empty;
-            textLines.GetLanguageServiceID(out languageGuid);
-            var result = expansion.InsertSpecificExpansion(
-                snippetNode,
-                new TextSpan
-                {
-                    iStartLine = start.Line,
-                    iStartIndex = startOffset - start.Start.Position,
-                    iEndLine = end.Line,
-                    iEndIndex = endOffset - end.Start.Position
-                },
-                ExpansionClient.Instance,
-                languageGuid,
-                null,
-                out _);
-            if (result < 0)
-                MarshalError(result);
+            var languageResult = textLines.GetLanguageServiceID(out var languageGuid);
+            if (languageResult < 0) MarshalError(languageResult);
+
+            var client = new ExpansionClient(viewAdapter, view);
+            if (viewAdapter.AddCommandFilter(client, out var nextTarget) < 0)
+                throw new InvalidOperationException("Visual Studio could not install the snippet navigation command filter.");
+            client.SetNextTarget(nextTarget);
+            ActiveClients.Remove(view);
+            ActiveClients.Add(view, client);
+
+            try
+            {
+                var result = expansion.InsertSpecificExpansion(
+                    snippetNode,
+                    new TextSpan
+                    {
+                        iStartLine = start.Line,
+                        iStartIndex = startOffset - start.Start.Position,
+                        iEndLine = end.Line,
+                        iEndIndex = endOffset - end.Start.Position
+                    },
+                    client,
+                    languageGuid,
+                    null,
+                    out var session);
+                if (result < 0) MarshalError(result);
+                client.SetSession(session);
+            }
+            catch
+            {
+                client.Dispose();
+                throw;
+            }
         }
 
         private static void MarshalError(int hresult)
@@ -159,13 +177,45 @@ namespace CursorlessVisualStudio
             order.Add(id);
         }
 
-        private sealed class ExpansionClient : IVsExpansionClient
+        private sealed class ExpansionClient : IVsExpansionClient, IOleCommandTarget
         {
-            public static readonly ExpansionClient Instance = new ExpansionClient();
-            public int EndExpansion() => VSConstants.S_OK;
+            private readonly IVsTextView viewAdapter;
+            private readonly IWpfTextView view;
+            private IOleCommandTarget? nextTarget;
+            private IVsExpansionSession? session;
+            private bool disposed;
+            private bool ended;
+
+            public ExpansionClient(IVsTextView viewAdapter, IWpfTextView view)
+            {
+                this.viewAdapter = viewAdapter;
+                this.view = view;
+            }
+
+            public void SetNextTarget(IOleCommandTarget target) => nextTarget = target;
+
+            public void SetSession(IVsExpansionSession? value)
+            {
+                if (ended)
+                {
+                    Dispose();
+                    return;
+                }
+                session = value;
+                if (session == null) Dispose();
+            }
+
+            public int EndExpansion()
+            {
+                ended = true;
+                session = null;
+                Dispose();
+                return VSConstants.S_OK;
+            }
+
             public int FormatSpan(IVsTextLines pBuffer, TextSpan[] ts) => VSConstants.S_OK;
             public int GetExpansionFunction(IXMLDOMNode xmlFunctionNode, string bstrFieldName, out IVsExpansionFunction pFunc)
-            { pFunc = null; return VSConstants.E_NOTIMPL; }
+            { pFunc = null!; return VSConstants.E_NOTIMPL; }
             public int IsValidKind(IVsTextLines pBuffer, TextSpan[] ts, string bstrKind, out int pfIsValidKind)
             { pfIsValidKind = 1; return VSConstants.S_OK; }
             public int IsValidType(IVsTextLines pBuffer, TextSpan[] ts, string[] rgTypes, int iCountTypes, out int pfIsValidType)
@@ -174,6 +224,53 @@ namespace CursorlessVisualStudio
             public int OnBeforeInsertion(IVsExpansionSession pSession) => VSConstants.S_OK;
             public int OnItemChosen(string pszTitle, string pszPath) => VSConstants.S_OK;
             public int PositionCaretForEditing(IVsTextLines pBuffer, TextSpan[] ts) => VSConstants.S_OK;
+
+            public int QueryStatus(ref Guid commandGroup, uint commandCount, OLECMD[] commands, IntPtr commandText)
+            {
+                if (session != null && commandGroup == StandardEditorCommandSet)
+                {
+                    for (var i = 0; i < commandCount; i++)
+                    {
+                        var id = (VSConstants.VSStd2KCmdID)commands[i].cmdID;
+                        if (id == VSConstants.VSStd2KCmdID.TAB || id == VSConstants.VSStd2KCmdID.BACKTAB
+                            || id == VSConstants.VSStd2KCmdID.RETURN || id == VSConstants.VSStd2KCmdID.CANCEL)
+                            commands[i].cmdf = (uint)(OLECMDF.OLECMDF_SUPPORTED | OLECMDF.OLECMDF_ENABLED);
+                        else
+                            commands[i].cmdf = (uint)OLECMDF.OLECMDF_SUPPORTED;
+                    }
+                    return VSConstants.S_OK;
+                }
+                return nextTarget?.QueryStatus(ref commandGroup, commandCount, commands, commandText) ?? VSConstants.OLECMDERR_E_NOTSUPPORTED;
+            }
+
+            public int Exec(ref Guid commandGroup, uint commandId, uint executionOptions, IntPtr input, IntPtr output)
+            {
+                if (session != null && commandGroup == StandardEditorCommandSet)
+                {
+                    var id = (VSConstants.VSStd2KCmdID)commandId;
+                    if (id == VSConstants.VSStd2KCmdID.TAB)
+                        return session.GoToNextExpansionField(0);
+                    if (id == VSConstants.VSStd2KCmdID.BACKTAB)
+                        return session.GoToPreviousExpansionField();
+                    if (id == VSConstants.VSStd2KCmdID.RETURN || id == VSConstants.VSStd2KCmdID.CANCEL)
+                    {
+                        var result = session.EndCurrentExpansion(0);
+                        if (result == VSConstants.S_OK) Dispose();
+                        return result;
+                    }
+                }
+                return nextTarget?.Exec(ref commandGroup, commandId, executionOptions, input, output)
+                    ?? VSConstants.OLECMDERR_E_NOTSUPPORTED;
+            }
+
+            public void Dispose()
+            {
+                if (disposed) return;
+                disposed = true;
+                session = null;
+                viewAdapter.RemoveCommandFilter(this);
+                ActiveClients.Remove(view);
+            }
         }
     }
 }
