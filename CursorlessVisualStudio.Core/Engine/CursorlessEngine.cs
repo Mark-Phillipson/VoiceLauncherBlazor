@@ -112,10 +112,9 @@ namespace CursorlessVisualStudio.Core.Engine
                     if (destinations.Count != 1)
                         throw new NotSupportedException("Inserting one snippet into multiple destinations is not supported in Visual Studio yet.");
                     var destination = destinations[0];
-                    var position = destination.Target.ContentRange.Start;
-                    if (destination.InsertionMode == "after")
-                        position = destination.Target.ContentRange.End;
-                    var snippet = CursorlessSnippetResolver.Resolve(description, state.LanguageId, position);
+                    if (destination.InsertionMode != "to")
+                        throw new NotSupportedException("Snippet insertion before or after a target is not supported yet; insert at the caret or replace a selection.");
+                    var snippet = CursorlessSnippetResolver.Resolve(description, state.LanguageId, destination.Target.ContentRange);
                     return new CommandResult(state.Document, state.Selections, Array.Empty<TextEdit>(), null,
                         snippetInsertion: snippet);
                 }
