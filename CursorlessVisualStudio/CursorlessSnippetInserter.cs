@@ -58,7 +58,8 @@ namespace CursorlessVisualStudio
             if (viewAdapter.AddCommandFilter(client, out var nextTarget) < 0)
                 throw new InvalidOperationException("Visual Studio could not install the snippet navigation command filter.");
             client.SetNextTarget(nextTarget);
-            ActiveClients.Remove(view);
+            if (ActiveClients.TryGetValue(view, out var previousClient))
+                previousClient.Dispose();
             ActiveClients.Add(view, client);
 
             try
@@ -232,12 +233,13 @@ namespace CursorlessVisualStudio
                     for (var i = 0; i < commandCount; i++)
                     {
                         var id = (VSConstants.VSStd2KCmdID)commands[i].cmdID;
-                        if (id == VSConstants.VSStd2KCmdID.TAB || id == VSConstants.VSStd2KCmdID.BACKTAB
-                            || id == VSConstants.VSStd2KCmdID.RETURN || id == VSConstants.VSStd2KCmdID.CANCEL)
-                            commands[i].cmdf = (uint)(OLECMDF.OLECMDF_SUPPORTED | OLECMDF.OLECMDF_ENABLED);
-                        else
-                            commands[i].cmdf = (uint)OLECMDF.OLECMDF_SUPPORTED;
+                        if (id != VSConstants.VSStd2KCmdID.TAB && id != VSConstants.VSStd2KCmdID.BACKTAB
+                            && id != VSConstants.VSStd2KCmdID.RETURN && id != VSConstants.VSStd2KCmdID.CANCEL)
+                            return nextTarget?.QueryStatus(ref commandGroup, commandCount, commands, commandText)
+                                ?? VSConstants.OLECMDERR_E_NOTSUPPORTED;
                     }
+                    for (var i = 0; i < commandCount; i++)
+                        commands[i].cmdf = (uint)(OLECMDF.OLECMDF_SUPPORTED | OLECMDF.OLECMDF_ENABLED);
                     return VSConstants.S_OK;
                 }
                 return nextTarget?.QueryStatus(ref commandGroup, commandCount, commands, commandText) ?? VSConstants.OLECMDERR_E_NOTSUPPORTED;
