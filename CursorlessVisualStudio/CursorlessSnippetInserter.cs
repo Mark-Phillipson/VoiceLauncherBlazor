@@ -18,8 +18,6 @@ namespace CursorlessVisualStudio
     /// <summary>Inserts Talon's already-resolved community snippet using Visual Studio's native expansion engine.</summary>
     internal static class CursorlessSnippetInserter
     {
-        private static readonly Guid CSharpLanguageGuid = new Guid("694DD9B6-B865-4C5B-AD85-86356E9C88DC");
-
         public static void Insert(IWpfTextView view, SnippetInsertionRequest request)
         {
             ThreadHelper.ThrowIfNotOnUIThread();
@@ -51,7 +49,8 @@ namespace CursorlessVisualStudio
 
             var xml = ToVisualStudioSnippetXml(request);
             var snippetNode = ParseSnippetXml(xml);
-            var languageGuid = request.LanguageId == "csharp" ? CSharpLanguageGuid : Guid.Empty;
+            var languageGuid = Guid.Empty;
+            textLines.GetLanguageServiceID(out languageGuid);
             var result = expansion.InsertSpecificExpansion(
                 snippetNode,
                 new TextSpan
