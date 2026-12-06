@@ -274,7 +274,10 @@ namespace CursorlessVisualStudio
             {
                 if (disposed) return;
                 disposed = true;
+                var activeSession = session;
                 session = null;
+                if (activeSession != null)
+                    activeSession.EndCurrentExpansion(0);
                 viewAdapter.RemoveCommandFilter(this);
                 ActiveClients.Remove(view);
             }
