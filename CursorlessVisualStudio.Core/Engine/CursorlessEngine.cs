@@ -36,7 +36,8 @@ namespace CursorlessVisualStudio.Core.Engine
         internal CommandResult(TextDocument document, IReadOnlyList<Selection> selections, IReadOnlyList<TextEdit> edits,
             IReadOnlyList<Target>? thatTargets, IReadOnlyList<Target>? sourceTargets = null,
             Position? scrollPosition = null, string? scrollAlignment = null,
-            IReadOnlyList<Range>? toggleLineCommentRanges = null)
+            IReadOnlyList<Range>? toggleLineCommentRanges = null,
+            IReadOnlyList<Range>? toggleBlockCommentRanges = null)
         {
             Document = document;
             Selections = selections;
@@ -46,6 +47,7 @@ namespace CursorlessVisualStudio.Core.Engine
             ScrollPosition = scrollPosition;
             ScrollAlignment = scrollAlignment;
             ToggleLineCommentRanges = toggleLineCommentRanges;
+            ToggleBlockCommentRanges = toggleBlockCommentRanges;
         }
 
         public TextDocument Document { get; }
@@ -57,6 +59,8 @@ namespace CursorlessVisualStudio.Core.Engine
         public string? ScrollAlignment { get; }
         /// <summary>Line ranges to pass to the host IDE's native toggle-comment command.</summary>
         public IReadOnlyList<Range>? ToggleLineCommentRanges { get; }
+        /// <summary>Text ranges to pass to the host IDE's native toggle-block-comment command.</summary>
+        public IReadOnlyList<Range>? ToggleBlockCommentRanges { get; }
     }
 
     public sealed class CursorlessCommandException : Exception
@@ -74,7 +78,7 @@ namespace CursorlessVisualStudio.Core.Engine
             "setSelection", "setSelectionBefore", "setSelectionAfter", "clearAndSetSelection", "remove",
             "replaceWithTarget", "moveToTarget", "swapTargets", "scrollToTop", "scrollToCenter", "scrollToBottom",
             "editNewLineBefore", "editNewLineAfter", "insertCopyBefore", "insertCopyAfter", "wrapWithPairedDelimiter",
-            "indentLine", "outdentLine", "toggleLineComment", "joinLines"
+            "indentLine", "outdentLine", "toggleLineComment", "toggleBlockComment", "joinLines"
         };
 
         public static CommandResult Execute(JObject command, EditorState state, IHatLookup hats)
@@ -109,6 +113,12 @@ namespace CursorlessVisualStudio.Core.Engine
                     if (joinTargets.Any(target => target.TextualType != TextualType.Line))
                         throw new NotSupportedException("Joining token targets is not supported in Visual Studio yet; use a line target.");
                     return CursorlessEditingActions.JoinLines(state, joinTargets);
+                }
+                case "toggleBlockComment":
+                {
+                    CheckOptions(action, "target");
+                    var blockCommentTargets = context.Targets(Required(action, "target"), defaultToLine: true);
+                    return CursorlessEditingActions.ToggleBlockComment(state, blockCommentTargets);
                 }
                 case "toggleLineComment":
                 {
