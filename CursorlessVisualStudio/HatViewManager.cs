@@ -157,10 +157,21 @@ namespace CursorlessVisualStudio
                 var active = new SnapshotPoint(snapshot, result.Document.OffsetAt(selection.Active));
                 return new Microsoft.VisualStudio.Text.Selection(anchor, active);
             }).ToList();
-            if (newSelections.Count == 0) return;
-            view.VisualElement.Focus();
-            broker.SetSelectionRange(newSelections, newSelections[0]);
-            view.ViewScroller.EnsureSpanVisible(new SnapshotSpan(newSelections[0].Start.Position, newSelections[0].End.Position));
+            if (newSelections.Count > 0)
+            {
+                view.VisualElement.Focus();
+                broker.SetSelectionRange(newSelections, newSelections[0]);
+                view.ViewScroller.EnsureSpanVisible(new SnapshotSpan(newSelections[0].Start.Position, newSelections[0].End.Position));
+            }
+
+            // Scrolling actions must not move the caret or change the current selection.
+            if (result.ScrollPosition.HasValue)
+            {
+                var target = new SnapshotPoint(snapshot, result.Document.OffsetAt(result.ScrollPosition.Value));
+                var alignment = result.ScrollAlignment == "top" ? ViewRelativePosition.Top
+                    : result.ScrollAlignment == "bottom" ? ViewRelativePosition.Bottom : ViewRelativePosition.Center;
+                view.DisplayTextLineContainingBufferPosition(target, 0, alignment);
+            }
         }
 
         /// <summary>The VS Code language id the engine uses; it decides whether "-" joins identifiers.</summary>
