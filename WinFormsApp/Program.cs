@@ -20,6 +20,8 @@ namespace WinFormsApp
 		private const int SW_RESTORE = 9;
 		[DllImport("user32.dll")]
 		private static extern bool SetForegroundWindow(IntPtr hWnd);
+		[DllImport("user32.dll", SetLastError = true)]
+		private static extern bool AllowSetForegroundWindow(uint dwProcessId);
 		[DllImport("user32.dll")]
 		private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
 
@@ -80,6 +82,12 @@ namespace WinFormsApp
 				var others = Process.GetProcessesByName(current.ProcessName).Where(p => p.Id != current.Id);
 				foreach (var p in others)
 				{
+					// A newly launched process may be allowed to set the foreground window,
+					// but that permission does not automatically transfer to the already-running
+					// instance. Grant it explicitly before asking that instance to activate via IPC.
+					var foregroundPermissionGranted = AllowSetForegroundWindow((uint)p.Id);
+					Debug.WriteLine($"AllowSetForegroundWindow for existing process {p.Id}: {foregroundPermissionGranted}");
+
 					var h = p.MainWindowHandle;
 					if (h != IntPtr.Zero)
 					{
