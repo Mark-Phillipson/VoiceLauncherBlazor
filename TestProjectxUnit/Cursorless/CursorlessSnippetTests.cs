@@ -50,20 +50,19 @@ namespace TestProjectxUnit.Cursorless
             var insertion = result.SnippetInsertion!;
             Assert.Equal("class $1 { $0 }", insertion.Body);
             Assert.Equal("Widget", insertion.Substitutions["1"]);
-            Assert.Equal(new Position(0, 3), insertion.Position);
+            Assert.Equal(new Range(new Position(0, 3), new Position(0, 3)), insertion.InsertionRange);
             Assert.Equal("csharp", insertion.LanguageId);
         }
 
         [Fact]
-        public void Snip_UsesTargetStartForBeforeDestination()
+        public void Snip_ReplacesTheCurrentSelection()
         {
             var result = Run(
-                """{"name":"insertSnippet","snippetDescription":{"type":"custom","body":"$0"},"destination":{"type":"primitive","insertionMode":"before","target":{"type":"primitive","mark":{"type":"decoratedSymbol","symbolColor":"default","character":"a"}}}}""",
+                """{"name":"insertSnippet","snippetDescription":{"type":"custom","body":"$0"},"destination":{"type":"implicit"}}""",
                 "csharp",
-                new Selection(new Position(0, 0), new Position(0, 0)),
-                new Hats { ["default.a"] = new Range(new Position(0, 2), new Position(0, 3)) });
+                new Selection(new Position(0, 2), new Position(0, 5)));
 
-            Assert.Equal(new Position(0, 2), result.SnippetInsertion!.Position);
+            Assert.Equal(new Range(new Position(0, 2), new Position(0, 5)), result.SnippetInsertion!.InsertionRange);
         }
 
         [Fact]
