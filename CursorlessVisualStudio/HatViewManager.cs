@@ -152,6 +152,11 @@ namespace CursorlessVisualStudio
                 ExecuteToggleBlockComment(result.ToggleBlockCommentRanges);
                 return;
             }
+            if (result.SnippetInsertion != null)
+            {
+                CursorlessSnippetInserter.Insert(view, result.SnippetInsertion);
+                return;
+            }
 
             if (result.Edits.Count > 0)
             {
