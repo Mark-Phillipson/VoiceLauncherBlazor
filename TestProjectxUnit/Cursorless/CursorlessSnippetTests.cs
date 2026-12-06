@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using CursorlessVisualStudio.Core.Engine;
 using Newtonsoft.Json.Linq;
 using Xunit;
+using Range = CursorlessVisualStudio.Core.Engine.Range;
 
 namespace TestProjectxUnit.Cursorless
 {
