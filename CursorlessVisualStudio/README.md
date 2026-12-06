@@ -57,7 +57,7 @@ dotnet build .\CursorlessVisualStudio\CursorlessVisualStudio.csproj --configurat
 
 Output: [bin/Debug/net48/CursorlessVisualStudio.vsix](bin/Debug/net48/CursorlessVisualStudio.vsix).
 
-The host targets .NET Framework 4.8, with portable token logic in [CursorlessVisualStudio.Core](../CursorlessVisualStudio.Core). The VSIX is deliberately not added to the application's solution, so application builds do not require Windows VSIX packaging. The existing xUnit project references only the portable library.
+The host targets .NET Framework 4.8, with portable token logic in [CursorlessVisualStudio.Core](../CursorlessVisualStudio.Core). The VSIX and its portable engine are deliberately excluded from `VoiceLauncherBlazor.sln`. The dedicated `CursorlessVisualStudio.slnx` contains the VSIX, portable engine, and the isolated `CursorlessVisualStudio.Tests` project. This keeps Cursorless builds and tests independent of the VoiceLauncherBlazor application solution.
 
 The project follows the installed SDK-style VSIX template, using explicit VSSDK targets and pinned 17.14 SDK/build tools for compatibility with the available public NuGet packages in this repository setup.
 
