@@ -52,7 +52,7 @@ Run from the repository root.
 > Note: `stop-processes-on-port-5008.ps1` is for the VoiceAdmin web app workflow and is not required for this VSIX project.
 
 ```powershell
-dotnet build .\CursorlessVisualStudio\CursorlessVisualStudio.csproj --configuration Debug
+dotnet build .\CursorlessVisualStudio\CursorlessVisualStudio.slnx --configuration Debug
 ```
 
 Output: [bin/Debug/net48/CursorlessVisualStudio.vsix](bin/Debug/net48/CursorlessVisualStudio.vsix).
