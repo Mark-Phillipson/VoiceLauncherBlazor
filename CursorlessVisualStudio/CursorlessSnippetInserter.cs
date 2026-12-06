@@ -25,15 +25,18 @@ namespace CursorlessVisualStudio
             ThreadHelper.ThrowIfNotOnUIThread();
 
             var snapshot = view.TextBuffer.CurrentSnapshot;
-            if (request.Position.Line < 0 || request.Position.Line >= snapshot.LineCount)
-                throw new InvalidOperationException("The snippet insertion position is outside the document.");
-            var insertionLine = snapshot.GetLineFromLineNumber(request.Position.Line);
-            if (request.Position.Character < 0 || request.Position.Character > insertionLine.Length)
-                throw new InvalidOperationException("The snippet insertion position is outside the document.");
-            var offset = insertionLine.Start.Position + request.Position.Character;
+            var start = snapshot.GetLineFromLineNumber(request.InsertionRange.Start.Line);
+            var end = snapshot.GetLineFromLineNumber(request.InsertionRange.End.Line);
+            if (request.InsertionRange.Start.Character < 0 || request.InsertionRange.Start.Character > start.Length
+                || request.InsertionRange.End.Character < 0 || request.InsertionRange.End.Character > end.Length)
+                throw new InvalidOperationException("The snippet insertion range is outside the document.");
+            var startOffset = start.Start.Position + request.InsertionRange.Start.Character;
+            var endOffset = end.Start.Position + request.InsertionRange.End.Character;
+            if (endOffset < startOffset)
+                throw new InvalidOperationException("The snippet insertion range is invalid.");
 
             view.VisualElement.Focus();
-            view.Caret.MoveTo(new SnapshotPoint(snapshot, offset));
+            view.Caret.MoveTo(new SnapshotPoint(snapshot, startOffset));
 
             var componentModel = ServiceProvider.GlobalProvider.GetService(typeof(SComponentModel)) as IComponentModel
                 ?? throw new InvalidOperationException("Visual Studio's component model is unavailable.");
@@ -54,7 +57,13 @@ namespace CursorlessVisualStudio
             var languageGuid = request.LanguageId == "csharp" ? CSharpLanguageGuid : Guid.Empty;
             var result = expansion.InsertSpecificExpansion(
                 snippetNode,
-                new TextSpan { iStartLine = line, iStartIndex = column, iEndLine = line, iEndIndex = column },
+                new TextSpan
+                {
+                    iStartLine = start.Line,
+                    iStartIndex = startOffset - start.Start.Position,
+                    iEndLine = end.Line,
+                    iEndIndex = endOffset - end.Start.Position
+                },
                 ExpansionClient.Instance,
                 languageGuid,
                 null,
