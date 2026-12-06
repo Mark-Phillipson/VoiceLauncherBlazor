@@ -109,10 +109,13 @@ namespace CursorlessVisualStudio
 
         private static string ToVisualStudioSnippetXml(SnippetInsertionRequest request)
         {
+            const string escapedBackslash = "\\u0001";
+            const string escapedDollar = "\\u0002";
+            var source = request.Body.Replace(@"\\", escapedBackslash).Replace(@"\$", escapedDollar);
             var fields = new Dictionary<string, string>(StringComparer.Ordinal);
             var fieldOrder = new List<string>();
             var nextNamedField = 1;
-            var maxNumericField = Regex.Matches(request.Body, @"(?<!\\)\$\{?(\d+)")
+            var maxNumericField = Regex.Matches(source, @"(?<!\\)\$\{?(\d+)")
                 .Cast<Match>().Select(match => int.TryParse(match.Groups[1].Value, out var value) ? value : 0)
                 .DefaultIfEmpty(0).Max();
 
@@ -120,7 +123,7 @@ namespace CursorlessVisualStudio
                 @"(?<!\\)\$\{(?<number>\d+)(?::(?<numberDefault>[^}]*))?\}|(?<!\\)\$(?<simpleNumber>\d+)|(?<!\\)\$\{(?<name>[A-Za-z_][A-Za-z0-9_]*)(?::(?<nameDefault>[^}]*))?\}|(?<!\\)\$(?<simpleName>[A-Za-z_][A-Za-z0-9_]*)",
                 RegexOptions.Compiled);
 
-            var body = expression.Replace(request.Body, match =>
+            var body = expression.Replace(source, match =>
             {
                 var number = match.Groups["number"].Success ? match.Groups["number"].Value
                     : match.Groups["simpleNumber"].Success ? match.Groups["simpleNumber"].Value : null;
@@ -128,11 +131,11 @@ namespace CursorlessVisualStudio
                 {
                     if (request.Substitutions.TryGetValue(number, out var replacement))
                         return replacement;
-                    if (number == "0") return "$end$";
+                    if (number == "0") return "~end~";
                     var defaultValue = match.Groups["numberDefault"].Success ? match.Groups["numberDefault"].Value : string.Empty;
                     var id = "cursorlessField" + number;
                     AddField(fields, fieldOrder, id, defaultValue);
-                    return "$" + id + "$";
+                    return "~" + id + "~";
                 }
 
                 var name = match.Groups["name"].Success ? match.Groups["name"].Value : match.Groups["simpleName"].Value;
@@ -145,10 +148,11 @@ namespace CursorlessVisualStudio
                     AddField(fields, fieldOrder, id, namedDefault);
                     fields[name] = id;
                 }
-                return "$" + fields[name] + "$";
+                return "~" + fields[name] + "~";
             });
 
-            if (!body.Contains("$end$")) body += "$end$";
+            if (!body.Contains("~end~")) body += "~end~";
+            body = body.Replace(escapedBackslash, "\\").Replace(escapedDollar, "$");
             var language = request.LanguageId == "javascript" || request.LanguageId == "javascriptreact" ? "JavaScript"
                 : request.LanguageId == "typescript" || request.LanguageId == "typescriptreact" ? "TypeScript"
                 : request.LanguageId == "html" ? "XML"
@@ -170,7 +174,7 @@ namespace CursorlessVisualStudio
                 }
                 builder.Append("</Declarations>");
             }
-            builder.Append("<Code Language=\"").Append(language).Append("\"><![CDATA[")
+            builder.Append("<Code Language=\"").Append(language).Append("\" Delimiter=\"~\"><![CDATA[")
                 .Append(body.Replace("]]>", "]]]]><![CDATA[>"))
                 .Append("]]></Code></Snippet></CodeSnippet></CodeSnippets>");
             return builder.ToString();
