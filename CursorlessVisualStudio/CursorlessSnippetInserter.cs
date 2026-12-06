@@ -286,6 +286,7 @@ namespace CursorlessVisualStudio
 
             public void Dispose()
             {
+                ThreadHelper.ThrowIfNotOnUIThread();
                 if (disposed) return;
                 disposed = true;
                 var activeSession = session;
