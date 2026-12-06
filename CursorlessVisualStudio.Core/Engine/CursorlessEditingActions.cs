@@ -1,0 +1,193 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace CursorlessVisualStudio.Core.Engine
+{
+    /// <summary>Text-editing actions that operate on resolved Cursorless targets.</summary>
+    internal static class CursorlessEditingActions
+    {
+        public static CommandResult ToggleLineComment(EditorState state, IReadOnlyList<Target> targets)
+        {
+            var lines = new SortedSet<int>();
+            foreach (var target in targets)
+                for (var line = target.ContentRange.Start.Line; line <= target.ContentRange.End.Line; line++)
+                    lines.Add(line);
+
+            var ranges = new List<Range>();
+            var runStart = -1;
+            var previous = -2;
+            foreach (var line in lines)
+            {
+                if (runStart >= 0 && line != previous + 1)
+                {
+                    ranges.Add(LineRun(state.Document, runStart, previous));
+                    runStart = -1;
+                }
+                if (runStart < 0) runStart = line;
+                previous = line;
+            }
+            if (runStart >= 0) ranges.Add(LineRun(state.Document, runStart, previous));
+
+            return new CommandResult(state.Document, state.Selections, Array.Empty<TextEdit>(), targets,
+                toggleLineCommentRanges: ranges);
+        }
+
+        public static CommandResult ToggleBlockComment(EditorState state, IReadOnlyList<Target> targets)
+        {
+            var ranges = targets.Select(target => target.ContentRange)
+                .Where(range => !range.IsEmpty)
+                .OrderBy(range => range.Start)
+                .ToList();
+            var merged = new List<Range>();
+            foreach (var range in ranges)
+            {
+                if (merged.Count == 0 || range.Start > merged[merged.Count - 1].End)
+                    merged.Add(range);
+                else
+                {
+                    var previous = merged[merged.Count - 1];
+                    merged[merged.Count - 1] = new Range(previous.Start, range.End > previous.End ? range.End : previous.End);
+                }
+            }
+            return new CommandResult(state.Document, state.Selections, Array.Empty<TextEdit>(), targets,
+                toggleBlockCommentRanges: merged);
+        }
+
+        private static Range LineRun(TextDocument document, int first, int last) =>
+            new Range(new Position(first, 0), new Position(last, document.LineText(last).Length));
+
+        public static CommandResult JoinLines(EditorState state, IReadOnlyList<Target> targets)
+        {
+            var edits = new List<TextEdit>();
+            var targetLineRanges = new List<(int Start, int End)>();
+            foreach (var target in targets)
+            {
+                var firstLine = target.ContentRange.Start.Line;
+                var lastLine = target.ContentRange.End.Line;
+                if (firstLine == lastLine)
+                    lastLine = Math.Min(firstLine + 1, state.Document.LineCount - 1);
+                if (lastLine > firstLine) targetLineRanges.Add((firstLine, lastLine));
+            }
+            var joinedPairs = new HashSet<(int First, int Second)>();
+            foreach (var range in targetLineRanges)
+            {
+                for (var line = range.Start; line < range.End; line++)
+                {
+                    if (!joinedPairs.Add((line, line + 1))) continue;
+                    var firstText = state.Document.LineText(line);
+                    var secondText = state.Document.LineText(line + 1);
+                    var firstEnd = firstText.TrimEnd().Length;
+                    var secondStart = string.IsNullOrWhiteSpace(secondText) ? 0 : secondText.Length - secondText.TrimStart().Length;
+                    var replacement = string.IsNullOrWhiteSpace(secondText) ? string.Empty : " ";
+                    edits.Add(new TextEdit(new Range(new Position(line, firstEnd), new Position(line + 1, secondStart)), replacement));
+                }
+            }
+            if (edits.Count == 0) return new CommandResult(state.Document, state.Selections, edits, targets);
+            var normalized = edits.Select(edit => EditApplier.Normalize(state.Document, edit)).ToList();
+            var targetRanges = new TrackedRanges(targets.Select(target => target.ContentRange), open: false);
+            var selections = new TrackedRanges(state.Selections.Select(selection => selection.Range), open: false);
+            var newDocument = EditApplier.Apply(state.Document, normalized, targetRanges, selections);
+            var that = targetRanges.Ranges.Select((range, index) => Target.RawSelection(range, targets[index].IsReversed)).ToList();
+            return new CommandResult(newDocument, CursorlessEngine.Reselect(state.Selections, selections), normalized, that);
+        }
+        public static CommandResult IndentLines(EditorState state, IReadOnlyList<Target> targets, bool indent)
+        {
+            var lineNumbers = new SortedSet<int>();
+            foreach (var target in targets)
+                for (var line = target.ContentRange.Start.Line; line <= target.ContentRange.End.Line; line++)
+                    lineNumbers.Add(line);
+
+            var edits = new List<TextEdit>();
+            foreach (var lineNumber in lineNumbers)
+            {
+                var lineRange = state.Document.LineRange(lineNumber);
+                var lineText = state.Document.LineText(lineNumber);
+                if (indent)
+                    edits.Add(new TextEdit(Range.Empty(lineRange.Start), state.Document.IndentUnit));
+                else
+                {
+                    var removeLength = 0;
+                    while (removeLength < state.Document.IndentUnit.Length
+                        && removeLength < lineText.Length
+                        && lineText[removeLength] == state.Document.IndentUnit[removeLength])
+                        removeLength++;
+                    if (removeLength > 0)
+                        edits.Add(new TextEdit(new Range(lineRange.Start, new Position(lineNumber, removeLength)), string.Empty));
+                }
+            }
+
+            if (edits.Count == 0)
+                return new CommandResult(state.Document, state.Selections, edits, targets);
+
+            var normalized = edits.Select(edit => EditApplier.Normalize(state.Document, edit)).ToList();
+            var targetRanges = new TrackedRanges(targets.Select(target => target.ContentRange), open: false);
+            var selections = new TrackedRanges(state.Selections.Select(selection => selection.Range), open: false);
+            var newDocument = EditApplier.Apply(state.Document, normalized, targetRanges, selections);
+            var that = targetRanges.Ranges.Select((range, index) =>
+                Target.RawSelection(range, targets[index].IsReversed)).ToList();
+            return new CommandResult(newDocument, CursorlessEngine.Reselect(state.Selections, selections), normalized, that);
+        }
+
+        public static CommandResult EditNewLine(EditorState state, IReadOnlyList<Target> targets, bool before)
+        {
+            var mode = before ? "before" : "after";
+            var destinationEdits = targets.Select(target =>
+                new Destination(state.Document, target, mode).ConstructChangeEdit(string.Empty)).ToList();
+            var edits = destinationEdits.Select(item => EditApplier.Normalize(state.Document, item.Edit)).ToList();
+            var insertedRanges = new TrackedRanges(destinationEdits.Select(item => item.Edit.Range), open: true);
+            var newDocument = EditApplier.Apply(state.Document, edits, insertedRanges);
+            var actualRanges = destinationEdits.Select((item, index) =>
+                item.UpdateRange(insertedRanges.Ranges[index], newDocument)).ToList();
+            var cursors = actualRanges.Select(range => new Selection(range.Start, range.Start)).ToList();
+            var that = actualRanges.Select(range => Target.RawSelection(range, false)).ToList();
+            return new CommandResult(newDocument, cursors, edits, that);
+        }
+
+        public static CommandResult Clone(EditorState state, IReadOnlyList<Target> targets, bool before)
+        {
+            var mode = before ? "before" : "after";
+            var destinationEdits = targets.Select(target =>
+                new Destination(state.Document, target, mode).ConstructChangeEdit(state.Document.GetText(target.ContentRange))).ToList();
+            var edits = destinationEdits.Select(item => EditApplier.Normalize(state.Document, item.Edit)).ToList();
+            var insertedRanges = new TrackedRanges(destinationEdits.Select(item => item.Edit.Range), open: true);
+            var originalRanges = new TrackedRanges(targets.Select(target => target.ContentRange), open: false);
+            var newDocument = EditApplier.Apply(state.Document, edits, insertedRanges, originalRanges);
+
+            var actualRanges = destinationEdits.Select((item, index) =>
+                item.UpdateRange(insertedRanges.Ranges[index], newDocument)).ToList();
+            var cursors = actualRanges.Select(range => new Selection(range.Start, range.Start)).ToList();
+            var copies = actualRanges.Select(range => Target.RawSelection(range, false)).ToList();
+            var originals = originalRanges.Ranges.Select((range, index) => Target.RawSelection(range, targets[index].IsReversed)).ToList();
+            return new CommandResult(newDocument, cursors, edits, copies, originals);
+        }
+
+        public static CommandResult Wrap(EditorState state, IReadOnlyList<Target> targets, string left, string right)
+        {
+            if (left == null) throw new ArgumentNullException(nameof(left));
+            if (right == null) throw new ArgumentNullException(nameof(right));
+
+            var edits = new List<TextEdit>();
+            var trackedTargets = new TrackedRanges(targets.Select(target => target.ContentRange), open: true);
+            var selections = new TrackedRanges(state.Selections.Select(selection => selection.Range), open: false);
+
+            foreach (var target in targets)
+            {
+                var range = target.ContentRange;
+                if (range.IsEmpty)
+                    edits.Add(new TextEdit(new Range(range.Start, range.Start), left + right));
+                else
+                {
+                    edits.Add(new TextEdit(new Range(range.Start, range.Start), left));
+                    edits.Add(new TextEdit(new Range(range.End, range.End), right));
+                }
+            }
+
+            var normalized = edits.Select(edit => EditApplier.Normalize(state.Document, edit)).ToList();
+            var newDocument = EditApplier.Apply(state.Document, normalized, trackedTargets, selections);
+            var that = trackedTargets.Ranges.Select((range, index) =>
+                Target.RawSelection(range, targets[index].IsReversed)).ToList();
+            return new CommandResult(newDocument, CursorlessEngine.Reselect(state.Selections, selections), normalized, that);
+        }
+    }
+}

@@ -27,56 +27,52 @@ namespace CursorlessVisualStudio.Core.Engine
 
         public TextDocument Document { get; }
         public IReadOnlyList<Selection> Selections { get; }
-        /// <summary>A VS Code language id such as "csharp" or "css". It changes how identifiers split.</summary>
         public string LanguageId { get; }
-        /// <summary>
-        /// Strings, comments, and operators from the language's syntax tree, used to match pairs.
-        /// <see cref="LanguageCaptures.None"/> for languages without one; null if unknown, which
-        /// makes pair commands unsupported rather than approximate.
-        /// </summary>
         public LanguageCaptures? Captures { get; }
     }
 
     public sealed class CommandResult
     {
         internal CommandResult(TextDocument document, IReadOnlyList<Selection> selections, IReadOnlyList<TextEdit> edits,
-            IReadOnlyList<Target>? thatTargets, IReadOnlyList<Target>? sourceTargets = null)
+            IReadOnlyList<Target>? thatTargets, IReadOnlyList<Target>? sourceTargets = null,
+            Position? scrollPosition = null, string? scrollAlignment = null,
+            IReadOnlyList<Range>? toggleLineCommentRanges = null,
+            IReadOnlyList<Range>? toggleBlockCommentRanges = null,
+            SnippetInsertionRequest? snippetInsertion = null)
         {
             Document = document;
             Selections = selections;
             Edits = edits;
             ThatTargets = thatTargets;
             SourceTargets = sourceTargets;
+            ScrollPosition = scrollPosition;
+            ScrollAlignment = scrollAlignment;
+            ToggleLineCommentRanges = toggleLineCommentRanges;
+            ToggleBlockCommentRanges = toggleBlockCommentRanges;
+            SnippetInsertion = snippetInsertion;
         }
 
-        /// <summary>The document after the command.</summary>
         public TextDocument Document { get; }
-        /// <summary>The editor selections after the command, in the new document.</summary>
         public IReadOnlyList<Selection> Selections { get; }
-        /// <summary>The edits to apply, all against the original document, with the document's line endings.</summary>
         public IReadOnlyList<TextEdit> Edits { get; }
-        /// <summary>What "that" refers to after the command.</summary>
         public IReadOnlyList<Target>? ThatTargets { get; }
-        /// <summary>What "source" refers to after the command (the text "bring" copied from).</summary>
         public IReadOnlyList<Target>? SourceTargets { get; }
+        public Position? ScrollPosition { get; }
+        public string? ScrollAlignment { get; }
+        /// <summary>Line ranges to pass to the host IDE's native toggle-comment command.</summary>
+        public IReadOnlyList<Range>? ToggleLineCommentRanges { get; }
+        /// <summary>Text ranges to pass to the host IDE's native toggle-block-comment command.</summary>
+        public IReadOnlyList<Range>? ToggleBlockCommentRanges { get; }
+        /// <summary>A community Cursorless snippet to insert through the host editor's native snippet engine.</summary>
+        public SnippetInsertionRequest? SnippetInsertion { get; }
     }
 
-    /// <summary>
-    /// An error Cursorless itself would raise for this command, such as a hat that does not exist.
-    /// Unimplemented features throw <see cref="NotSupportedException"/> instead.
-    /// </summary>
     public sealed class CursorlessCommandException : Exception
     {
         public CursorlessCommandException(string errorName, string message) : base(message) => ErrorName = errorName;
-
-        /// <summary>The error name Cursorless records in test fixtures (thrownError.name).</summary>
         public string ErrorName { get; }
     }
 
-    /// <summary>
-    /// Runs Cursorless commands against a plain text model. It does not depend on any IDE: the
-    /// Visual Studio extension and the recorded-fixture tests both drive it.
-    /// </summary>
     public static class CursorlessEngine
     {
         public const int SupportedVersion = 7;
@@ -84,7 +80,9 @@ namespace CursorlessVisualStudio.Core.Engine
         public static readonly IReadOnlyCollection<string> SupportedActions = new[]
         {
             "setSelection", "setSelectionBefore", "setSelectionAfter", "clearAndSetSelection", "remove",
-            "replaceWithTarget", "moveToTarget", "swapTargets"
+            "replaceWithTarget", "moveToTarget", "swapTargets", "scrollToTop", "scrollToCenter", "scrollToBottom",
+            "editNewLineBefore", "editNewLineAfter", "insertCopyBefore", "insertCopyAfter", "wrapWithPairedDelimiter",
+            "indentLine", "outdentLine", "toggleLineComment", "toggleBlockComment", "joinLines", "insertSnippet"
         };
 
         public static CommandResult Execute(JObject command, EditorState state, IHatLookup hats)
@@ -105,11 +103,74 @@ namespace CursorlessVisualStudio.Core.Engine
 
             switch (name)
             {
+                case "insertSnippet":
+                {
+                    CheckOptions(action, "snippetDescription", "destination");
+                    var description = action["snippetDescription"] as JObject
+                        ?? throw new FormatException("The snippet action has no snippetDescription.");
+                    var destinations = context.Destinations(Required(action, "destination"));
+                    if (destinations.Count != 1)
+                        throw new NotSupportedException("Inserting one snippet into multiple destinations is not supported in Visual Studio yet.");
+                    var destination = destinations[0];
+                    if (destination.InsertionMode != "to")
+                        throw new NotSupportedException("Snippet insertion before or after a target is not supported yet; insert at the caret or replace a selection.");
+                    var snippet = CursorlessSnippetResolver.Resolve(description, state.LanguageId, destination.Target.ContentRange);
+                    return new CommandResult(state.Document, state.Selections, Array.Empty<TextEdit>(), null,
+                        snippetInsertion: snippet);
+                }
+                case "indentLine":
+                case "outdentLine":
+                {
+                    CheckOptions(action, "target");
+                    var indentationTargets = context.Targets(Required(action, "target"), defaultToLine: true);
+                    return CursorlessEditingActions.IndentLines(state, indentationTargets, name == "indentLine");
+                }
+                case "joinLines":
+                {
+                    CheckOptions(action, "target");
+                    var joinTargets = context.Targets(Required(action, "target"), defaultToLine: true);
+                    if (joinTargets.Any(target => target.TextualType != TextualType.Line))
+                        throw new NotSupportedException("Joining token targets is not supported in Visual Studio yet; use a line target.");
+                    return CursorlessEditingActions.JoinLines(state, joinTargets);
+                }
+                case "toggleBlockComment":
+                {
+                    CheckOptions(action, "target");
+                    var blockCommentTargets = context.Targets(Required(action, "target"));
+                    return CursorlessEditingActions.ToggleBlockComment(state, blockCommentTargets);
+                }
+                case "toggleLineComment":
+                {
+                    CheckOptions(action, "target");
+                    var commentTargets = context.Targets(Required(action, "target"), defaultToLine: true);
+                    return CursorlessEditingActions.ToggleLineComment(state, commentTargets);
+                }
+                case "editNewLineBefore":
+                case "editNewLineAfter":
+                {
+                    CheckOptions(action, "target");
+                    var editingTargets = context.Targets(Required(action, "target"), defaultToLine: true);
+                    return CursorlessEditingActions.EditNewLine(state, editingTargets, name == "editNewLineBefore");
+                }
+                case "insertCopyBefore":
+                case "insertCopyAfter":
+                {
+                    CheckOptions(action, "target");
+                    var cloneTargets = context.Targets(Required(action, "target"), defaultToLine: true);
+                    return CursorlessEditingActions.Clone(state, cloneTargets, name == "insertCopyBefore");
+                }
+                case "wrapWithPairedDelimiter":
+                {
+                    CheckOptions(action, "left", "right", "target");
+                    var left = Text(action["left"]) ?? throw new FormatException("The wrap action has no left delimiter.");
+                    var right = Text(action["right"]) ?? throw new FormatException("The wrap action has no right delimiter.");
+                    var wrapTargets = context.Targets(Required(action, "target"));
+                    return CursorlessEditingActions.Wrap(state, wrapTargets, left, right);
+                }
                 case "replaceWithTarget":
                 case "moveToTarget":
                 {
                     CheckOptions(action, "source", "destination");
-                    // "bring" may copy the same text to several places.
                     context.AllowDuplicateTargets = name == "replaceWithTarget";
                     var sources = context.Targets(Required(action, "source"));
                     var destinations = context.Destinations(Required(action, "destination"));
@@ -128,16 +189,14 @@ namespace CursorlessVisualStudio.Core.Engine
             var targets = context.Targets(Required(action, "target"));
             switch (name)
             {
-                case "setSelection":
-                    return SetSelection(state, targets, target => target.ContentSelection);
-                case "setSelectionBefore":
-                    return SetSelection(state, targets, target => new Selection(target.ContentRange.Start, target.ContentRange.Start));
-                case "setSelectionAfter":
-                    return SetSelection(state, targets, target => new Selection(target.ContentRange.End, target.ContentRange.End));
-                case "remove":
-                    return Remove(state, targets);
-                case "clearAndSetSelection":
-                    return Clear(state, targets);
+                case "scrollToTop": return Scroll(state, targets, "top");
+                case "scrollToCenter": return Scroll(state, targets, "center");
+                case "scrollToBottom": return Scroll(state, targets, "bottom");
+                case "setSelection": return SetSelection(state, targets, target => target.ContentSelection);
+                case "setSelectionBefore": return SetSelection(state, targets, target => new Selection(target.ContentRange.Start, target.ContentRange.Start));
+                case "setSelectionAfter": return SetSelection(state, targets, target => new Selection(target.ContentRange.End, target.ContentRange.End));
+                case "remove": return Remove(state, targets);
+                case "clearAndSetSelection": return Clear(state, targets);
                 default:
                     throw new NotSupportedException($"The Cursorless action '{name}' is not supported in Visual Studio yet.");
             }
@@ -146,10 +205,8 @@ namespace CursorlessVisualStudio.Core.Engine
         private static void CheckOptions(JObject action, params string[] allowed)
         {
             foreach (var property in action.Properties())
-            {
                 if (property.Name != "name" && !allowed.Contains(property.Name))
                     throw new NotSupportedException($"The '{property.Name}' option of '{Text(action["name"])}' is not supported.");
-            }
         }
 
         private static JObject Required(JObject action, string name) =>
@@ -157,6 +214,10 @@ namespace CursorlessVisualStudio.Core.Engine
 
         private static CommandResult SetSelection(EditorState state, IReadOnlyList<Target> targets, Func<Target, Selection> select) =>
             new CommandResult(state.Document, targets.Select(select).ToList(), Array.Empty<TextEdit>(), targets);
+
+        private static CommandResult Scroll(EditorState state, IReadOnlyList<Target> targets, string alignment) =>
+            new CommandResult(state.Document, state.Selections, Array.Empty<TextEdit>(), targets,
+                scrollPosition: targets[0].ContentRange.Start, scrollAlignment: alignment);
 
         private static CommandResult Remove(EditorState state, IReadOnlyList<Target> targets)
         {
@@ -172,18 +233,15 @@ namespace CursorlessVisualStudio.Core.Engine
 
         private static CommandResult Clear(EditorState state, IReadOnlyList<Target> targets)
         {
-            // Clear removes exactly the content, not the surrounding whitespace, then selects the gaps.
             var plain = targets.Select(target => Target.Plain(target.ContentRange, target.IsReversed)).ToList();
             var removed = Remove(state, plain);
             var selections = removed.ThatTargets!.Select(target => target.ContentSelection).ToList();
             return new CommandResult(removed.Document, selections, removed.Edits, removed.ThatTargets);
         }
 
-        /// <summary>The editor's selections, moved to their updated ranges, keeping their direction.</summary>
         internal static IReadOnlyList<Selection> Reselect(IReadOnlyList<Selection> original, TrackedRanges updated) =>
             original.Select((selection, index) => Selection.FromRange(updated.Ranges[index], selection.IsReversed)).ToList();
 
-        /// <summary>Merges targets whose removal ranges overlap or touch, as Cursorless does before deleting.</summary>
         internal static IReadOnlyList<Target> UnifyRemovalTargets(TextDocument document, IReadOnlyList<Target> targets)
         {
             if (targets.Count < 2) return targets;
@@ -217,10 +275,6 @@ namespace CursorlessVisualStudio.Core.Engine
         private static string? Text(JToken? token) => token?.Type == JTokenType.String ? (string?)token : null;
     }
 
-    /// <summary>
-    /// Resolves the targets of one command. Later targets are inferred from earlier ones, so
-    /// "bring line air after bat" treats bat as a line too.
-    /// </summary>
     internal sealed class TargetContext
     {
         private readonly EditorState state;
@@ -235,14 +289,40 @@ namespace CursorlessVisualStudio.Core.Engine
 
         public bool AllowDuplicateTargets { get; set; }
 
-        public IReadOnlyList<Target> Targets(JObject partial)
+        public IReadOnlyList<Target> Targets(JObject partial, bool defaultToLine = false)
         {
             var full = Inference.Infer(partial, previous);
+            if (defaultToLine) AddDefaultLineScope(full);
             previous.Add(partial);
             var targets = pipeline.Process(full);
-            // Like Cursorless, a target named twice ("take air and air") is used once.
             return AllowDuplicateTargets ? targets
                 : targets.GroupBy(target => target.EqualityKey).Select(group => group.First()).ToList();
+        }
+
+        private static void AddDefaultLineScope(JObject target)
+        {
+            switch (Json.Text(target["type"]))
+            {
+                case "primitive":
+                {
+                    var modifiers = target["modifiers"] as JArray;
+                    if (modifiers == null || modifiers.Count == 0)
+                        target["modifiers"] = new JArray(new JObject
+                        {
+                            ["type"] = "containingScope",
+                            ["scopeType"] = new JObject { ["type"] = "line" }
+                        });
+                    break;
+                }
+                case "list":
+                    foreach (var element in (target["elements"] as JArray ?? new JArray()).OfType<JObject>())
+                        AddDefaultLineScope(element);
+                    break;
+                case "range":
+                    if (target["anchor"] is JObject anchor) AddDefaultLineScope(anchor);
+                    if (target["active"] is JObject active) AddDefaultLineScope(active);
+                    break;
+            }
         }
 
         public IReadOnlyList<Destination> Destinations(JObject destination)

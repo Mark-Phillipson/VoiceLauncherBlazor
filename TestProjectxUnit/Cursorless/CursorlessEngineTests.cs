@@ -235,6 +235,24 @@ namespace TestProjectxUnit.Cursorless
             Assert.Equal(2, result.Edits.Count);
         }
 
+        [Theory]
+        [InlineData("scrollToTop", "top")]
+        [InlineData("scrollToCenter", "center")]
+        [InlineData("scrollToBottom", "bottom")]
+        public void ScrollAction_UsesTargetPositionWithoutChangingSelection(string action, string alignment)
+        {
+            var document = new TextDocument("first line\r\nsecond line\r\nthird line");
+            var selection = new Selection(new Position(2, 2), new Position(2, 2));
+            var result = Run(action, Hat("default", "s"), document,
+                new Hats { ["default.s"] = Span(1, 0, 1, 6) }, selection);
+
+            Assert.Equal(document.Text, result.Document.Text);
+            Assert.Empty(result.Edits);
+            Assert.Equal(selection, Assert.Single(result.Selections));
+            Assert.Equal(new Position(1, 0), result.ScrollPosition);
+            Assert.Equal(alignment, result.ScrollAlignment);
+        }
+
         private static JObject Relative(string scopeType, int offset, int length, string direction) => new()
         {
             ["type"] = "relativeScope",

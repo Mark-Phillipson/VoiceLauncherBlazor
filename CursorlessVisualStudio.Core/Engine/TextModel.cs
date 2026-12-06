@@ -110,9 +110,10 @@ namespace CursorlessVisualStudio.Core.Engine
         private readonly List<int> lineStarts = new List<int> { 0 };
         private readonly List<int> lineEnds = new List<int>();
 
-        public TextDocument(string text)
+        public TextDocument(string text, string indentUnit = "    ")
         {
             Text = text ?? throw new ArgumentNullException(nameof(text));
+            IndentUnit = string.IsNullOrEmpty(indentUnit) ? "    " : indentUnit;
             for (var index = 0; index < text.Length; index++)
             {
                 var character = text[index];
@@ -128,6 +129,7 @@ namespace CursorlessVisualStudio.Core.Engine
         public int LineCount => lineStarts.Count;
         /// <summary>The document's line ending, taken from its first line break; "\n" if it has none.</summary>
         public string Eol => lineEnds.Count > 1 && lineStarts[1] - lineEnds[0] == 2 ? "\r\n" : "\n";
+        public string IndentUnit { get; }
 
         public Range LineRange(int line) => new Range(new Position(line, 0), new Position(line, LineLength(line)));
         public string LineText(int line) => Text.Substring(lineStarts[CheckLine(line)], LineLength(line));

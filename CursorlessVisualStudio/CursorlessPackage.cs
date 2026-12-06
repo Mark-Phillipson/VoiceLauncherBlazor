@@ -27,22 +27,34 @@ namespace CursorlessVisualStudio
 
         protected override async Task InitializeAsync(CancellationToken cancellationToken, IProgress<ServiceProgressData> progress)
         {
-            CommandServer.EnsureDirectory();
-            var componentModel = await GetServiceAsync(typeof(SComponentModel)) as IComponentModel
-                ?? throw new InvalidOperationException("The Visual Studio component model is unavailable.");
-            settings = componentModel.GetService<HatSettings>();
-            adapters = componentModel.GetService<IVsEditorAdaptersFactoryService>();
-            textManager = await GetServiceAsync(typeof(SVsTextManager)) as IVsTextManager
-                ?? throw new InvalidOperationException("The Visual Studio editor service is unavailable.");
-            var commands = await GetServiceAsync(typeof(IMenuCommandService)) as OleMenuCommandService
-                ?? throw new InvalidOperationException("The Visual Studio command service is unavailable.");
-            await JoinableTaskFactory.SwitchToMainThreadAsync(cancellationToken);
-            var toggle = new OleMenuCommand((sender, args) => settings.Toggle(), new CommandID(CommandSet, 0x0100));
-            toggle.BeforeQueryStatus += (sender, args) => toggle.Checked = settings.Enabled;
-            commands.AddCommand(toggle);
-            commands.AddCommand(new MenuCommand(SelectHat, new CommandID(CommandSet, 0x0101)));
-            commands.AddCommand(new MenuCommand(ShowStatus, new CommandID(CommandSet, 0x0102)));
-            commands.AddCommand(new MenuCommand(RunTalonCommand, new CommandID(CommandSet, 0x0103)));
+            CommandServer.Log("Package InitializeAsync entered.");
+            try
+            {
+                CommandServer.EnsureDirectory();
+                CommandServer.Log("Command-server directory ensured.");
+
+                var componentModel = await GetServiceAsync(typeof(SComponentModel)) as IComponentModel
+                    ?? throw new InvalidOperationException("The Visual Studio component model is unavailable.");
+                settings = componentModel.GetService<HatSettings>();
+                adapters = componentModel.GetService<IVsEditorAdaptersFactoryService>();
+                textManager = await GetServiceAsync(typeof(SVsTextManager)) as IVsTextManager
+                    ?? throw new InvalidOperationException("The Visual Studio editor service is unavailable.");
+                var commands = await GetServiceAsync(typeof(IMenuCommandService)) as OleMenuCommandService
+                    ?? throw new InvalidOperationException("The Visual Studio command service is unavailable.");
+                await JoinableTaskFactory.SwitchToMainThreadAsync(cancellationToken);
+                var toggle = new OleMenuCommand((sender, args) => settings.Toggle(), new CommandID(CommandSet, 0x0100));
+                toggle.BeforeQueryStatus += (sender, args) => toggle.Checked = settings.Enabled;
+                commands.AddCommand(toggle);
+                commands.AddCommand(new MenuCommand(SelectHat, new CommandID(CommandSet, 0x0101)));
+                commands.AddCommand(new MenuCommand(ShowStatus, new CommandID(CommandSet, 0x0102)));
+                commands.AddCommand(new MenuCommand(RunTalonCommand, new CommandID(CommandSet, 0x0103)));
+                CommandServer.Log("Package initialized; all four menu commands registered.");
+            }
+            catch (Exception exception)
+            {
+                CommandServer.Log("Package initialization failed: " + exception);
+                throw;
+            }
         }
 
         private HatViewManager? FindManager()
@@ -69,6 +81,7 @@ namespace CursorlessVisualStudio
         // and to the status bar; a message box would block the next spoken command.
         private void RunTalonCommand(object sender, EventArgs args)
         {
+            CommandServer.Log("RunTalonCommand menu handler invoked.");
             ThreadHelper.ThrowIfNotOnUIThread();
             var error = CommandServer.Execute(command =>
             {

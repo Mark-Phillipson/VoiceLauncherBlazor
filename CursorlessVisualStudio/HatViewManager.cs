@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -17,6 +18,9 @@ using EngineSelection = CursorlessVisualStudio.Core.Engine.Selection;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Text;
+using Microsoft.VisualStudio.ComponentModelHost;
+using Microsoft.VisualStudio.Editor;
+using Microsoft.VisualStudio.OLE.Interop;
 using Microsoft.VisualStudio.PlatformUI;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
@@ -51,6 +55,7 @@ namespace CursorlessVisualStudio
         private long revision;
         private long refreshRequestedAt;
         private bool disposed;
+        private bool postLayoutRefreshQueued;
         private string? lastWarning;
 
         public string Status { get; private set; } = "Cursorless: waiting for editor layout.";
@@ -114,7 +119,10 @@ namespace CursorlessVisualStudio
                 throw new InvalidOperationException("The hats are still being redrawn. Try again.");
 
             var snapshot = view.TextBuffer.CurrentSnapshot;
-            var document = new TextDocument(snapshot.GetText());
+            var useSpaces = view.Options.GetOptionValue(DefaultOptions.ConvertTabsToSpacesOptionId);
+            var indentSize = view.Options.GetOptionValue(DefaultOptions.IndentSizeOptionId);
+            var indentUnit = useSpaces ? new string(' ', Math.Max(1, indentSize)) : "\t";
+            var document = new TextDocument(snapshot.GetText(), indentUnit);
             var broker = view.GetMultiSelectionBroker();
             var selections = broker.AllSelections.Select(selection => new EngineSelection(
                 document.PositionAt(selection.AnchorPoint.TranslateTo(snapshot).Position.Position),
@@ -126,8 +134,30 @@ namespace CursorlessVisualStudio
             var captures = languageId == "csharp"
                 ? CSharpLanguageCaptures.Create(snapshot == syntaxSnapshot && syntaxTree != null ? syntaxTree
                     : CSharpSyntaxTree.ParseText(SourceText.From(document.Text), new CSharpParseOptions(LanguageVersion.Preview)), document)
-                : LanguageCaptures.None;
-            var result = CursorlessEngine.Execute(command.Command, new EditorState(document, selections, languageId, captures), hats);
+                : languageId == "html"
+                    ? HtmlLanguageCaptures.Create(document.Text, document)
+                    : languageId == "javascript" || languageId == "typescript"
+                        || languageId == "javascriptreact" || languageId == "typescriptreact"
+                        ? JavaScriptLanguageCaptures.Create(document.Text, document)
+                        : LanguageCaptures.None;
+            var result = CursorlessEngine.Execute(command.Command,
+                new EditorState(document, selections, languageId, captures), hats);
+
+            if (result.ToggleLineCommentRanges != null)
+            {
+                ExecuteToggleLineComment(result.ToggleLineCommentRanges);
+                return;
+            }
+            if (result.ToggleBlockCommentRanges != null)
+            {
+                ExecuteToggleBlockComment(result.ToggleBlockCommentRanges);
+                return;
+            }
+            if (result.SnippetInsertion != null)
+            {
+                CursorlessSnippetInserter.Insert(view, result.SnippetInsertion);
+                return;
+            }
 
             if (result.Edits.Count > 0)
             {
@@ -152,10 +182,29 @@ namespace CursorlessVisualStudio
                 var active = new SnapshotPoint(snapshot, result.Document.OffsetAt(selection.Active));
                 return new Microsoft.VisualStudio.Text.Selection(anchor, active);
             }).ToList();
-            if (newSelections.Count == 0) return;
-            view.VisualElement.Focus();
-            broker.SetSelectionRange(newSelections, newSelections[0]);
-            view.ViewScroller.EnsureSpanVisible(new SnapshotSpan(newSelections[0].Start.Position, newSelections[0].End.Position));
+            if (newSelections.Count > 0)
+            {
+                view.VisualElement.Focus();
+                broker.SetSelectionRange(newSelections, newSelections[0]);
+                view.ViewScroller.EnsureSpanVisible(new SnapshotSpan(newSelections[0].Start.Position, newSelections[0].End.Position));
+            }
+
+            // Scrolling actions must not move the caret or change the current selection.
+            if (result.ScrollPosition.HasValue)
+            {
+                var target = new SnapshotPoint(snapshot, result.Document.OffsetAt(result.ScrollPosition.Value));
+                if (result.ScrollAlignment == "center")
+                {
+                    // ViewRelativePosition supports only Top and Bottom. Position the target
+                    // halfway down the viewport to achieve the centre alignment.
+                    view.DisplayTextLineContainingBufferPosition(target, view.ViewportHeight / 2, ViewRelativePosition.Top);
+                }
+                else
+                {
+                    var alignment = result.ScrollAlignment == "top" ? ViewRelativePosition.Top : ViewRelativePosition.Bottom;
+                    view.DisplayTextLineContainingBufferPosition(target, 0, alignment);
+                }
+            }
         }
 
         /// <summary>The VS Code language id the engine uses; it decides whether "-" joins identifiers.</summary>
@@ -163,10 +212,65 @@ namespace CursorlessVisualStudio
         {
             var contentType = snapshot.ContentType;
             if (contentType.IsOfType("CSharp")) return "csharp";
+            if (contentType.IsOfType("TypeScript")) return "typescript";
+            if (contentType.IsOfType("TSX")) return "typescriptreact";
+            if (contentType.IsOfType("JSX")) return "javascriptreact";
+            if (contentType.IsOfType("JavaScript")) return "javascript";
+            if (contentType.IsOfType("HTML") || contentType.IsOfType("HTMLX") || contentType.IsOfType("HTMLProjection") || contentType.IsOfType("Razor")) return "html";
             if (contentType.IsOfType("SCSS")) return "scss";
             if (contentType.IsOfType("LESS")) return "less";
             if (contentType.IsOfType("CSS")) return "css";
             return "plaintext";
+        }
+
+        /// <summary>Runs Visual Studio's language-aware line-comment command on the requested line runs.</summary>
+        private void ExecuteToggleLineComment(IReadOnlyList<EngineRange> ranges)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            var dte = ServiceProvider.GlobalProvider.GetService(typeof(EnvDTE.DTE)) as EnvDTE.DTE
+                ?? throw new InvalidOperationException("Visual Studio's automation service is unavailable.");
+            foreach (var range in ranges.OrderByDescending(item => item.Start.Line))
+            {
+                var snapshot = view.TextBuffer.CurrentSnapshot;
+                var firstLine = snapshot.GetLineFromLineNumber(range.Start.Line);
+                var lastLine = snapshot.GetLineFromLineNumber(range.End.Line);
+                var span = new SnapshotSpan(firstLine.Start, lastLine.End);
+                view.VisualElement.Focus();
+                view.Selection.Select(span, isReversed: false);
+                dte.ExecuteCommand("Edit.ToggleLineComment");
+            }
+        }
+
+        /// <summary>Runs Visual Studio's language-aware block-comment editor command on the requested text ranges.</summary>
+        private void ExecuteToggleBlockComment(IReadOnlyList<EngineRange> ranges)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+
+            var componentModel = ServiceProvider.GlobalProvider.GetService(typeof(SComponentModel)) as IComponentModel
+                ?? throw new InvalidOperationException("Visual Studio's component model is unavailable.");
+            var adapters = componentModel.GetService<IVsEditorAdaptersFactoryService>()
+                ?? throw new InvalidOperationException("Visual Studio's editor adapter service is unavailable.");
+            var viewAdapter = adapters.GetViewAdapter(view)
+                ?? throw new InvalidOperationException("The current editor view has no Visual Studio adapter.");
+            var commandTarget = viewAdapter as IOleCommandTarget
+                ?? throw new InvalidOperationException("The current editor view cannot execute Visual Studio editor commands.");
+
+            // EditorConstants.EditorCommandID.ToggleBlockComments (49), in the editor command set.
+            var commandGroup = new Guid("160961B3-909D-4B28-9353-A1BEF587B4A6");
+            foreach (var range in ranges.OrderByDescending(item => item.Start))
+            {
+                var snapshot = view.TextBuffer.CurrentSnapshot;
+                var firstLine = snapshot.GetLineFromLineNumber(range.Start.Line);
+                var lastLine = snapshot.GetLineFromLineNumber(range.End.Line);
+                var start = firstLine.Start.Position + range.Start.Character;
+                var end = lastLine.Start.Position + range.End.Character;
+                var span = new SnapshotSpan(snapshot, start, Math.Max(0, end - start));
+                view.VisualElement.Focus();
+                view.Selection.Select(span, isReversed: false);
+                var result = commandTarget.Exec(
+                    ref commandGroup, 49, 0, IntPtr.Zero, IntPtr.Zero);
+                if (result < 0) Marshal.ThrowExceptionForHR(result);
+            }
         }
 
         /// <summary>Resolves hats from the map the user saw, translated to the current text.</summary>
@@ -243,7 +347,26 @@ namespace CursorlessVisualStudio
             // Re-colouring alone changes neither the text nor which text is visible.
             var viewportChanged = old.ViewportTop != current.ViewportTop || old.ViewportLeft != current.ViewportLeft
                 || old.ViewportWidth != current.ViewportWidth || old.ViewportHeight != current.ViewportHeight;
-            if (map == null || args.NewSnapshot != mapSnapshot || viewportChanged) Schedule();
+            if (map == null || args.NewSnapshot != mapSnapshot || viewportChanged)
+                QueueRefreshAfterLayout();
+        }
+
+        /// <summary>
+        /// Coalesces viewport refreshes and runs them only after Visual Studio has completed
+        /// the current (possibly nested) layout. This is important for large jumps to the
+        /// beginning or end of a document, where several layout events can be raised.
+        /// </summary>
+        private void QueueRefreshAfterLayout()
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            if (disposed || postLayoutRefreshQueued) return;
+            postLayoutRefreshQueued = true;
+            view.QueuePostLayoutAction(() =>
+            {
+                postLayoutRefreshQueued = false;
+                if (!disposed && !view.IsClosed && settings.Enabled)
+                    Schedule();
+            });
         }
 
         /// <summary>The current hats, moved through any edits made since they were computed.</summary>
@@ -328,13 +451,18 @@ namespace CursorlessVisualStudio
             if (disposed || !settings.Enabled || !view.VisualElement.IsVisible) return;
             if (view.InLayout)
             {
-                // Try again shortly rather than leaving out-of-date hats until the next change.
-                timer.Start();
+                // Wait for the current layout to finish instead of repeatedly sampling
+                // transient TextViewLines during a large scroll.
+                QueueRefreshAfterLayout();
                 return;
             }
             var currentRevision = revision;
             var requestedAt = refreshRequestedAt;
             var snapshot = view.TextSnapshot;
+            var viewportTop = view.ViewportTop;
+            var viewportBottom = view.ViewportBottom;
+            var viewportLeft = view.ViewportLeft;
+            var viewportRight = view.ViewportRight;
             var isCSharp = snapshot.ContentType.IsOfType("CSharp");
             var visible = GetVisibleSpans(snapshot);
             var retained = TranslatePreviousTargets(snapshot);
@@ -366,6 +494,19 @@ namespace CursorlessVisualStudio
                     }, cancellation.Token);
                     await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync(cancellation.Token);
                     if (disposed || revision != currentRevision || snapshot != view.TextSnapshot) return;
+
+                    // A large scroll can raise several layout events while Visual Studio is
+                    // rebuilding TextViewLines. Do not publish a map calculated from an
+                    // intermediate viewport: it could replace the last good hats with an
+                    // incomplete (or empty) set. Recheck the visible spans after computation
+                    // and retry once the viewport has settled.
+                    if (!ViewportIsStable(snapshot, viewportTop, viewportBottom, viewportLeft, viewportRight)
+                        || (visible.Count == 0 && snapshot.Length > 0))
+                    {
+                        QueueRefreshAfterLayout();
+                        return;
+                    }
+
                     syntaxTree = result.Tree;
                     sourceText = result.Source;
                     syntaxSnapshot = snapshot;
@@ -409,30 +550,48 @@ namespace CursorlessVisualStudio
             }
         }
 
+        private bool ViewportIsStable(
+            ITextSnapshot snapshot,
+            double viewportTop,
+            double viewportBottom,
+            double viewportLeft,
+            double viewportRight)
+        {
+            if (view.IsClosed || view.InLayout || snapshot != view.TextSnapshot || view.TextViewLines.Count == 0)
+                return false;
+
+            // TextViewLines can report slightly different character spans at the top and
+            // bottom edges while Visual Studio settles its layout. The viewport bounds are
+            // the reliable signal that the user has stopped scrolling.
+            return Math.Abs(view.ViewportTop - viewportTop) < 0.5
+                && Math.Abs(view.ViewportBottom - viewportBottom) < 0.5
+                && Math.Abs(view.ViewportLeft - viewportLeft) < 0.5
+                && Math.Abs(view.ViewportRight - viewportRight) < 0.5;
+        }
+
         private List<TextSpan> GetVisibleSpans(ITextSnapshot snapshot)
         {
             var spans = new List<TextSpan>();
             foreach (var line in view.TextViewLines)
             {
-                if (line.TextTop - 6 < view.ViewportTop || line.TextTop >= view.ViewportBottom) continue;
-                var left = line.GetBufferPositionFromXCoordinate(view.ViewportLeft);
-                var right = line.GetBufferPositionFromXCoordinate(view.ViewportRight);
-                var start = left?.Position ?? (view.ViewportLeft <= line.Left ? line.Start.Position : line.End.Position);
-                var end = right?.Position + 1 ?? line.End.Position;
-                for (var position = start; position < Math.Min(end, line.End.Position);)
-                {
-                    var element = line.GetTextElementSpan(new SnapshotPoint(snapshot, position));
-                    var bounds = line.GetCharacterBounds(element.Start);
-                    var mapped = view.BufferGraph.MapUpToSnapshot(element, SpanTrackingMode.EdgeExclusive, view.VisualSnapshot);
-                    if (mapped.Count > 0 && bounds.Right > view.ViewportLeft && bounds.Left < view.ViewportRight)
-                    {
-                        var span = new TextSpan(element.Start.Position, element.Length);
-                        if (spans.Count > 0 && spans[spans.Count - 1].End == span.Start)
-                            spans[spans.Count - 1] = TextSpan.FromBounds(spans[spans.Count - 1].Start, span.End);
-                        else spans.Add(span);
-                    }
-                    position = Math.Max(position + 1, element.End.Position);
-                }
+                // Use the full line bounds rather than TextTop. TextTop is the glyph baseline
+                // and can sit just outside the viewport for a partially visible first/last line.
+                // The old TextTop +/- 6 filter could therefore discard the only usable lines
+                // during a jump to the document boundaries, especially at the final viewport.
+                if (line.Bottom <= view.ViewportTop || line.Top >= view.ViewportBottom) continue;
+
+                // Include the complete visible line. Visual Studio clips adornments to the
+                // viewport, while using the whole line avoids fragile X-coordinate-to-buffer
+                // conversions at the left/right edges and in projection buffers (Razor/HTML).
+                var start = line.Start.Position;
+                var end = line.End.Position;
+                if (end <= start) continue;
+
+                var span = new TextSpan(start, end - start);
+                if (spans.Count > 0 && spans[spans.Count - 1].End == span.Start)
+                    spans[spans.Count - 1] = TextSpan.FromBounds(spans[spans.Count - 1].Start, span.End);
+                else
+                    spans.Add(span);
             }
             return spans;
         }

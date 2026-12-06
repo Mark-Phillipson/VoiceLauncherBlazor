@@ -2,6 +2,24 @@
 
 Issue [#71](https://github.com/Mark-Phillipson/VoiceLauncherBlazor/issues/71). An independent, in-process VSIX for **Visual Studio 2026 on Windows**. It draws hats, runs a growing subset of Cursorless voice commands through Talon (`take`, `chuck`, `change`, `pre`, `post` on hats, lists, ranges, and text scopes such as `line` and `sub`), and also provides a keyboard-accessible selection dialog.
 
+## Development update — 6 December 2026
+
+Today's work extended the Visual Studio implementation and corrected a command-dispatch regression. The following records the current implementation state; it is not a claim that every command or snippet has completed full manual acceptance testing.
+
+- **Talon command dispatch restored and verified:** the community command client sends `Ctrl+Shift+F17`. The VSIX had drifted to `Ctrl+Alt+Shift+V`, so Talon's trigger never reached Visual Studio and every command timed out. The VSIX binding now matches the community client, and the user has confirmed that Cursorless commands are working again in Visual Studio.
+- **Command diagnostics added:** the VSIX writes startup, command-registration, trigger, execution, exception, and response information to `%TEMP%\\visual-studio-command-server\\visual-studio.log`. This helped distinguish package startup from command-trigger dispatch. The package startup log confirms that all four menu commands are registered.
+- **Snippet language detection improved in the companion Talon integration:** [talon_my_stuff](https://github.com/Mark-Phillipson/talon_my_stuff) now derives the active document extension from Visual Studio's window-title segments, including unsaved-document markers, and supplies `code.language` for the community snippet resolver. A delayed context refresh allows the active document to settle after focus changes. Supported extensions are listed in the Talon setup section above.
+- **Native Visual Studio snippet sessions implemented:** community `.snippet` definitions are expanded through Visual Studio's native snippet support. Numbered/named placeholders and the final cursor stop are translated for the native session; Tab and Shift+Tab navigate placeholders, and the Talon `snip next` action uses Tab. The current implementation remains intentionally limited to simple placeholders; choice lists, transforms, nested placeholder expressions, snippet wrappers, and insertion at another target are not supported.
+- **Snippet caret handling adjusted:** the final Cursorless `$0` marker is mapped to Visual Studio's final `$end# Cursorless Visual Studio prototype
+
+Issue [#71](https://github.com/Mark-Phillipson/VoiceLauncherBlazor/issues/71). An independent, in-process VSIX for **Visual Studio 2026 on Windows**. It draws hats, runs a growing subset of Cursorless voice commands through Talon (`take`, `chuck`, `change`, `pre`, `post` on hats, lists, ranges, and text scopes such as `line` and `sub`), and also provides a keyboard-accessible selection dialog.
+
+ stop. The user has confirmed that snippet insertion is available again, but has deferred thorough snippet testing until next week. Treat caret placement and placeholder navigation as awaiting that further acceptance pass.
+- **Additional editing and language work:** the implementation includes native Visual Studio line/block comment commands, indentation/dedentation, and line joining. HTML tag/attribute captures and lightweight JavaScript/TypeScript captures supplement the Roslyn-based C# captures. JavaScript captures are lexical approximations, not a complete ECMAScript parser; HTML captures are a targeted markup scan, not a browser DOM.
+- **Scrolling remains a known limitation:** hat refreshes at the top and bottom of large documents are not yet consistently reliable. Keep the existing workaround and manual checks below; do not treat scrolling as fully resolved.
+
+The Visual Studio extension branch for this work is `issue-71/html-syntax-captures`. The companion Talon changes are on `fix/visual-studio-snippet-language-detection` in `talon_my_stuff`.
+
 ## Demo video
 
 - [Demo video](https://youtu.be/f2gqan0o7HE)
@@ -21,6 +39,7 @@ Issue [#71](https://github.com/Mark-Phillipson/VoiceLauncherBlazor/issues/71). A
 - Longer tokens receive priority when marks are scarce. Single-character tokens normally receive hats, but are omitted first when marks run out. A warning reports the omitted count; no duplicate/ambiguous mark is displayed.
 - The prototype palette is gray (Default), blue, green, red, pink, yellow, cyan (UserColor1), and orange (UserColor2). Shapes are dot (Default), wing, curve, and bolt. Light/dark backgrounds use different contrast palettes. This is not yet a synchronized copy of VS Code settings.
 - Hats do not edit the buffer or intercept mouse clicks. A small amount of space above each line keeps hats clear of the code. Assignments are retained for unchanged tokens where possible; scrolling/editing can change the map.
+- **Known scrolling limitation:** after scrolling to the very bottom of a large document, hats may fail to reappear. The top and bottom refreshes are not yet fully reliable, so this is a known limitation rather than a fixed behavior. Workaround: say `select hats second` to use the voice-driven hat-selection command. This provides a way to target text without relying on the missing on-screen hats.
 
 C# comments, including `///` documentation comments, get the same word and punctuation hats as plain text. Whitespace, preprocessor directives, disabled preprocessor text, and parser-generated missing tokens do not receive hats. C# parsing uses a full-document standalone Roslyn syntax tree, not project-specific preprocessor symbols.
 
@@ -75,9 +94,9 @@ The selection dialog captures the current map revision. If the document or viewp
 
 With Talon, the [community](https://github.com/talonhub/community) repository, and [cursorless-talon](https://github.com/cursorless-dev/cursorless) installed, the normal Cursorless grammar drives the hats:
 
-- `take air`, `take blue air`, `take blue wing air`, `take wing air`
+- `take act`, `take blue act`, `take blue wing act`, `take wing act`
 - `take alpha` (uppercase `A`) versus `take act` (lowercase `a`), using whatever alphabet you have configured
-- `chuck air` (delete, tidying the whitespace around it), `change air` (delete and leave the cursor there), `pre air` / `post air` (cursor before / after)
+- `chuck act` (delete, tidying the whitespace around it), `change act` (delete and leave the cursor there), `pre act` / `post act` (cursor before / after), `drink act` / `pour act` (start editing on a new line before / after the target), `clone act` (duplicate the target's line or explicitly named scope), and `round wrap act` (wrap the target in parentheses)
 - Lists and ranges: `take air and bat`, `chuck air past bat`, `take air until bat`, `change air between bat`
 - `this`, for example `chuck this`; with nothing selected it means the token at the cursor
 - Text scopes, on a hat or on `this`: `token`, `line`, `sub` (word within an identifier, split on `_` and camelCase), `char`, `block` (paragraph), `file`, `identifier`, and `paint` (non-whitespace run). For example `chuck line air`, `take block`, `change sub`. These are Cursorless's default spoken forms; yours come from `cursorless-settings` (for example, if `modifier_scope_types.csv` has `word, word`, say `word` instead of `sub`).
@@ -86,6 +105,8 @@ With Talon, the [community](https://github.com/talonhub/community) repository, a
 - Relative scopes: `chuck next line`, `take previous token`, `take next two tokens`, `take two lines` (this line and the next), `take next round`. From inside a pair, `next pair` skips the pairs nested inside it. A number needs a scope after it: `take line air and next two` is not Cursorless grammar, and Talon rejects it.
 - C# code scopes, from Roslyn: `funk`, `state`, `arg`, `arg list`, `call`, `callee`, `class`, `name`, `type`, `value`, `item`, `key`, `map`, `list`, `branch`, `condition`, `if state`, `lambda`, `attribute`, `comment`, and `string`. They work with every action, modifier, and ordinal above: `chuck funk`, `change arg`, `take state`, `take every arg`, `bring name air`, `take inside funk`, `chuck next state`, `take condition`. `item` also finds comma-separated items in any brackets or on a line with commas, in every file type.
 - `bring`, `move`, and `swap`: `bring air` (to the cursor), `bring air to bat`, `bring line air after bat` (bat is inferred to be a line too), `bring air and bat to cap`, `move air before bat`, `swap air with bat`. Inserted lines take the target's indentation and the file's line endings.
+- Editing actions: `drink` / `pour` create an editable line before / after a target; `clone` duplicates a target; `round wrap`, `curly wrap`, and other paired-delimiter forms wrap a target; `indent` / `dedent` add or remove one indentation level on each target line, using the Visual Studio tab/space and indentation-size settings; `comment` toggles line comments and `block comment` toggles block comments using Visual Studio's native language-aware commands; `join` joins the target line to the following line, or joins every line in a multi-line target.
+- Snippets: `snip if`, `snip class`, and other community snippet phrases insert the language-specific `.snippet` definition already resolved by Talon. The Visual Studio Talon context supplies `code.language` from the active file extension (C#, Razor/HTML, JavaScript, TypeScript, CSS/SCSS, SQL, JSON, Python, and Markdown), allowing the community snippet list to offer the matching definitions. Visual Studio's native snippet fields provide editable placeholders and the final cursor stop; Tab and Shift+Tab navigate the fields; Tab commits the session after the final placeholder. The Visual Studio Talon integration maps the community `snip next` command to Tab. No separate Visual Studio snippet catalogue is maintained.
 - Inheritance as in Cursorless: `chuck line air and bat` removes both lines
 - `toggle hats`
 
@@ -107,7 +128,7 @@ Talon also touches a signal file when a phrase starts. The extension keeps the h
 
 ### Limits
 
-- Only the commands above are implemented. Everything else is refused with an error: Talon logs it, the status bar shows it, and nothing is selected or edited. That includes other actions (`pour`, `drink`, `clone`, `wrap`, snippets, ...), code scopes in files other than C# (outside C# only `item` and the text scopes work), `void` (whitespace pairs), `sentence`, `url`, `head`/`tail`, `every line air past bat`, and vertical ranges. Because the whole Cursorless grammar becomes active in Visual Studio, expect those errors for anything not listed above.
+- Only the commands above are implemented. Everything else is refused with an error: Talon logs it, the status bar shows it, and nothing is selected or edited. Snippet insertion currently supports a single caret/selection destination and simple numbered/named placeholders. TextMate choice lists, placeholder transforms and nested placeholder expressions are not implemented yet. Insertion before or after another target and snippet wrappers (`wrapWithSnippet`) remain unsupported. Clipboard operations and other editing actions are also unsupported. Code scopes outside C# are limited to the HTML and JavaScript captures described above (other non-C# files still have `item` and text scopes only); `void` (whitespace pairs), `sentence`, `url`, `every line air past bat`, and vertical ranges also remain unsupported. Because the whole Cursorless grammar becomes active in Visual Studio, expect those errors for anything not listed above.
 - In CSS, SCSS, and LESS files `-` joins identifiers (as in Cursorless), so `margin-top` is one token with two `sub`s; elsewhere only `_` does.
 - Outside C#, pairs are matched as plain text. Cursorless's own rules for CSS, XML, and Markdown (for example, ignoring brackets inside comments) are not applied.
 - Only Cursorless command version 7 is accepted (cursorless-talon as of September 2026). A cursorless-talon that sends a different version is refused until it has been checked.

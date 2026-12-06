@@ -1,6 +1,6 @@
 # VoiceLauncherBlazor
 
-##Click to Install:
+## Click to Install:
 
 [![GitHub Release](https://img.shields.io/github/v/release/Mark-Phillipson/VoiceLauncherBlazor)](https://github.com/Mark-Phillipson/VoiceLauncherBlazor/releases/latest)
 
@@ -96,6 +96,7 @@ class Actions:
 - **Application Launcher**: Launch applications, folders, or websites by category or voice command.
 - **To-Do Section**: Basic task management.
 - **Accessibility**: Optimized for hands-free use with Talon Voice and Cursorless.
+- **Cursorless for Visual Studio 2026**: Experimental VSIX with visible-text hats, Cursorless editing commands, C# Roslyn scopes, targeted HTML and JavaScript/TypeScript captures, and native Visual Studio snippet insertion. See [the prototype guide](CursorlessVisualStudio/README.md) for supported commands, limitations, Talon setup, and current testing status.
 - **Hybrid Support**: Includes a Blazor Hybrid WinForms project for desktop integration (Windows Only).
  
 ## Screenshots
@@ -118,7 +119,7 @@ Below are examples of the WinForms Blazor hybrid application showing common work
 - **WinFormsApp**: Blazor Hybrid WinForms project (Windows-only).
 - **DataAccessLibrary**: EF Core with SQLite for data access.
 - **TestProjectxUnit**: Unit tests using XUnit.
-- **CursorlessVisualStudio**: Experimental VS 2026 extension with visible-text hats and C# string-word targeting; see the [prototype build and demo guide](CursorlessVisualStudio/README.md).
+- **CursorlessVisualStudio**: Experimental Visual Studio 2026 extension with visible-text hats, voice-driven editing, language captures, and native snippet integration; see the [prototype build and demo guide](CursorlessVisualStudio/README.md).
 
 > **Note:** The `TalonVoiceCommandsServer` project is deprecated; its folder remains for historical reference and is marked with `TalonVoiceCommandsServer/DEPRECATED.md`.
 
