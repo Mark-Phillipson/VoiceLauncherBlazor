@@ -55,6 +55,7 @@ namespace CursorlessVisualStudio
         private long revision;
         private long refreshRequestedAt;
         private bool disposed;
+        private bool postLayoutRefreshQueued;
         private string? lastWarning;
 
         public string Status { get; private set; } = "Cursorless: waiting for editor layout.";
@@ -337,7 +338,26 @@ namespace CursorlessVisualStudio
             // Re-colouring alone changes neither the text nor which text is visible.
             var viewportChanged = old.ViewportTop != current.ViewportTop || old.ViewportLeft != current.ViewportLeft
                 || old.ViewportWidth != current.ViewportWidth || old.ViewportHeight != current.ViewportHeight;
-            if (map == null || args.NewSnapshot != mapSnapshot || viewportChanged) Schedule();
+            if (map == null || args.NewSnapshot != mapSnapshot || viewportChanged)
+                QueueRefreshAfterLayout();
+        }
+
+        /// <summary>
+        /// Coalesces viewport refreshes and runs them only after Visual Studio has completed
+        /// the current (possibly nested) layout. This is important for large jumps to the
+        /// beginning or end of a document, where several layout events can be raised.
+        /// </summary>
+        private void QueueRefreshAfterLayout()
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            if (disposed || postLayoutRefreshQueued) return;
+            postLayoutRefreshQueued = true;
+            view.QueuePostLayoutAction(() =>
+            {
+                postLayoutRefreshQueued = false;
+                if (!disposed && !view.IsClosed && settings.Enabled)
+                    Schedule();
+            });
         }
 
         /// <summary>The current hats, moved through any edits made since they were computed.</summary>
@@ -422,8 +442,9 @@ namespace CursorlessVisualStudio
             if (disposed || !settings.Enabled || !view.VisualElement.IsVisible) return;
             if (view.InLayout)
             {
-                // Try again shortly rather than leaving out-of-date hats until the next change.
-                timer.Start();
+                // Wait for the current layout to finish instead of repeatedly sampling
+                // transient TextViewLines during a large scroll.
+                QueueRefreshAfterLayout();
                 return;
             }
             var currentRevision = revision;
@@ -473,7 +494,7 @@ namespace CursorlessVisualStudio
                     if (!ViewportIsStable(snapshot, viewportTop, viewportBottom, viewportLeft, viewportRight)
                         || (visible.Count == 0 && snapshot.Length > 0))
                     {
-                        timer.Start();
+                        QueueRefreshAfterLayout();
                         return;
                     }
 
