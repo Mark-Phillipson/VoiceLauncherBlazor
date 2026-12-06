@@ -145,7 +145,7 @@ Cursorless keeps its tests as language-neutral recorded fixtures: each YAML file
 
 ```powershell
 .\CursorlessVisualStudio\Get-CursorlessFixtures.ps1   # once: pinned upstream fixtures into a git-ignored folder
-dotnet test .\TestProjectxUnit\TestProjectxUnit.csproj --configuration Debug --filter FullyQualifiedName~CursorlessFixtureConformance --logger "console;verbosity=detailed"
+dotnet test .\CursorlessVisualStudio.Tests\CursorlessVisualStudio.Tests.csproj --configuration Debug --filter FullyQualifiedName~CursorlessFixtureConformance --logger "console;verbosity=detailed"
 ```
 
 Every fixture gets one of four outcomes:
@@ -164,7 +164,7 @@ The engine ports behaviour from the Cursorless engine (MIT licence, Copyright (c
 ## Focused tests
 
 ```powershell
-dotnet test .\TestProjectxUnit\TestProjectxUnit.csproj --configuration Debug --filter FullyQualifiedName~Cursorless
+dotnet test .\CursorlessVisualStudio.Tests\CursorlessVisualStudio.Tests.csproj --configuration Debug --filter FullyQualifiedName~Cursorless
 ```
 
 `CursorlessEngineTests` cover what the fixtures do not: CRLF documents, case-sensitive hats, edits expressed against the original document, and refusal of unimplemented features.
