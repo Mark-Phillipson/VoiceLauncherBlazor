@@ -259,6 +259,7 @@ namespace CursorlessVisualStudio
 
             private int ForwardQueryStatus(ref Guid commandGroup, uint commandCount, OLECMD[] commands, IntPtr commandText)
             {
+                ThreadHelper.ThrowIfNotOnUIThread();
                 if (nextTarget != null)
                     return nextTarget.QueryStatus(ref commandGroup, commandCount, commands, commandText);
                 return (int)Constants.OLECMDERR_E_NOTSUPPORTED;
@@ -282,10 +283,7 @@ namespace CursorlessVisualStudio
                     }
                 }
                 if (nextTarget != null)
-                {
-                    ThreadHelper.ThrowIfNotOnUIThread();
                     return nextTarget.Exec(ref commandGroup, commandId, executionOptions, input, output);
-                }
                 return (int)Constants.OLECMDERR_E_NOTSUPPORTED;
             }
 
