@@ -4,7 +4,7 @@ Requires the community repository (command client) and cursorless-talon. Spoken 
 alphabet, and hat colour/shape names all come from your existing Cursorless setup.
 """
 
-from talon import Context, Module, actions, cron, ui
+from talon import Context, Module, actions, cron, registry, ui
 
 mod = Module()
 ctx = Context()
@@ -48,19 +48,69 @@ class CodeActions:
         }.get(extension, "")
 
 
+def log_visual_studio_snippet_diagnostics(stage):
+    try:
+        app = ui.active_app()
+        extension = actions.win.file_ext()
+        language = actions.code.language()
+
+        print(
+            "[VS Cursorless snippets] "
+            f"{stage}: app={getattr(app, 'exe', None)!r}, "
+            f"extension={extension!r}, code.language={language!r}, "
+            f"context_tags={ctx.tags!r}"
+        )
+
+        # Community's get_snippet_names() returns internal snippet names, not spoken
+        # phrases. Log both the names and the active registry list for comparison.
+        try:
+            names = actions.user.get_snippet_names()
+            print(
+                "[VS Cursorless snippets] "
+                f"loaded_snippet_names={len(names)}, "
+                f"internal_name_if_present={'if' in names}"
+            )
+        except Exception as error:
+            print(f"[VS Cursorless snippets] get_snippet_names failed: {error!r}")
+
+        try:
+            snippet_list = registry.lists.get("user.snippet")
+            print(
+                "[VS Cursorless snippets] "
+                f"registry user.snippet={snippet_list!r}"
+            )
+        except Exception as error:
+            print(f"[VS Cursorless snippets] registry list inspection failed: {error!r}")
+
+        try:
+            snippets_named_if = actions.user.get_snippets("if")
+            print(
+                "[VS Cursorless snippets] "
+                f"get_snippets('if') returned {len(snippets_named_if)} item(s)"
+            )
+        except Exception as error:
+            print(f"[VS Cursorless snippets] get_snippets('if') failed: {error!r}")
+
+    except Exception as error:
+        print(f"[VS Cursorless snippets] diagnostic failed: {error!r}")
+
+
 def refresh_visual_studio_language_context():
     # Only refresh while Visual Studio is still the focused application.
     app = ui.active_app()
     if not app or not app.exe or not app.exe.lower().endswith("devenv.exe"):
+        print("[VS Cursorless snippets] delayed refresh skipped: Visual Studio is not active")
         return
 
     # Re-evaluate the language-dependent community snippet contexts after the
     # active document and its file extension have had time to settle.
     ctx.tags = []
     ctx.tags = VISUAL_STUDIO_TAGS
+    log_visual_studio_snippet_diagnostics("after delayed context refresh")
 
 
 def on_window_focus(*_):
+    print("[VS Cursorless snippets] Visual Studio/window focus event received; waiting 500ms")
     # Visual Studio can report focus before its active document is ready.
     cron.after("500ms", refresh_visual_studio_language_context)
 
