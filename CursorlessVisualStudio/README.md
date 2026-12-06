@@ -77,7 +77,7 @@ With Talon, the [community](https://github.com/talonhub/community) repository, a
 
 - `take air`, `take blue air`, `take blue wing air`, `take wing air`
 - `take alpha` (uppercase `A`) versus `take act` (lowercase `a`), using whatever alphabet you have configured
-- `chuck air` (delete, tidying the whitespace around it), `change air` (delete and leave the cursor there), `pre air` / `post air` (cursor before / after)
+- `chuck air` (delete, tidying the whitespace around it), `change air` (delete and leave the cursor there), `pre air` / `post air` (cursor before / after), `drink air` / `pour air` (start editing on a new line before / after the target), `clone air` (duplicate the target's line or explicitly named scope), and `round wrap air` (wrap the target in parentheses)
 - Lists and ranges: `take air and bat`, `chuck air past bat`, `take air until bat`, `change air between bat`
 - `this`, for example `chuck this`; with nothing selected it means the token at the cursor
 - Text scopes, on a hat or on `this`: `token`, `line`, `sub` (word within an identifier, split on `_` and camelCase), `char`, `block` (paragraph), `file`, `identifier`, and `paint` (non-whitespace run). For example `chuck line air`, `take block`, `change sub`. These are Cursorless's default spoken forms; yours come from `cursorless-settings` (for example, if `modifier_scope_types.csv` has `word, word`, say `word` instead of `sub`).
@@ -86,6 +86,7 @@ With Talon, the [community](https://github.com/talonhub/community) repository, a
 - Relative scopes: `chuck next line`, `take previous token`, `take next two tokens`, `take two lines` (this line and the next), `take next round`. From inside a pair, `next pair` skips the pairs nested inside it. A number needs a scope after it: `take line air and next two` is not Cursorless grammar, and Talon rejects it.
 - C# code scopes, from Roslyn: `funk`, `state`, `arg`, `arg list`, `call`, `callee`, `class`, `name`, `type`, `value`, `item`, `key`, `map`, `list`, `branch`, `condition`, `if state`, `lambda`, `attribute`, `comment`, and `string`. They work with every action, modifier, and ordinal above: `chuck funk`, `change arg`, `take state`, `take every arg`, `bring name air`, `take inside funk`, `chuck next state`, `take condition`. `item` also finds comma-separated items in any brackets or on a line with commas, in every file type.
 - `bring`, `move`, and `swap`: `bring air` (to the cursor), `bring air to bat`, `bring line air after bat` (bat is inferred to be a line too), `bring air and bat to cap`, `move air before bat`, `swap air with bat`. Inserted lines take the target's indentation and the file's line endings.
+- Editing actions: `drink` / `pour` create an editable line before / after a target; `clone` duplicates a target; `round wrap`, `curly wrap`, and other paired-delimiter forms wrap a target.
 - Inheritance as in Cursorless: `chuck line air and bat` removes both lines
 - `toggle hats`
 
@@ -107,7 +108,7 @@ Talon also touches a signal file when a phrase starts. The extension keeps the h
 
 ### Limits
 
-- Only the commands above are implemented. Everything else is refused with an error: Talon logs it, the status bar shows it, and nothing is selected or edited. That includes other actions (`pour`, `drink`, `clone`, `wrap`, snippets, ...), code scopes in files other than C# (outside C# only `item` and the text scopes work), `void` (whitespace pairs), `sentence`, `url`, `head`/`tail`, `every line air past bat`, and vertical ranges. Because the whole Cursorless grammar becomes active in Visual Studio, expect those errors for anything not listed above.
+- Only the commands above are implemented. Everything else is refused with an error: Talon logs it, the status bar shows it, and nothing is selected or edited. That includes other actions (snippets, clipboard operations, indentation/comment actions, ...), code scopes in files other than C# (outside C# only `item` and the text scopes work), `void` (whitespace pairs), `sentence`, `url`, `head`/`tail`, `every line air past bat`, and vertical ranges. Because the whole Cursorless grammar becomes active in Visual Studio, expect those errors for anything not listed above.
 - In CSS, SCSS, and LESS files `-` joins identifiers (as in Cursorless), so `margin-top` is one token with two `sub`s; elsewhere only `_` does.
 - Outside C#, pairs are matched as plain text. Cursorless's own rules for CSS, XML, and Markdown (for example, ignoring brackets inside comments) are not applied.
 - Only Cursorless command version 7 is accepted (cursorless-talon as of September 2026). A cursorless-talon that sends a different version is refused until it has been checked.
