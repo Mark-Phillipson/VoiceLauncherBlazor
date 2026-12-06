@@ -95,8 +95,10 @@ namespace TestProjectxUnit.Cursorless
         {
             var result = Run("insertCopyAfter", "// hello", Span(0, 3, 0, 8));
             Assert.Equal("// hello\n// hello", result.Document.Text);
-            Assert.Equal(new Selection(new Position(1, 0), new Position(1, 0)), Assert.Single(result.Selections));
-            Assert.Equal(Span(1, 0, 1, 8), Assert.Single(result.ThatTargets!).ContentRange);
+            Assert.Equal(new Selection(new Position(1, 0), new Position(1, 8)), Assert.Single(result.Selections));
+            var that = Assert.Single(result.ThatTargets!);
+            Assert.Equal(Span(1, 0, 1, 8), that.ContentRange);
+            Assert.Equal("UntypedTarget", that.TypeName);
         }
 
         [Fact]

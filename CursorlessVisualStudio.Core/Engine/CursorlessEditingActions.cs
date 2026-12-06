@@ -88,7 +88,7 @@ namespace CursorlessVisualStudio.Core.Engine
             var targetRanges = new TrackedRanges(targets.Select(target => target.ContentRange), open: false);
             var selections = new TrackedRanges(state.Selections.Select(selection => selection.Range), open: false);
             var newDocument = EditApplier.Apply(state.Document, normalized, targetRanges, selections);
-            var that = targetRanges.Ranges.Select((range, index) => Target.RawSelection(range, targets[index].IsReversed)).ToList();
+            var that = targetRanges.Ranges.Select((range, index) => Target.Untyped(range, targets[index].IsReversed, hasExplicitRange: true)).ToList();
             return new CommandResult(newDocument, CursorlessEngine.Reselect(state.Selections, selections), normalized, that);
         }
         public static CommandResult IndentLines(EditorState state, IReadOnlyList<Target> targets, bool indent)
@@ -125,7 +125,7 @@ namespace CursorlessVisualStudio.Core.Engine
             var selections = new TrackedRanges(state.Selections.Select(selection => selection.Range), open: false);
             var newDocument = EditApplier.Apply(state.Document, normalized, targetRanges, selections);
             var that = targetRanges.Ranges.Select((range, index) =>
-                Target.RawSelection(range, targets[index].IsReversed)).ToList();
+                Target.Untyped(range, targets[index].IsReversed, hasExplicitRange: true)).ToList();
             return new CommandResult(newDocument, CursorlessEngine.Reselect(state.Selections, selections), normalized, that);
         }
 
@@ -140,7 +140,7 @@ namespace CursorlessVisualStudio.Core.Engine
             var actualRanges = destinationEdits.Select((item, index) =>
                 item.UpdateRange(insertedRanges.Ranges[index], newDocument)).ToList();
             var cursors = actualRanges.Select(range => new Selection(range.Start, range.Start)).ToList();
-            var that = actualRanges.Select(range => Target.RawSelection(range, false)).ToList();
+            var that = actualRanges.Select(range => Target.Untyped(range, false, hasExplicitRange: true)).ToList();
             return new CommandResult(newDocument, cursors, edits, that);
         }
 
@@ -156,9 +156,11 @@ namespace CursorlessVisualStudio.Core.Engine
 
             var actualRanges = destinationEdits.Select((item, index) =>
                 item.UpdateRange(insertedRanges.Ranges[index], newDocument)).ToList();
-            var cursors = actualRanges.Select(range => new Selection(range.Start, range.Start)).ToList();
-            var copies = actualRanges.Select(range => Target.RawSelection(range, false)).ToList();
-            var originals = originalRanges.Ranges.Select((range, index) => Target.RawSelection(range, targets[index].IsReversed)).ToList();
+            var cursors = actualRanges.Select((range, index) => targets[index].ContentRange.IsEmpty
+                ? new Selection(range.End, range.End)
+                : Selection.FromRange(range, targets[index].IsReversed)).ToList();
+            var copies = actualRanges.Select(range => Target.Untyped(range, false, hasExplicitRange: true)).ToList();
+            var originals = originalRanges.Ranges.Select((range, index) => Target.Untyped(range, targets[index].IsReversed, hasExplicitRange: true)).ToList();
             return new CommandResult(newDocument, cursors, edits, copies, originals);
         }
 
@@ -186,7 +188,7 @@ namespace CursorlessVisualStudio.Core.Engine
             var normalized = edits.Select(edit => EditApplier.Normalize(state.Document, edit)).ToList();
             var newDocument = EditApplier.Apply(state.Document, normalized, trackedTargets, selections);
             var that = trackedTargets.Ranges.Select((range, index) =>
-                Target.RawSelection(range, targets[index].IsReversed)).ToList();
+                Target.Untyped(range, targets[index].IsReversed, hasExplicitRange: true)).ToList();
             return new CommandResult(newDocument, CursorlessEngine.Reselect(state.Selections, selections), normalized, that);
         }
     }

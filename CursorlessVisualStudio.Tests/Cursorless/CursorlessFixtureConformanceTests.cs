@@ -71,7 +71,7 @@ namespace TestProjectxUnit.Cursorless
             var passed = results.Where(result => result.Outcome == FixtureOutcome.Passed).Select(result => result.Name).ToList();
             var failed = results.Where(result => result.Outcome == FixtureOutcome.Failed).ToList();
 
-            var baselinePath = Path.Combine(repository, "TestProjectxUnit", "Cursorless", baselineFile);
+            var baselinePath = Path.Combine(repository, "CursorlessVisualStudio.Tests", "Cursorless", baselineFile);
             var baseline = File.Exists(baselinePath)
                 ? File.ReadAllLines(baselinePath).Where(line => line.Length > 0 && !line.StartsWith('#')).ToHashSet(StringComparer.Ordinal)
                 : new HashSet<string>(StringComparer.Ordinal);
@@ -116,7 +116,7 @@ namespace TestProjectxUnit.Cursorless
             for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory != null; directory = directory.Parent)
             {
                 if (Directory.Exists(Path.Combine(directory.FullName, "CursorlessVisualStudio"))
-                    && Directory.Exists(Path.Combine(directory.FullName, "TestProjectxUnit")))
+                    && Directory.Exists(Path.Combine(directory.FullName, "CursorlessVisualStudio.Tests")))
                     return directory.FullName;
             }
             throw new DirectoryNotFoundException("Could not find the repository root from the test output folder.");

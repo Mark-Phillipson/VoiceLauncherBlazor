@@ -4,7 +4,7 @@
 
 [![GitHub Release](https://img.shields.io/github/v/release/Mark-Phillipson/VoiceLauncherBlazor)](https://github.com/Mark-Phillipson/VoiceLauncherBlazor/releases/latest)
 
-A Blazor Server application designed for voice-controlled development and accessibility, integrating with Talon Voice and Cursorless for hands-free coding. It includes a To-Do section and maintains speech recognition database tables for enhanced voice coding functionality, such as custom IntelliSense and application launching. It also supports Talon command search/application launcher workflows so users can trigger app actions via voice.
+A Blazor Server application designed for voice-controlled development and accessibility, integrating with Talon Voice for hands-free coding. It includes a To-Do section and maintains speech recognition database tables for enhanced voice coding functionality, such as custom IntelliSense and application launching. It also supports Talon command search/application launcher workflows so users can trigger app actions via voice.
 
 ## Downloads
 
@@ -96,7 +96,6 @@ class Actions:
 - **Application Launcher**: Launch applications, folders, or websites by category or voice command.
 - **To-Do Section**: Basic task management.
 - **Accessibility**: Optimized for hands-free use with Talon Voice and Cursorless.
-- **Cursorless for Visual Studio 2026**: Experimental VSIX with visible-text hats, Cursorless editing commands, C# Roslyn scopes, targeted HTML and JavaScript/TypeScript captures, and native Visual Studio snippet insertion. See [the prototype guide](CursorlessVisualStudio/README.md) for supported commands, limitations, Talon setup, and current testing status.
 - **Hybrid Support**: Includes a Blazor Hybrid WinForms project for desktop integration (Windows Only).
  
 ## Screenshots
@@ -119,7 +118,8 @@ Below are examples of the WinForms Blazor hybrid application showing common work
 - **WinFormsApp**: Blazor Hybrid WinForms project (Windows-only).
 - **DataAccessLibrary**: EF Core with SQLite for data access.
 - **TestProjectxUnit**: Unit tests using XUnit.
-- **CursorlessVisualStudio**: Experimental Visual Studio 2026 extension with visible-text hats, voice-driven editing, language captures, and native snippet integration; see the [prototype build and demo guide](CursorlessVisualStudio/README.md).
+
+> **Independent Visual Studio prototype:** Cursorless Visual Studio lives in `CursorlessVisualStudio/` with its own `CursorlessVisualStudio.slnx` and `CursorlessVisualStudio.Tests` project. It is intentionally excluded from `VoiceLauncherBlazor.sln`.
 
 > **Note:** The `TalonVoiceCommandsServer` project is deprecated; its folder remains for historical reference and is marked with `TalonVoiceCommandsServer/DEPRECATED.md`.
 

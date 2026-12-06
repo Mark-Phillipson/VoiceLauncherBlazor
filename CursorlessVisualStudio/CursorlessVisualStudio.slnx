@@ -1,5 +1,6 @@
 <Solution>
   <Project Path="../CursorlessVisualStudio.Core/CursorlessVisualStudio.Core.csproj" />
+  <Project Path="../CursorlessVisualStudio.Tests/CursorlessVisualStudio.Tests.csproj" />
   <Project Path="CursorlessVisualStudio.csproj">
     <Deploy />
   </Project>
