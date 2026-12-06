@@ -429,6 +429,10 @@ namespace CursorlessVisualStudio
             var currentRevision = revision;
             var requestedAt = refreshRequestedAt;
             var snapshot = view.TextSnapshot;
+            var viewportTop = view.ViewportTop;
+            var viewportBottom = view.ViewportBottom;
+            var viewportLeft = view.ViewportLeft;
+            var viewportRight = view.ViewportRight;
             var isCSharp = snapshot.ContentType.IsOfType("CSharp");
             var visible = GetVisibleSpans(snapshot);
             var retained = TranslatePreviousTargets(snapshot);
@@ -466,7 +470,8 @@ namespace CursorlessVisualStudio
                     // intermediate viewport: it could replace the last good hats with an
                     // incomplete (or empty) set. Recheck the visible spans after computation
                     // and retry once the viewport has settled.
-                    if (view.InLayout || !VisibleSpansMatch(snapshot, visible))
+                    if (!ViewportIsStable(snapshot, viewportTop, viewportBottom, viewportLeft, viewportRight)
+                        || (visible.Count == 0 && snapshot.Length > 0))
                     {
                         timer.Start();
                         return;
@@ -515,14 +520,23 @@ namespace CursorlessVisualStudio
             }
         }
 
-        private bool VisibleSpansMatch(ITextSnapshot snapshot, IReadOnlyList<TextSpan> expected)
+        private bool ViewportIsStable(
+            ITextSnapshot snapshot,
+            double viewportTop,
+            double viewportBottom,
+            double viewportLeft,
+            double viewportRight)
         {
             if (view.IsClosed || view.InLayout || snapshot != view.TextSnapshot || view.TextViewLines.Count == 0)
                 return false;
 
-            var current = GetVisibleSpans(snapshot);
-            return current.Count == expected.Count
-                && current.Zip(expected, (left, right) => left.Start == right.Start && left.Length == right.Length).All(equal => equal);
+            // TextViewLines can report slightly different character spans at the top and
+            // bottom edges while Visual Studio settles its layout. The viewport bounds are
+            // the reliable signal that the user has stopped scrolling.
+            return Math.Abs(view.ViewportTop - viewportTop) < 0.5
+                && Math.Abs(view.ViewportBottom - viewportBottom) < 0.5
+                && Math.Abs(view.ViewportLeft - viewportLeft) < 0.5
+                && Math.Abs(view.ViewportRight - viewportRight) < 0.5;
         }
 
         private List<TextSpan> GetVisibleSpans(ITextSnapshot snapshot)
