@@ -21,7 +21,7 @@ namespace CursorlessVisualStudio
         private static string PrePhraseSignalPath => Path.Combine(DirectoryPath, "signals", "prePhrase");
         private static string DiagnosticPath => Path.Combine(DirectoryPath, "visual-studio.log");
 
-        private static void Log(string message)
+        internal static void Log(string message)
         {
             try
             {
