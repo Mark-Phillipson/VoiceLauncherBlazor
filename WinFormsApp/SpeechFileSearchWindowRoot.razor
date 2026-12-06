@@ -1,5 +1,4 @@
 @using Microsoft.AspNetCore.Components.Web
-@using System.Diagnostics
 @inject SpeechFileSearchService SearchService
 
 <style>
@@ -144,6 +143,10 @@
                     {
                         <div class="alert alert-danger" role="alert">@_errorMessage</div>
                     }
+                    @if (!string.IsNullOrWhiteSpace(_statusMessage))
+                    {
+                        <div class="alert alert-success" role="status" aria-live="polite">@_statusMessage</div>
+                    }
 
                     <section class="card border-secondary shadow-sm bg-dark text-light speech-search-results-card">
                         <div class="card-header border-secondary px-4 pt-4 bg-dark text-light">
@@ -201,7 +204,7 @@
                                                 var shortcutNumber = index + 1;
                                                 <button type="button" class="btn btn-outline-primary flex-shrink-0 speech-result-shortcut"
                                                         accesskey="@shortcutNumber" aria-keyshortcuts="@($"Alt+Shift+{shortcutNumber}")"
-                                                        aria-label="@($"Select result {shortcutNumber}: {fileName}")" @onclick="() => OpenFile(match)">
+                                                        aria-label="@($"Select result {shortcutNumber}: {fileName}")" @onclick="() => OpenFileAsync(match)">
                                                     Select <kbd class="speech-search-shortcut">@shortcutNumber</kbd>
                                                 </button>
                                             }
@@ -211,7 +214,7 @@
                                             }
                                             <button type="button"
                                                     class="list-group-item list-group-item-action text-start py-3 flex-grow-1 speech-file-result"
-                                                    aria-label="@($"Open {fileName}")" @onclick="() => OpenFile(match)">
+                                                    aria-label="@($"Open {fileName}")" @onclick="() => OpenFileAsync(match)">
                                                 <span class="d-block fw-semibold text-break">@HighlightFileName(fileName)</span>
                                                 <span class="d-block small speech-file-path text-break">@match.FullPath</span>
                                                 <span class="d-block small speech-file-modified">Modified: @modifiedDate</span>
@@ -226,6 +229,7 @@
 
 @code {
     [Parameter] public Func<Task<string?>>? RequestFolderAsync { get; set; }
+    [Parameter] public Func<string, bool, Task<string>>? SelectFileAsync { get; set; }
 
     private ElementReference _chooseFolderButton;
     private string _searchRoot = string.Empty;
@@ -233,6 +237,7 @@
     private FileSearchResult? _results;
     private CancellationTokenSource? _searchCancellation;
     private string? _errorMessage;
+    private string? _statusMessage;
     private bool _isSearching;
     private bool _includeSubfolders;
     private bool _openDirectly = true;
@@ -422,26 +427,23 @@
         return SearchAsync();
     }
 
-    private void OpenFile(FileSearchMatch match)
+    private async Task OpenFileAsync(FileSearchMatch match)
     {
+        _errorMessage = null;
+        _statusMessage = null;
+
+        if (SelectFileAsync is null)
+        {
+            _errorMessage = "File selection is unavailable. The file path is: " + match.FullPath;
+            return;
+        }
+
         try
         {
-            var startInfo = _openDirectly
-                ? new ProcessStartInfo(match.FullPath) { UseShellExecute = true }
-                : new ProcessStartInfo("explorer.exe")
-                {
-                    UseShellExecute = true
-                };
-
-            if (!_openDirectly)
-                startInfo.ArgumentList.Add($"/select,{match.FullPath}");
-
-            Process.Start(startInfo);
+            _statusMessage = await SelectFileAsync(match.FullPath, _openDirectly);
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException
-or System.ComponentModel.Win32Exception)
+        catch (Exception exception)
         {
-            _errorMessage = $"The file could not be opened: {exception.Message}";
+            _errorMessage = $"The file could not be opened or copied. You can still use this path: {match.FullPath}. Details: {exception.Message}";
         }
-    }
-}
+    }}
