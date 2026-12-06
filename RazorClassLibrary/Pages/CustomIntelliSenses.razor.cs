@@ -34,7 +34,6 @@ namespace RazorClassLibrary.Pages
 		[CascadingParameter] public IModalService? Modal { get; set; }
 		[Inject] IToastService? ToastService { get; set; }
 		[Inject] public required IJSRuntime JSRuntime { get; set; }
-		private int currentAcceleratorKey = 0;
 		[Inject]
 		public required CustomIntellisenseService CustomIntellisenseService { get; set; }
 		[Inject] public required ICustomIntelliSenseDataService CustomIntelliSenseDataService { get; set; }
@@ -66,7 +65,6 @@ namespace RazorClassLibrary.Pages
 		Language? language;
 		private CustomIntelliSense? customIntelliSenseCurrent;
 		private string temporaryAccessKey = string.Empty;
-		private int counter = 0;
 		private bool showExtras = false;
 		private SelectionModal? _selectionModal;
 		private string SelectionModalTitle { get; set; } = "Select";
