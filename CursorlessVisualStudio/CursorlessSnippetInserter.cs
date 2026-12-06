@@ -246,7 +246,7 @@ namespace CursorlessVisualStudio
                         commands[i].cmdf = (uint)(OLECMDF.OLECMDF_SUPPORTED | OLECMDF.OLECMDF_ENABLED);
                     return VSConstants.S_OK;
                 }
-                return nextTarget?.QueryStatus(ref commandGroup, commandCount, commands, commandText) ?? VSConstants.OLECMDERR_E_NOTSUPPORTED;
+                return ForwardQueryStatus(ref commandGroup, commandCount, commands, commandText);
             }
 
             private int ForwardQueryStatus(ref Guid commandGroup, uint commandCount, OLECMD[] commands, IntPtr commandText)
@@ -272,8 +272,9 @@ namespace CursorlessVisualStudio
                         return result;
                     }
                 }
-                return nextTarget?.Exec(ref commandGroup, commandId, executionOptions, input, output)
-                    ?? VSConstants.OLECMDERR_E_NOTSUPPORTED;
+                if (nextTarget != null)
+                    return nextTarget.Exec(ref commandGroup, commandId, executionOptions, input, output);
+                return (int)Constants.OLECMDERR_E_NOTSUPPORTED;
             }
 
             public void Dispose()
