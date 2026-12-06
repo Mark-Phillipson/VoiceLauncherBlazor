@@ -116,10 +116,12 @@ internal sealed class SpeechFileSearchWindowForm : Form
         {
             var startInfo = openDirectly
                 ? new System.Diagnostics.ProcessStartInfo(filePath) { UseShellExecute = true }
-                : new System.Diagnostics.ProcessStartInfo("explorer.exe") { UseShellExecute = true };
-
-            if (!openDirectly)
-                startInfo.ArgumentList.Add($"/select,{filePath}");
+                : new System.Diagnostics.ProcessStartInfo(
+                    "explorer.exe",
+                    $"/select,\"{filePath}\"")
+                {
+                    UseShellExecute = true
+                };
 
             System.Diagnostics.Process.Start(startInfo);
             opened = true;
