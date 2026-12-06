@@ -37,7 +37,7 @@ namespace TestProjectxUnit.Cursorless
 
             foreach (var scopeType in expected)
             {
-                Assert.Contains(captures.Iterations, item =>
+                Assert.Contains(captures.CodeScopes!.Iterations, item =>
                     item.ScopeType == scopeType
                     && document.GetText(item.Content) == "Hello <strong>world</strong>");
             }
