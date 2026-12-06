@@ -126,7 +126,8 @@ namespace CursorlessVisualStudio
             });
 
             if (!body.Contains("$end$")) body += "$end$";
-            var language = request.LanguageId == "javascript" ? "JavaScript"
+            var language = request.LanguageId == "javascript" || request.LanguageId == "javascriptreact" ? "JavaScript"
+                : request.LanguageId == "typescript" || request.LanguageId == "typescriptreact" ? "TypeScript"
                 : request.LanguageId == "html" ? "XML"
                 : request.LanguageId == "python" ? "Python"
                 : request.LanguageId == "csharp" ? "CSharp" : "text";
@@ -138,7 +139,7 @@ namespace CursorlessVisualStudio
             if (fieldOrder.Count > 0)
             {
                 builder.Append("<Declarations>");
-                foreach (var id in fieldOrder)
+                foreach (var id in fieldOrder.OrderBy(value => int.Parse(value.Substring("cursorlessField".Length))))
                 {
                     builder.Append("<Literal><ID>").Append(SecurityElement.Escape(id))
                         .Append("</ID><Default>").Append(SecurityElement.Escape(fields[id]))
