@@ -33,6 +33,27 @@ namespace CursorlessVisualStudio.Core.Engine
                 toggleLineCommentRanges: ranges);
         }
 
+        public static CommandResult ToggleBlockComment(EditorState state, IReadOnlyList<Target> targets)
+        {
+            var ranges = targets.Select(target => target.ContentRange)
+                .Where(range => !range.IsEmpty)
+                .OrderBy(range => range.Start)
+                .ToList();
+            var merged = new List<Range>();
+            foreach (var range in ranges)
+            {
+                if (merged.Count == 0 || range.Start > merged[merged.Count - 1].End)
+                    merged.Add(range);
+                else
+                {
+                    var previous = merged[merged.Count - 1];
+                    merged[merged.Count - 1] = new Range(previous.Start, range.End > previous.End ? range.End : previous.End);
+                }
+            }
+            return new CommandResult(state.Document, state.Selections, Array.Empty<TextEdit>(), targets,
+                toggleBlockCommentRanges: merged);
+        }
+
         private static Range LineRun(TextDocument document, int first, int last) =>
             new Range(new Position(first, 0), new Position(last, document.LineText(last).Length));
 
