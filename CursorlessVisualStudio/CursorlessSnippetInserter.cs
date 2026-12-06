@@ -49,9 +49,6 @@ namespace CursorlessVisualStudio
             if (!(textLines is IVsExpansion expansion))
                 throw new NotSupportedException("This Visual Studio editor does not expose native snippet expansion.");
 
-            if (viewAdapter.GetCaretPos(out var line, out var column) < 0)
-                throw new InvalidOperationException("Visual Studio could not determine the snippet insertion point.");
-
             var xml = ToVisualStudioSnippetXml(request);
             var snippetNode = ParseSnippetXml(xml);
             var languageGuid = request.LanguageId == "csharp" ? CSharpLanguageGuid : Guid.Empty;
