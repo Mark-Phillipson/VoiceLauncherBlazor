@@ -136,7 +136,8 @@ namespace CursorlessVisualStudio
                     : CSharpSyntaxTree.ParseText(SourceText.From(document.Text), new CSharpParseOptions(LanguageVersion.Preview)), document)
                 : languageId == "html"
                     ? HtmlLanguageCaptures.Create(document.Text, document)
-                    : languageId == "javascript"
+                    : languageId == "javascript" || languageId == "typescript"
+                        || languageId == "javascriptreact" || languageId == "typescriptreact"
                         ? JavaScriptLanguageCaptures.Create(document.Text, document)
                         : LanguageCaptures.None;
             var result = CursorlessEngine.Execute(command.Command,
