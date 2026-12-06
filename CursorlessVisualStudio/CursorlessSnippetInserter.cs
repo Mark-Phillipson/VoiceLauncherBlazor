@@ -20,6 +20,11 @@ namespace CursorlessVisualStudio
     /// <summary>Inserts Talon's already-resolved community snippet using Visual Studio's native expansion engine.</summary>
     internal static class CursorlessSnippetInserter
     {
+        private static readonly ConditionalWeakTable<IWpfTextView, ExpansionClient> ActiveClients =
+            new ConditionalWeakTable<IWpfTextView, ExpansionClient>();
+        private static readonly Guid StandardEditorCommandSet =
+            new Guid("1496A755-94DE-11D0-8C3F-00C04FC2AAE2");
+
         public static void Insert(IWpfTextView view, SnippetInsertionRequest request)
         {
             ThreadHelper.ThrowIfNotOnUIThread();
