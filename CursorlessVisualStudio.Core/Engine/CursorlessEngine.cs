@@ -116,23 +116,23 @@ namespace CursorlessVisualStudio.Core.Engine
                 case "editNewLineAfter":
                 {
                     CheckOptions(action, "target");
-                    var targets = context.Targets(Required(action, "target"), defaultToLine: true);
-                    return CursorlessEditingActions.EditNewLine(state, targets, name == "editNewLineBefore");
+                    var editingTargets = context.Targets(Required(action, "target"), defaultToLine: true);
+                    return CursorlessEditingActions.EditNewLine(state, editingTargets, name == "editNewLineBefore");
                 }
                 case "insertCopyBefore":
                 case "insertCopyAfter":
                 {
                     CheckOptions(action, "target");
-                    var targets = context.Targets(Required(action, "target"), defaultToLine: true);
-                    return CursorlessEditingActions.Clone(state, targets, name == "insertCopyBefore");
+                    var cloneTargets = context.Targets(Required(action, "target"), defaultToLine: true);
+                    return CursorlessEditingActions.Clone(state, cloneTargets, name == "insertCopyBefore");
                 }
                 case "wrapWithPairedDelimiter":
                 {
                     CheckOptions(action, "left", "right", "target");
                     var left = Text(action["left"]) ?? throw new FormatException("The wrap action has no left delimiter.");
                     var right = Text(action["right"]) ?? throw new FormatException("The wrap action has no right delimiter.");
-                    var targets = context.Targets(Required(action, "target"));
-                    return CursorlessEditingActions.Wrap(state, targets, left, right);
+                    var wrapTargets = context.Targets(Required(action, "target"));
+                    return CursorlessEditingActions.Wrap(state, wrapTargets, left, right);
                 }
                 case "replaceWithTarget":
                 case "moveToTarget":
