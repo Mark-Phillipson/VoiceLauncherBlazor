@@ -207,6 +207,7 @@ namespace CursorlessVisualStudio
 
             public void SetSession(IVsExpansionSession? value)
             {
+                ThreadHelper.ThrowIfNotOnUIThread();
                 if (ended)
                 {
                     Dispose();
@@ -218,6 +219,7 @@ namespace CursorlessVisualStudio
 
             public int EndExpansion()
             {
+                ThreadHelper.ThrowIfNotOnUIThread();
                 ended = true;
                 session = null;
                 Dispose();
@@ -280,7 +282,10 @@ namespace CursorlessVisualStudio
                     }
                 }
                 if (nextTarget != null)
+                {
+                    ThreadHelper.ThrowIfNotOnUIThread();
                     return nextTarget.Exec(ref commandGroup, commandId, executionOptions, input, output);
+                }
                 return (int)Constants.OLECMDERR_E_NOTSUPPORTED;
             }
 
