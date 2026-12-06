@@ -12,7 +12,7 @@ namespace CursorlessVisualStudio.Core.Engine
         {
             Body = body ?? throw new ArgumentNullException(nameof(body));
             Substitutions = substitutions ?? throw new ArgumentNullException(nameof(substitutions));
-            InsertionRange = insertionRange ?? throw new ArgumentNullException(nameof(insertionRange));
+            InsertionRange = insertionRange;
             LanguageId = languageId ?? throw new ArgumentNullException(nameof(languageId));
         }
 
