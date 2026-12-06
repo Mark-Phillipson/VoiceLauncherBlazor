@@ -4,7 +4,7 @@ Requires the community repository (command client) and cursorless-talon. Spoken 
 alphabet, and hat colour/shape names all come from your existing Cursorless setup.
 """
 
-from talon import Context, Module
+from talon import Context, Module, actions
 
 mod = Module()
 ctx = Context()
@@ -27,3 +27,7 @@ class UserActions:
     def command_server_directory() -> str:
         # Must match the directory created by the Visual Studio extension.
         return "visual-studio-command-server"
+
+    def move_cursor_to_next_snippet_stop():
+        # Let Visual Studio's active native snippet session move to the next placeholder.
+        actions.key("tab")
