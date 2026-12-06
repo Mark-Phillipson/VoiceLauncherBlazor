@@ -74,10 +74,12 @@ def log_visual_studio_snippet_diagnostics(stage):
             print(f"[VS Cursorless snippets] get_snippet_names failed: {error!r}")
 
         try:
-            snippet_list = registry.lists.get("user.snippet")
+            snippet_lists = registry.lists.get("user.snippet", [])
+            active_snippet_list = snippet_lists[-1] if snippet_lists else None
             print(
                 "[VS Cursorless snippets] "
-                f"registry user.snippet={snippet_list!r}"
+                f"registered user.snippet contexts={len(snippet_lists)}, "
+                f"active user.snippet={active_snippet_list!r}"
             )
         except Exception as error:
             print(f"[VS Cursorless snippets] registry list inspection failed: {error!r}")
