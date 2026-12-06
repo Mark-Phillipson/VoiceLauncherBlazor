@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using CursorlessVisualStudio.Core;
@@ -20,6 +19,22 @@ namespace CursorlessVisualStudio
 
         private static string DirectoryPath => Path.Combine(Path.GetTempPath(), DirectoryName);
         private static string PrePhraseSignalPath => Path.Combine(DirectoryPath, "signals", "prePhrase");
+        private static string DiagnosticPath => Path.Combine(DirectoryPath, "visual-studio.log");
+
+        private static void Log(string message)
+        {
+            try
+            {
+                Directory.CreateDirectory(DirectoryPath);
+                File.AppendAllText(DiagnosticPath,
+                    $"{DateTime.UtcNow:O} {message}{Environment.NewLine}",
+                    new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+            }
+            catch
+            {
+                // Diagnostics must never interfere with command execution.
+            }
+        }
 
         /// <summary>Talon only talks to the IDE once this directory exists.</summary>
         public static void EnsureDirectory()
@@ -54,10 +69,11 @@ namespace CursorlessVisualStudio
             var requestPath = Path.Combine(DirectoryPath, "request.json");
             string? uuid = null;
             string? error = null;
+            Log("Command trigger received.");
             try
             {
                 var info = new FileInfo(requestPath);
-                if (!info.Exists) return "No Talon request is waiting.";
+                if (!info.Exists) { Log("Trigger received, but request.json was missing."); return "No Talon request is waiting."; }
                 if (info.Length > MaxRequestBytes) throw new InvalidOperationException("The Talon request is too large.");
                 if (DateTime.UtcNow - info.LastWriteTimeUtc > RequestLifetime)
                     throw new InvalidOperationException("The Talon request is out of date and was ignored.");
@@ -67,14 +83,16 @@ namespace CursorlessVisualStudio
                     json = reader.ReadToEnd();
                 var request = CommandServerRequest.Parse(json);
                 uuid = request.Uuid;
+                Log($"Request parsed (uuid: {uuid}). Executing command.");
                 run(CursorlessCommandReader.Read(request));
+                Log($"Command execution completed (uuid: {uuid}).");
             }
-            catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException
-                || exception is FormatException || exception is NotSupportedException || exception is ArgumentException
-                || exception is KeyNotFoundException || exception is InvalidOperationException
-                || exception is Core.Engine.CursorlessCommandException)
+            catch (Exception exception)
             {
+                // A missed exception here leaves Talon waiting until its RPC timeout. Always
+                // record unexpected failures and continue to the response-writing path.
                 error = exception.Message;
+                Log($"Command failed (uuid: {uuid ?? "unparsed"}): {exception}");
             }
             // Without a uuid there is nothing Talon would accept as a reply; it reports its own timeout.
             if (uuid != null)
@@ -82,10 +100,12 @@ namespace CursorlessVisualStudio
                 try
                 {
                     WriteResponse(CommandServerResponse.Create(uuid, error));
+                    Log($"Response written (uuid: {uuid}, error: {error ?? "none"}).");
                 }
-                catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException)
+                catch (Exception exception)
                 {
                     error = "Could not reply to Talon: " + exception.Message;
+                    Log($"Response write failed (uuid: {uuid}): {exception}");
                 }
             }
             return error;
