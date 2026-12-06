@@ -116,7 +116,7 @@ namespace TestProjectxUnit.Cursorless
             for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory != null; directory = directory.Parent)
             {
                 if (Directory.Exists(Path.Combine(directory.FullName, "CursorlessVisualStudio"))
-                    && Directory.Exists(Path.Combine(directory.FullName, "TestProjectxUnit")))
+                    && Directory.Exists(Path.Combine(directory.FullName, "CursorlessVisualStudio.Tests")))
                     return directory.FullName;
             }
             throw new DirectoryNotFoundException("Could not find the repository root from the test output folder.");
