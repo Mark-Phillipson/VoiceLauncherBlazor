@@ -565,25 +565,24 @@ namespace CursorlessVisualStudio
             var spans = new List<TextSpan>();
             foreach (var line in view.TextViewLines)
             {
-                if (line.TextTop - 6 < view.ViewportTop || line.TextTop >= view.ViewportBottom) continue;
-                var left = line.GetBufferPositionFromXCoordinate(view.ViewportLeft);
-                var right = line.GetBufferPositionFromXCoordinate(view.ViewportRight);
-                var start = left?.Position ?? (view.ViewportLeft <= line.Left ? line.Start.Position : line.End.Position);
-                var end = right?.Position + 1 ?? line.End.Position;
-                for (var position = start; position < Math.Min(end, line.End.Position);)
-                {
-                    var element = line.GetTextElementSpan(new SnapshotPoint(snapshot, position));
-                    var bounds = line.GetCharacterBounds(element.Start);
-                    var mapped = view.BufferGraph.MapUpToSnapshot(element, SpanTrackingMode.EdgeExclusive, view.VisualSnapshot);
-                    if (mapped.Count > 0 && bounds.Right > view.ViewportLeft && bounds.Left < view.ViewportRight)
-                    {
-                        var span = new TextSpan(element.Start.Position, element.Length);
-                        if (spans.Count > 0 && spans[spans.Count - 1].End == span.Start)
-                            spans[spans.Count - 1] = TextSpan.FromBounds(spans[spans.Count - 1].Start, span.End);
-                        else spans.Add(span);
-                    }
-                    position = Math.Max(position + 1, element.End.Position);
-                }
+                // Use the full line bounds rather than TextTop. TextTop is the glyph baseline
+                // and can sit just outside the viewport for a partially visible first/last line.
+                // The old TextTop +/- 6 filter could therefore discard the only usable lines
+                // during a jump to the document boundaries, especially at the final viewport.
+                if (line.Bottom <= view.ViewportTop || line.Top >= view.ViewportBottom) continue;
+
+                // Include the complete visible line. Visual Studio clips adornments to the
+                // viewport, while using the whole line avoids fragile X-coordinate-to-buffer
+                // conversions at the left/right edges and in projection buffers (Razor/HTML).
+                var start = line.Start.Position;
+                var end = line.End.Position;
+                if (end <= start) continue;
+
+                var span = new TextSpan(start, end - start);
+                if (spans.Count > 0 && spans[spans.Count - 1].End == span.Start)
+                    spans[spans.Count - 1] = TextSpan.FromBounds(spans[spans.Count - 1].Start, span.End);
+                else
+                    spans.Add(span);
             }
             return spans;
         }
