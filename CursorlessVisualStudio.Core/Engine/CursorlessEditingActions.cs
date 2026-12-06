@@ -1,0 +1,69 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace CursorlessVisualStudio.Core.Engine
+{
+    /// <summary>Text-editing actions that operate on resolved Cursorless targets.</summary>
+    internal static class CursorlessEditingActions
+    {
+        public static CommandResult EditNewLine(EditorState state, IReadOnlyList<Target> targets, bool before)
+        {
+            var mode = before ? "before" : "after";
+            var destinationEdits = targets.Select(target =>
+                new Destination(state.Document, target, mode).ConstructChangeEdit(string.Empty)).ToList();
+            var edits = destinationEdits.Select(item => EditApplier.Normalize(state.Document, item.Edit)).ToList();
+            var insertedRanges = new TrackedRanges(destinationEdits.Select(item => item.Edit.Range), open: true);
+            var newDocument = EditApplier.Apply(state.Document, edits, insertedRanges);
+            var cursors = insertedRanges.Ranges.Select(range => new Selection(range.Start, range.Start)).ToList();
+            var that = insertedRanges.Ranges.Select(range => Target.RawSelection(range, false)).ToList();
+            return new CommandResult(newDocument, cursors, edits, that);
+        }
+
+        public static CommandResult Clone(EditorState state, IReadOnlyList<Target> targets, bool before)
+        {
+            var mode = before ? "before" : "after";
+            var destinationEdits = targets.Select(target =>
+                new Destination(state.Document, target, mode).ConstructChangeEdit(state.Document.GetText(target.ContentRange))).ToList();
+            var edits = destinationEdits.Select(item => EditApplier.Normalize(state.Document, item.Edit)).ToList();
+            var insertedRanges = new TrackedRanges(destinationEdits.Select(item => item.Edit.Range), open: true);
+            var originalRanges = new TrackedRanges(targets.Select(target => target.ContentRange), open: false);
+            var newDocument = EditApplier.Apply(state.Document, edits, insertedRanges, originalRanges);
+
+            var cursors = insertedRanges.Ranges.Select(range => new Selection(range.Start, range.Start)).ToList();
+            var copies = insertedRanges.Ranges.Select(range => Target.RawSelection(range, false)).ToList();
+            var originals = originalRanges.Ranges.Select((range, index) => Target.RawSelection(range, targets[index].IsReversed)).ToList();
+            return new CommandResult(newDocument, cursors, edits, copies, originals);
+        }
+
+        public static CommandResult Wrap(EditorState state, IReadOnlyList<Target> targets, string left, string right)
+        {
+            if (left == null) throw new ArgumentNullException(nameof(left));
+            if (right == null) throw new ArgumentNullException(nameof(right));
+
+            var edits = new List<TextEdit>();
+            var trackedTargets = new TrackedRanges(targets.Select(target => target.ContentRange), open: true);
+            var selections = new TrackedRanges(state.Selections.Select(selection => selection.Range), open: false);
+
+            foreach (var target in targets)
+            {
+                var range = target.ContentRange;
+                if (range.IsEmpty)
+                {
+                    edits.Add(new TextEdit(new Range(range.Start, range.Start), left + right));
+                }
+                else
+                {
+                    edits.Add(new TextEdit(new Range(range.Start, range.Start), left));
+                    edits.Add(new TextEdit(new Range(range.End, range.End), right));
+                }
+            }
+
+            var normalized = edits.Select(edit => EditApplier.Normalize(state.Document, edit)).ToList();
+            var newDocument = EditApplier.Apply(state.Document, normalized, trackedTargets, selections);
+            var that = trackedTargets.Ranges.Select((range, index) =>
+                Target.RawSelection(range, targets[index].IsReversed)).ToList();
+            return new CommandResult(newDocument, CursorlessEngine.Reselect(state.Selections, selections), normalized, that);
+        }
+    }
+}
