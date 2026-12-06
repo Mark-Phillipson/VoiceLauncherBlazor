@@ -240,14 +240,20 @@ namespace CursorlessVisualStudio
                         var id = (VSConstants.VSStd2KCmdID)commands[i].cmdID;
                         if (id != VSConstants.VSStd2KCmdID.TAB && id != VSConstants.VSStd2KCmdID.BACKTAB
                             && id != VSConstants.VSStd2KCmdID.RETURN && id != VSConstants.VSStd2KCmdID.CANCEL)
-                            return nextTarget?.QueryStatus(ref commandGroup, commandCount, commands, commandText)
-                                ?? (int)Constants.OLECMDERR_E_NOTSUPPORTED;
+                            return ForwardQueryStatus(ref commandGroup, commandCount, commands, commandText);
                     }
                     for (var i = 0; i < commandCount; i++)
                         commands[i].cmdf = (uint)(OLECMDF.OLECMDF_SUPPORTED | OLECMDF.OLECMDF_ENABLED);
                     return VSConstants.S_OK;
                 }
                 return nextTarget?.QueryStatus(ref commandGroup, commandCount, commands, commandText) ?? VSConstants.OLECMDERR_E_NOTSUPPORTED;
+            }
+
+            private int ForwardQueryStatus(ref Guid commandGroup, uint commandCount, OLECMD[] commands, IntPtr commandText)
+            {
+                if (nextTarget != null)
+                    return nextTarget.QueryStatus(ref commandGroup, commandCount, commands, commandText);
+                return (int)Constants.OLECMDERR_E_NOTSUPPORTED;
             }
 
             public int Exec(ref Guid commandGroup, uint commandId, uint executionOptions, IntPtr input, IntPtr output)
