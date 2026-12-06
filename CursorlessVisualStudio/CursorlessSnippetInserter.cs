@@ -82,12 +82,12 @@ namespace CursorlessVisualStudio
             var fields = new Dictionary<string, string>(StringComparer.Ordinal);
             var fieldOrder = new List<string>();
             var nextNamedField = 1;
-            var maxNumericField = Regex.Matches(request.Body, @"(?<!\\)\\$\\{?(\\d+)")
+            var maxNumericField = Regex.Matches(request.Body, @"(?<!\\)\$\{?(\d+)")
                 .Cast<Match>().Select(match => int.TryParse(match.Groups[1].Value, out var value) ? value : 0)
                 .DefaultIfEmpty(0).Max();
 
             var expression = new Regex(
-                @"(?<!\\\\)\\$\\{(?<number>\\d+)(?::(?<numberDefault>[^}]*))?\\}|(?<!\\\\)\\$(?<simpleNumber>\\d+)|(?<!\\\\)\\$\\{(?<name>[A-Za-z_][A-Za-z0-9_]*)(?::(?<nameDefault>[^}]*))?\\}|(?<!\\\\)\\$(?<simpleName>[A-Za-z_][A-Za-z0-9_]*)",
+                @"(?<!\\)\$\{(?<number>\d+)(?::(?<numberDefault>[^}]*))?\}|(?<!\\)\$(?<simpleNumber>\d+)|(?<!\\)\$\{(?<name>[A-Za-z_][A-Za-z0-9_]*)(?::(?<nameDefault>[^}]*))?\}|(?<!\\)\$(?<simpleName>[A-Za-z_][A-Za-z0-9_]*)",
                 RegexOptions.Compiled);
 
             var body = expression.Replace(request.Body, match =>
