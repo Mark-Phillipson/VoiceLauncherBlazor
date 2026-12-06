@@ -25,7 +25,7 @@ namespace CursorlessVisualStudio.Core.Engine
     /// <summary>Matches Cursorless getPreferredSnippet for the custom/list payloads sent by Talon.</summary>
     internal static class CursorlessSnippetResolver
     {
-        public static SnippetInsertionRequest Resolve(JObject description, string languageId)
+        public static SnippetInsertionRequest Resolve(JObject description, string languageId, Position position)
         {
             if (description == null) throw new ArgumentNullException(nameof(description));
             if (languageId == null) throw new ArgumentNullException(nameof(languageId));
@@ -62,7 +62,7 @@ namespace CursorlessVisualStudio.Core.Engine
                 }
             }
 
-            return new SnippetInsertionRequest(body!, values, new Position(0, 0), languageId);
+            return new SnippetInsertionRequest(body!, values, position, languageId);
         }
 
         private static JObject SelectLanguageSnippet(JObject description, string languageId)
