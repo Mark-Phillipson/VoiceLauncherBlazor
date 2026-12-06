@@ -1,6 +1,8 @@
 @using RazorClassLibrary.Models
 @using System
 @using System.Linq
+@using System.Threading
+@using System.Threading.Tasks
 @inject IJSRuntime JSRuntime
 @namespace RazorClassLibrary.Components
 @implements IDisposable
@@ -196,6 +198,7 @@
         FilterText = string.Empty;
         _latestInputValue = string.Empty;
         _inputRevision++;
+        CancelPendingAutoSelection();
         _filterResetVersion++;
         _previousItemsReference = Items;
     }
