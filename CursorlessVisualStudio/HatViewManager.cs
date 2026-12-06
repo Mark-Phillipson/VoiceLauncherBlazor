@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -256,8 +257,9 @@ namespace CursorlessVisualStudio
                 var span = new SnapshotSpan(snapshot, start, Math.Max(0, end - start));
                 view.VisualElement.Focus();
                 view.Selection.Select(span, isReversed: false);
-                ErrorHandler.ThrowOnFailure(commandTarget.Exec(
-                    ref commandGroup, 49, 0, IntPtr.Zero, IntPtr.Zero));
+                var result = commandTarget.Exec(
+                    ref commandGroup, 49, 0, IntPtr.Zero, IntPtr.Zero);
+                if (result < 0) Marshal.ThrowExceptionForHR(result);
             }
         }
 
@@ -458,6 +460,18 @@ namespace CursorlessVisualStudio
                     }, cancellation.Token);
                     await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync(cancellation.Token);
                     if (disposed || revision != currentRevision || snapshot != view.TextSnapshot) return;
+
+                    // A large scroll can raise several layout events while Visual Studio is
+                    // rebuilding TextViewLines. Do not publish a map calculated from an
+                    // intermediate viewport: it could replace the last good hats with an
+                    // incomplete (or empty) set. Recheck the visible spans after computation
+                    // and retry once the viewport has settled.
+                    if (view.InLayout || !VisibleSpansMatch(snapshot, visible))
+                    {
+                        timer.Start();
+                        return;
+                    }
+
                     syntaxTree = result.Tree;
                     sourceText = result.Source;
                     syntaxSnapshot = snapshot;
@@ -499,6 +513,16 @@ namespace CursorlessVisualStudio
                     if (ReferenceEquals(pending, cancellation)) pending = null;
                 }
             }
+        }
+
+        private bool VisibleSpansMatch(ITextSnapshot snapshot, IReadOnlyList<TextSpan> expected)
+        {
+            if (view.IsClosed || view.InLayout || snapshot != view.TextSnapshot || view.TextViewLines.Count == 0)
+                return false;
+
+            var current = GetVisibleSpans(snapshot);
+            return current.Count == expected.Count
+                && current.Zip(expected, (left, right) => left.Start == right.Start && left.Length == right.Length).All(equal => equal);
         }
 
         private List<TextSpan> GetVisibleSpans(ITextSnapshot snapshot)
