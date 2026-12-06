@@ -266,7 +266,7 @@ namespace CursorlessVisualStudio
                 {
                     var id = (VSConstants.VSStd2KCmdID)commandId;
                     if (id == VSConstants.VSStd2KCmdID.TAB)
-                        return session.GoToNextExpansionField(0);
+                        return session.GoToNextExpansionField(1);
                     if (id == VSConstants.VSStd2KCmdID.BACKTAB)
                         return session.GoToPreviousExpansionField();
                     if (id == VSConstants.VSStd2KCmdID.RETURN || id == VSConstants.VSStd2KCmdID.CANCEL)
