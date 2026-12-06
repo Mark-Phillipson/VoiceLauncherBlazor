@@ -7,6 +7,47 @@ namespace CursorlessVisualStudio.Core.Engine
     /// <summary>Text-editing actions that operate on resolved Cursorless targets.</summary>
     internal static class CursorlessEditingActions
     {
+        public static CommandResult IndentLines(EditorState state, IReadOnlyList<Target> targets, bool indent)
+        {
+            var lineNumbers = new SortedSet<int>();
+            foreach (var target in targets)
+                for (var line = target.ContentRange.Start.Line; line <= target.ContentRange.End.Line; line++)
+                    lineNumbers.Add(line);
+
+            var edits = new List<TextEdit>();
+            foreach (var lineNumber in lineNumbers)
+            {
+                var lineRange = state.Document.LineRange(lineNumber);
+                var lineText = state.Document.LineText(lineNumber);
+                if (indent)
+                {
+                    edits.Add(new TextEdit(Range.Empty(lineRange.Start), state.Document.IndentUnit));
+                }
+                else
+                {
+                    var removeLength = 0;
+                    while (removeLength < state.Document.IndentUnit.Length
+                        && removeLength < lineText.Length
+                        && lineText[removeLength] == state.Document.IndentUnit[removeLength])
+                        removeLength++;
+                    if (removeLength > 0)
+                        edits.Add(new TextEdit(new Range(lineRange.Start,
+                            new Position(lineNumber, removeLength)), string.Empty));
+                }
+            }
+
+            if (edits.Count == 0)
+                return new CommandResult(state.Document, state.Selections, edits, targets);
+
+            var normalized = edits.Select(edit => EditApplier.Normalize(state.Document, edit)).ToList();
+            var targetRanges = new TrackedRanges(targets.Select(target => target.ContentRange), open: false);
+            var selections = new TrackedRanges(state.Selections.Select(selection => selection.Range), open: false);
+            var newDocument = EditApplier.Apply(state.Document, normalized, targetRanges, selections);
+            var that = targetRanges.Ranges.Select((range, index) =>
+                Target.RawSelection(range, targets[index].IsReversed)).ToList();
+            return new CommandResult(newDocument, CursorlessEngine.Reselect(state.Selections, selections), normalized, that);
+        }
+
         public static CommandResult EditNewLine(EditorState state, IReadOnlyList<Target> targets, bool before)
         {
             var mode = before ? "before" : "after";
