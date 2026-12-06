@@ -37,6 +37,31 @@ namespace TestProjectxUnit.Cursorless
         }
 
         [Fact]
+        public void Indent_AddsOneIndentationLevelToTheTargetLine()
+        {
+            var result = Run("indentLine", "    hello", Span(0, 4, 0, 9));
+
+            Assert.Equal("        hello", result.Document.Text);
+        }
+
+        [Fact]
+        public void Dedent_RemovesOneIndentationLevelFromTheTargetLine()
+        {
+            var result = Run("outdentLine", "        hello", Span(0, 8, 0, 13));
+
+            Assert.Equal("    hello", result.Document.Text);
+        }
+
+        [Fact]
+        public void Indent_MultipleLineTarget_IndentsEachLineOnlyOnce()
+        {
+            var text = "one\ntwo\nthree";
+            var result = Run("indentLine", text, Span(0, 0, 2, 5));
+
+            Assert.Equal("    one\n    two\n    three", result.Document.Text);
+        }
+
+        [Fact]
         public void Wrap_AddsBothDelimitersWithoutMovingTheEditorSelection()
         {
             var originalSelection = new Selection(new Position(0, 0), new Position(0, 0));
