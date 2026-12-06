@@ -45,7 +45,7 @@ C# comments, including `///` documentation comments, get the same word and punct
 
 ## Build
 
-Prerequisites: the stable **.NET 10 SDK** required by the repository, Visual Studio 2026 with the **Visual Studio SDK**, and .NET Framework 4.8 targeting support. A .NET 10 RC alone does not satisfy the repository SDK pin.
+Prerequisites: the stable **.NET 11 SDK** pinned by the repository, Visual Studio 2026 with the **Visual Studio SDK**, and .NET Framework 4.8 targeting support. A .NET 10 RC alone does not satisfy the repository SDK pin.
 
 Run from the repository root.
 
