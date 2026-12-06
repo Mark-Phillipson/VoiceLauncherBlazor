@@ -91,7 +91,7 @@ namespace CursorlessVisualStudio.Core.Engine
         {
             "setSelection", "setSelectionBefore", "setSelectionAfter", "clearAndSetSelection", "remove",
             "replaceWithTarget", "moveToTarget", "swapTargets", "scrollToTop", "scrollToCenter", "scrollToBottom",
-            "editNewLineBefore", "editNewLineAfter", "insertCopyBefore", "insertCopyAfter", "wrapWithPairedDelimiter"
+            "editNewLineBefore", "editNewLineAfter", "insertCopyBefore", "insertCopyAfter", "wrapWithPairedDelimiter", "indentLine", "outdentLine"
         };
 
         public static CommandResult Execute(JObject command, EditorState state, IHatLookup hats)
@@ -112,6 +112,13 @@ namespace CursorlessVisualStudio.Core.Engine
 
             switch (name)
             {
+                case "indentLine":
+                case "outdentLine":
+                {
+                    CheckOptions(action, "target");
+                    var indentationTargets = context.Targets(Required(action, "target"), defaultToLine: true);
+                    return CursorlessEditingActions.IndentLines(state, indentationTargets, name == "indentLine");
+                }
                 case "editNewLineBefore":
                 case "editNewLineAfter":
                 {
