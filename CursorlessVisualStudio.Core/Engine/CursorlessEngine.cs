@@ -117,7 +117,7 @@ namespace CursorlessVisualStudio.Core.Engine
                 case "toggleBlockComment":
                 {
                     CheckOptions(action, "target");
-                    var blockCommentTargets = context.Targets(Required(action, "target"), defaultToLine: true);
+                    var blockCommentTargets = context.Targets(Required(action, "target"));
                     return CursorlessEditingActions.ToggleBlockComment(state, blockCommentTargets);
                 }
                 case "toggleLineComment":
