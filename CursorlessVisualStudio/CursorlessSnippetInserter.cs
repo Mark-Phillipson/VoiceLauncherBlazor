@@ -25,11 +25,12 @@ namespace CursorlessVisualStudio
             ThreadHelper.ThrowIfNotOnUIThread();
 
             var snapshot = view.TextBuffer.CurrentSnapshot;
-            var offset = request.Position.Line < 0 || request.Position.Line >= snapshot.LineCount
-                ? throw new InvalidOperationException("The snippet insertion position is outside the document.")
-                : snapshot.GetLineFromLineNumber(request.Position.Line).Start.Position + request.Position.Character;
-            if (offset < 0 || offset > snapshot.Length)
+            if (request.Position.Line < 0 || request.Position.Line >= snapshot.LineCount)
                 throw new InvalidOperationException("The snippet insertion position is outside the document.");
+            var insertionLine = snapshot.GetLineFromLineNumber(request.Position.Line);
+            if (request.Position.Character < 0 || request.Position.Character > insertionLine.Length)
+                throw new InvalidOperationException("The snippet insertion position is outside the document.");
+            var offset = insertionLine.Start.Position + request.Position.Character;
 
             view.VisualElement.Focus();
             view.Caret.MoveTo(new SnapshotPoint(snapshot, offset));
