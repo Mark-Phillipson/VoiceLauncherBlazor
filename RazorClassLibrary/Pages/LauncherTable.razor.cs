@@ -435,7 +435,7 @@ namespace RazorClassLibrary.Pages
 						System.Text.Encoding.Unicode.GetBytes(script));
 					var powerShellPath = System.IO.Path.Combine(
 						Environment.GetFolderPath(Environment.SpecialFolder.System),
-						@"WindowsPowerShell\\v1.0\\powershell.exe");
+						@"WindowsPowerShell\v1.0\powershell.exe");
 
 					var psi = new ProcessStartInfo
 					{
@@ -449,6 +449,9 @@ namespace RazorClassLibrary.Pages
 				catch (Exception exception)
 				{
 					Message = exception.Message;
+					Logger?.LogError(exception, "Failed to start launcher process. CommandLine={CommandLine}; WorkingDirectory={WorkingDirectory}; Arguments={Arguments}",
+						cmd, launcher.WorkingDirectory, launcher.Arguments);
+					ToastService?.ShowError($"Failed to launch {launcher.Name}: {exception.Message}");
 					return;
 				}
 				await CloseApplication.InvokeAsync();
