@@ -417,10 +417,10 @@ namespace RazorClassLibrary.Pages
 			{
 				try
 				{
-					// Use PowerShell Start-Process for local executables. This mirrors the
-					// launch command that successfully starts OBS when run manually.
+					// Capture PowerShell errors so a failed Start-Process is visible to the user.
 					var quotePowerShell = (string value) => "'" + value.Replace("'", "''") + "'";
-					var script = $"Start-Process -FilePath {quotePowerShell(cmd)}";
+					var script = "$ErrorActionPreference = 'Stop'; try { ";
+					script += $"$started = Start-Process -FilePath {quotePowerShell(cmd)}";
 					if (!string.IsNullOrWhiteSpace(launcher.WorkingDirectory))
 					{
 						script += $" -WorkingDirectory {quotePowerShell(launcher.WorkingDirectory)}";
@@ -429,7 +429,10 @@ namespace RazorClassLibrary.Pages
 					{
 						script += $" -ArgumentList {quotePowerShell(launcher.Arguments)}";
 					}
-					script += " -WindowStyle Maximized";
+					script += " -WindowStyle Maximized -PassThru -ErrorAction Stop; ";
+					script += "if ($null -eq $started) { throw 'Start-Process did not return a process.' }; ";
+					script += "[Console]::Out.WriteLine('STARTED_PID=' + $started.Id); ";
+					script += "} catch { [Console]::Error.WriteLine($_.Exception.Message); exit 1 }";
 
 					var encodedScript = Convert.ToBase64String(
 						System.Text.Encoding.Unicode.GetBytes(script));
@@ -442,9 +445,33 @@ namespace RazorClassLibrary.Pages
 						FileName = powerShellPath,
 						Arguments = $"-NoProfile -NonInteractive -EncodedCommand {encodedScript}",
 						UseShellExecute = false,
-						CreateNoWindow = true
+						CreateNoWindow = true,
+						RedirectStandardOutput = true,
+						RedirectStandardError = true
 					};
-					Process.Start(psi);
+
+					using var process = Process.Start(psi)
+						?? throw new InvalidOperationException("Windows did not start PowerShell.");
+					var standardOutputTask = process.StandardOutput.ReadToEndAsync();
+					var standardErrorTask = process.StandardError.ReadToEndAsync();
+					await process.WaitForExitAsync();
+					var standardOutput = await standardOutputTask;
+					var standardError = await standardErrorTask;
+
+					if (process.ExitCode != 0)
+					{
+						var detail = string.IsNullOrWhiteSpace(standardError)
+							? $"PowerShell exited with code {process.ExitCode}. {standardOutput}".Trim()
+							: standardError.Trim();
+						Logger?.LogError("PowerShell launcher failed. CommandLine={CommandLine}; WorkingDirectory={WorkingDirectory}; Error={Error}",
+							cmd, launcher.WorkingDirectory, detail);
+						ToastService?.ShowError($"Failed to launch {launcher.Name}: {detail}");
+						Message = detail;
+						return;
+					}
+
+					Logger?.LogInformation("Launcher started. Name={Name}; CommandLine={CommandLine}; WorkingDirectory={WorkingDirectory}; Result={Result}",
+						launcher.Name, cmd, launcher.WorkingDirectory, standardOutput.Trim());
 				}
 				catch (Exception exception)
 				{
