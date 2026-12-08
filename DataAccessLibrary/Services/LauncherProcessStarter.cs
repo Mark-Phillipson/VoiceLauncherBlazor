@@ -84,7 +84,7 @@ namespace DataAccessLibrary.Services
                 {
                     if (!string.IsNullOrWhiteSpace(launcher.WorkingDirectory))
                     {
-                        psi.WorkingDirectory = launcher.WorkingDirectory;
+                        psi.WorkingDirectory = NormalizeCommandLine(launcher.WorkingDirectory);
                     }
                     if (!string.IsNullOrWhiteSpace(launcher.Arguments))
                     {
