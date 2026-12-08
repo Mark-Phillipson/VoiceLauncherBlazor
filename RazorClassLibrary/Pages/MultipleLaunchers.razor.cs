@@ -14,7 +14,6 @@ namespace RazorClassLibrary.Pages
 
         public string? SearchTerm { get; set; }
         private List<DataAccessLibrary.Models.MultipleLauncher>? multipleLaunchers;
-        private List<DataAccessLibrary.Models.Launcher>? launchers;
         private DataAccessLibrary.Models.MultipleLauncher multipleLauncher = new();
         public string? StatusMessage { get; set; }
         public string StatusClassName { get; set; } = "alert-info";
@@ -25,7 +24,6 @@ namespace RazorClassLibrary.Pages
             try
             {
                 multipleLaunchers = await LauncherService.GetMultipleLaunchersAsync();
-                launchers = await LauncherService.GetLaunchersAsync();
             }
             catch (Exception exception)
             {
@@ -122,7 +120,7 @@ namespace RazorClassLibrary.Pages
             }
 
             var phrase = GetSpokenPhrase(description);
-            return $"{phrase}: user.run_application_voice_admin_windows_forms_multi_launch({JsonSerializer.Serialize(description)} )";
+            return BuildTalonCommand(description);
         }
 
         private static string BuildTalonCommand(string description)
