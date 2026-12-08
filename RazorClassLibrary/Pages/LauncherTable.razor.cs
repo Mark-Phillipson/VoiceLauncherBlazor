@@ -415,16 +415,35 @@ namespace RazorClassLibrary.Pages
 			}
 			else
 			{
-				var psi = new ProcessStartInfo();
-				psi.FileName = cmd;
-				psi.WorkingDirectory = launcher.WorkingDirectory;
-				psi.Arguments = launcher.Arguments;
-				psi.WindowStyle = ProcessWindowStyle.Maximized;
-				// Keep shell execution enabled for executables as well. Some applications,
-				// including OBS, rely on their working directory when resolving resources.
-				psi.UseShellExecute = true;
 				try
 				{
+					// Use PowerShell Start-Process for local executables. This mirrors the
+					// launch command that successfully starts OBS when run manually.
+					var quotePowerShell = (string value) => "'" + value.Replace("'", "''") + "'";
+					var script = $"Start-Process -FilePath {quotePowerShell(cmd)}";
+					if (!string.IsNullOrWhiteSpace(launcher.WorkingDirectory))
+					{
+						script += $" -WorkingDirectory {quotePowerShell(launcher.WorkingDirectory)}";
+					}
+					if (!string.IsNullOrWhiteSpace(launcher.Arguments))
+					{
+						script += $" -ArgumentList {quotePowerShell(launcher.Arguments)}";
+					}
+					script += " -WindowStyle Maximized";
+
+					var encodedScript = Convert.ToBase64String(
+						System.Text.Encoding.Unicode.GetBytes(script));
+					var powerShellPath = System.IO.Path.Combine(
+						Environment.GetFolderPath(Environment.SpecialFolder.System),
+						@"WindowsPowerShell\\v1.0\\powershell.exe");
+
+					var psi = new ProcessStartInfo
+					{
+						FileName = powerShellPath,
+						Arguments = $"-NoProfile -NonInteractive -EncodedCommand {encodedScript}",
+						UseShellExecute = false,
+						CreateNoWindow = true
+					};
 					Process.Start(psi);
 				}
 				catch (Exception exception)
