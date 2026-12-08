@@ -1,6 +1,4 @@
 @page "/multiplelaunchers"
-@using System.Text.Json
-
 <PageTitle>Multiple Launchers</PageTitle>
 
 <header class="mb-4">
@@ -66,7 +64,7 @@
     }
     else if (multipleLaunchers.Count == 0)
     {
-        <div class="card border-dashed">
+        <div class="card border border-secondary border-opacity-25">
             <div class="card-body text-center py-4">
                 <h5 class="h6">No launch groups found</h5>
                 <p class="text-muted mb-0">Create a group above, then add the launchers you want it to start.</p>
