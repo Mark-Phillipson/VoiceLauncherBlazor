@@ -420,11 +420,9 @@ namespace RazorClassLibrary.Pages
 				psi.WorkingDirectory = launcher.WorkingDirectory;
 				psi.Arguments = launcher.Arguments;
 				psi.WindowStyle = ProcessWindowStyle.Maximized;
+				// Keep shell execution enabled for executables as well. Some applications,
+				// including OBS, rely on their working directory when resolving resources.
 				psi.UseShellExecute = true;
-				if (psi.FileName.EndsWith(".exe"))
-				{
-					psi.UseShellExecute = false;
-				}
 				try
 				{
 					Process.Start(psi);
