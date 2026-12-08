@@ -19,8 +19,9 @@ class Actions:
         ui.launch(path=commandline, args=args, cwd=cwd)
 
     def run_application_voice_admin_windows_forms_multi_launch(self, name: str):
-        """Launches every launcher linked to a Multiple Launcher (see docs/multi-launch-talon-voice.md)"""
+        """Launches every launcher linked to a Multiple Launcher group"""
         commandline = r"C:\Users\<you>\Downloads\VoiceLauncherBlazor-win-x64\WinFormsApp\WinFormsApp.exe"
-        args = [' /MultiLaunch', f'/{name}']
         cwd = r"C:\Users\<you>\Downloads\VoiceLauncherBlazor-win-x64\WinFormsApp"
-        ui.launch(path=commandline, args=args, cwd=cwd)
+        # Pass the switch and group description as separate arguments.
+        # The group description does not need a leading slash.
+        ui.launch(path=commandline, args=['/MultiLaunch', name], cwd=cwd)
