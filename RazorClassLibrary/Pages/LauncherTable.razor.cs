@@ -379,13 +379,21 @@ namespace RazorClassLibrary.Pages
 		{
 			var launcher = LauncherDTO?.FirstOrDefault(l => l.Id == id);
 			if (launcher == null) { return; }
-			var rawCmd = launcher.CommandLine ?? string.Empty;
-			// Trim and strip surrounding quotes if present
-			var cmd = rawCmd.Trim();
-			if ((cmd.StartsWith("\"") && cmd.EndsWith("\"")) || (cmd.StartsWith("'") && cmd.EndsWith("'")))
+			static string RemoveSurroundingQuotes(string? value)
 			{
-				cmd = cmd.Substring(1, cmd.Length - 2).Trim();
+				var trimmed = value?.Trim() ?? string.Empty;
+				if (trimmed.Length >= 2 &&
+					((trimmed.StartsWith("\"") && trimmed.EndsWith("\"")) ||
+					 (trimmed.StartsWith("'") && trimmed.EndsWith("'"))))
+				{
+					return trimmed.Substring(1, trimmed.Length - 2).Trim();
+				}
+				return trimmed;
 			}
+
+			var cmd = RemoveSurroundingQuotes(launcher.CommandLine);
+			var workingDirectory = RemoveSurroundingQuotes(launcher.WorkingDirectory);
+			var arguments = launcher.Arguments?.Trim() ?? string.Empty;
 			// Remove file:// or file:/// prefix if present
 			if (cmd.StartsWith("file://", StringComparison.OrdinalIgnoreCase))
 			{
@@ -415,23 +423,33 @@ namespace RazorClassLibrary.Pages
 			}
 			else
 			{
-				var psi = new ProcessStartInfo();
-				psi.FileName = launcher.CommandLine;
-				psi.WorkingDirectory = launcher.WorkingDirectory;
-				psi.Arguments = launcher.Arguments;
-				psi.WindowStyle = ProcessWindowStyle.Maximized;
-				psi.UseShellExecute = true;
-				if (psi.FileName.EndsWith(".exe"))
-				{
-					psi.UseShellExecute = false;
-				}
 				try
 				{
-					Process.Start(psi);
+					// Use the normal Windows shell launch path for all applications.
+					// Paths have already had any database-stored wrapping quotes removed.
+					var psi = new ProcessStartInfo
+					{
+						FileName = cmd,
+						WorkingDirectory = workingDirectory,
+						Arguments = arguments,
+						WindowStyle = ProcessWindowStyle.Maximized,
+						UseShellExecute = true
+					};
+
+					var process = Process.Start(psi)
+						?? throw new InvalidOperationException("Windows did not return a process.");
+
+					Logger?.LogInformation(
+						"Launcher started. Name={Name}; CommandLine={CommandLine}; WorkingDirectory={WorkingDirectory}; ProcessId={ProcessId}",
+						launcher.Name, cmd, workingDirectory, process.Id);
 				}
 				catch (Exception exception)
 				{
 					Message = exception.Message;
+					Logger?.LogError(exception,
+						"Failed to start launcher. Name={Name}; CommandLine={CommandLine}; WorkingDirectory={WorkingDirectory}; Arguments={Arguments}",
+						launcher.Name, cmd, workingDirectory, arguments);
+					ToastService?.ShowError($"Failed to launch {launcher.Name}: {exception.Message}");
 					return;
 				}
 				await CloseApplication.InvokeAsync();
