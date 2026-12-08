@@ -119,7 +119,6 @@ namespace RazorClassLibrary.Pages
                 return "Name this group to generate a command.";
             }
 
-            var phrase = GetSpokenPhrase(description);
             return BuildTalonCommand(description);
         }
 
