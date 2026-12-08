@@ -1,127 +1,181 @@
 @page "/multiplelaunchers"
-<header>
-	<h3>
-		Multiple Launchers
-	</h3>
-	@if (StatusMessage != null)
-	{
-		<div class="@StatusClassName">@StatusMessage</div>
-	}
+@using System.Text.Json
+
+<PageTitle>Multiple Launchers</PageTitle>
+
+<header class="mb-4">
+    <h3>Multiple Launchers</h3>
+    <p class="text-muted mb-0">Group related apps and links, then start the whole group with one button or Talon voice command.</p>
 </header>
 
-<EditForm Model="multipleLauncher" OnValidSubmit="SaveMultipleLauncher">
-	<DataAnnotationsValidator />
-	<ValidationSummary />
-	<div class="row">
-		<InputText class="form-control col-md-5" @bind-Value="multipleLauncher.Description"
-			@onblur="@(e => CallChangeAsync(multipleLauncher.Id.ToString()+ "Description"))"
-			id="@(multipleLauncher.Id.ToString() + "Description")"
-			placeholder="Type here to add new Multiple Launcher" />
-		<button class="btn btn-sm btn-success col-md-1" type="submit">Create</button>
-		<input class="form-control col-md-5" @bind="SearchTerm" @onblur="@(e => CallChangeAsync("SearchTerm"))"
-			id="SearchTerm" placeholder="Type here to Filter" />
-		<button class="btn btn-sm btn-primary col-md-1" type="button" @onclick="ApplyFilter">Filter</button>
-	</div>
-</EditForm>
-
-
-@if (bridge.MultipleLauncherId > 0)
+@if (!string.IsNullOrWhiteSpace(StatusMessage))
 {
-	<EditForm Model="bridge" OnValidSubmit="@SaveBridge">
-		<DataAnnotationsValidator />
-		<ValidationSummary />
-		<div class="row">
-			<input @bind="LauncherFilter" @onblur="ReloadLaunchers" id="FilterLauncher"
-				placeholder="Type to Filter Launchers" class="mr-2 col-md-2" />
-			@if (LauncherFilter != null)
-			{
-				<select class="form-select-sm mr-2 col-md-7" @bind="bridge.LauncherId" id="NewbridgeSelect">
-					<option value="">-Select to filter-</option>
-					@if (launchers != null)
-					{
-						@foreach (var item in launchers)
-						{
-
-							@if (bridge.LauncherId == item.Id)
-							{
-								<option selected value="@item.Id">@item.Name</option>
-							}
-							else
-							{
-								<option value="@item.Id">@item.Name</option>
-							}
-						}
-					}
-				</select>
-				<button type="submit" class="btn btn-sm btn-success col-md-2">Save</button>
-			}
-		</div>
-	</EditForm>
+    <div class="alert @StatusClassName alert-dismissible" role="status">
+        @StatusMessage
+        <button type="button" class="btn-close" aria-label="Dismiss message" @onclick="ClearStatus"></button>
+    </div>
 }
 
-@if (multipleLaunchers == null && _loadFailed)
-{
-	<h1 class="text-danger">The data has failed to load please try again in a little bit..</h1>
-}
-else if (multipleLaunchers == null)
-{
-	<Loading />
-}
-else if (multipleLaunchers.Count == 0)
-{
-	<text>No Multiple Launchers Found</text>
-}
-else
-{
+<section class="card shadow-sm mb-4" aria-labelledby="create-group-heading">
+    <div class="card-body">
+        <h4 id="create-group-heading" class="h5">Create a launch group</h4>
+        <EditForm Model="multipleLauncher" OnValidSubmit="SaveMultipleLauncher">
+            <DataAnnotationsValidator />
+            <div class="row g-2 align-items-end">
+                <div class="col-md-8">
+                    <label for="new-group-description" class="form-label">Group name</label>
+                    <InputText id="new-group-description" class="form-control"
+                               @bind-Value="multipleLauncher.Description"
+                               placeholder="For example, Twitch Setup" />
+                    <ValidationMessage For="@(() => multipleLauncher.Description)" />
+                </div>
+                <div class="col-md-4">
+                    <button class="btn btn-primary w-100" type="submit">Create group</button>
+                </div>
+            </div>
+        </EditForm>
+    </div>
+</section>
 
-	<EditForm Model="@multipleLaunchers" OnValidSubmit="@SaveMultipleLaunchers">
-		<DataAnnotationsValidator />
-		<ValidationSummary />
+<section class="mb-4" aria-labelledby="groups-heading">
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-2 mb-3">
+        <div>
+            <h4 id="groups-heading" class="h5 mb-1">Your launch groups</h4>
+            @if (multipleLaunchers != null)
+            {
+                <span class="small text-muted">@multipleLaunchers.Count group(s)</span>
+            }
+        </div>
+        <div class="d-flex gap-2">
+            <label class="visually-hidden" for="group-filter">Filter launch groups</label>
+            <input id="group-filter" class="form-control" @bind="SearchTerm"
+                   @bind:event="oninput" placeholder="Filter groups…" />
+            <button class="btn btn-outline-secondary" type="button" @onclick="ApplyFilter">Filter</button>
+        </div>
+    </div>
 
-		<table class="table table-bordered table-striped table-sm" id="table1">
-			<thead>
-				<tr>
-					<th>Description</th>
-					<th>
-						<button class="btn btn-sm btn-success" type="submit">Save Descriptions</button>
-					</th>
-				</tr>
-			</thead>
-			<tbody>
-				@foreach (var multipleLauncher in multipleLaunchers)
-				{
-					<tr>
-						<td>
-							<InputText class="form-control" @bind-Value="multipleLauncher.Description"
-								@onblur="@(e => CallChangeAsync(multipleLauncher.Id.ToString()+ "Description"))"
-								id="@(multipleLauncher.Id.ToString() + "Description")" />
-							<table class="table table-bordered table-striped table-sm" id="table2">
-								@foreach (var bridge in multipleLauncher.LaunchersMultipleLauncherBridges)
-								{
-									<tr>
-										<td>
-											<InputText class="form-control" @bind-Value="bridge.Launcher.Name"
-												readonly="readonly" />
-										</td>
-										<td>
-											<button class="btn btn-sm btn-danger" type="button"
-												@onclick="@(() => DeleteBridge(bridge))">Delete</button>
-										</td>
-									</tr>
-								}
-							</table>
-						</td>
-						<td>
-							<button type="button" class="btn btn-sm btn-primary"
-								@onclick="@(() => LaunchAll(multipleLauncher.Id))">Launch All</button>
-							<button type="button" class="btn btn-sm btn-success" @onclick="@(() => CreateBridge(multipleLauncher.Id))">Create
-								Link</button>
-							<button type="button" class="btn btn-sm btn-danger"
-								@onclick="@(() => DeleteMultipleLauncher(multipleLauncher.Id))">Delete</button>
-						</td>
-					</tr>
-				}
-			</tbody>
-		</table>
-	</EditForm>
-}
+    @if (multipleLaunchers == null && _loadFailed)
+    {
+        <div class="alert alert-danger" role="alert">
+            The launch groups could not be loaded. Please refresh the page and try again.
+        </div>
+    }
+    else if (multipleLaunchers == null)
+    {
+        <Loading />
+    }
+    else if (multipleLaunchers.Count == 0)
+    {
+        <div class="card border-dashed">
+            <div class="card-body text-center py-4">
+                <h5 class="h6">No launch groups found</h5>
+                <p class="text-muted mb-0">Create a group above, then add the launchers you want it to start.</p>
+            </div>
+        </div>
+    }
+    else
+    {
+        <EditForm Model="@multipleLaunchers" OnValidSubmit="@SaveMultipleLaunchers">
+            <DataAnnotationsValidator />
+            <div class="d-flex justify-content-end mb-3">
+                <button class="btn btn-outline-primary" type="submit">Save group names</button>
+            </div>
+            <div class="row g-3">
+                @foreach (var group in multipleLaunchers)
+                {
+                    <div class="col-12 col-xl-6" @key="group.Id">
+                        <article class="card h-100 shadow-sm">
+                            <div class="card-body">
+                                <div class="d-flex flex-wrap gap-2 align-items-start justify-content-between mb-3">
+                                    <div class="flex-grow-1">
+                                        <label class="form-label" for="@($"group-{group.Id}-name")">Group name</label>
+                                        <InputText id="@($"group-{group.Id}-name")" class="form-control"
+                                                   @bind-Value="group.Description" />
+                                    </div>
+                                    <span class="badge text-bg-secondary mt-4">
+                                        @group.LaunchersMultipleLauncherBridges.Count launcher(s)
+                                    </span>
+                                </div>
+
+                                <h5 class="h6">What will launch</h5>
+                                @if (group.LaunchersMultipleLauncherBridges.Count == 0)
+                                {
+                                    <p class="text-muted small">No launchers added yet. Add one to make this group useful.</p>
+                                }
+                                else
+                                {
+                                    <ul class="list-group list-group-flush mb-3">
+                                        @foreach (var link in group.LaunchersMultipleLauncherBridges.OrderBy(x => x.Id))
+                                        {
+                                            <li class="list-group-item px-0 d-flex align-items-center justify-content-between gap-2">
+                                                <span>@link.Launcher?.Name</span>
+                                                <button class="btn btn-sm btn-outline-danger" type="button"
+                                                        aria-label="@($"Remove {link.Launcher?.Name} from {group.Description}")"
+                                                        @onclick="() => DeleteBridge(link)">Remove</button>
+                                            </li>
+                                        }
+                                    </ul>
+                                }
+
+                                <div class="border rounded p-3 bg-body-tertiary mb-3">
+                                    <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                                        <strong class="small">Talon voice command</strong>
+                                        <button class="btn btn-sm btn-outline-secondary" type="button"
+                                                @onclick="() => CopyTalonCommand(group.Description)">
+                                            Copy command
+                                        </button>
+                                    </div>
+                                    <code class="d-block text-break">@GetTalonCommandPreview(group.Description)</code>
+                                    <p class="small text-muted mb-0 mt-2">
+                                        After installing the Talon action and command file, say
+                                        “@GetSpokenPhrase(group.Description)”.
+                                    </p>
+                                </div>
+
+                                <div class="d-flex flex-wrap gap-2">
+                                    <button class="btn btn-primary" type="button"
+                                            @onclick="() => LaunchAll(group.Id)"
+                                            disabled="@(group.LaunchersMultipleLauncherBridges.Count == 0)">
+                                        Launch group
+                                    </button>
+                                    <button class="btn btn-outline-primary" type="button"
+                                            @onclick="() => CreateBridge(group.Id)">Add launcher</button>
+                                    <button class="btn btn-outline-danger ms-auto" type="button"
+                                            @onclick="() => DeleteMultipleLauncher(group.Id)">Delete group</button>
+                                </div>
+                            </div>
+                        </article>
+                    </div>
+                }
+            </div>
+        </EditForm>
+    }
+</section>
+
+<section class="card border-primary-subtle mb-4" aria-labelledby="talon-setup-heading">
+    <div class="card-body">
+        <h4 id="talon-setup-heading" class="h5">Set up Talon Voice</h4>
+        <p class="mb-2">The command files are examples; Talon will not load them until you copy them into your Talon user directory.</p>
+        <ol class="mb-3">
+            <li>Add the Python action <code>run_application_voice_admin_windows_forms_multi_launch</code> from <code>docs/open_application_example.py</code> to your Talon actions file.</li>
+            <li>Change the executable path and working directory in that action to your published <code>WinFormsApp.exe</code> folder.</li>
+            <li>Add the command from <code>docs/voice_admin_commands_example.talon</code> to your Talon command files.</li>
+            <li>Use the Copy command button on a group above if you prefer a fixed spoken phrase for that group.</li>
+        </ol>
+        <p class="small text-muted mb-0">The general command is “multi launch” followed by the group name. Fixed phrases are generated from each group name and call the same action.</p>
+    </div>
+</section>
+
+<section class="card mb-4" aria-labelledby="twitch-example-heading">
+    <div class="card-body">
+        <h4 id="twitch-example-heading" class="h5">Example: Twitch setup</h4>
+        <p>For a streaming session, create a group named <strong>Twitch Setup</strong> and add your existing launchers in the order you want them opened.</p>
+        <ol class="mb-3">
+            <li>OBS Studio</li>
+            <li>Twitch Creator Dashboard (your preferred browser URL)</li>
+            <li>Twitch chat or moderation dashboard</li>
+            <li>Any other tools you use while streaming, such as Stream Deck</li>
+        </ol>
+        <p class="small text-muted mb-0">These are suggested entries, not preconfigured apps. Create the corresponding individual launchers first, then link them to the Twitch Setup group.</p>
+    </div>
+</section>
