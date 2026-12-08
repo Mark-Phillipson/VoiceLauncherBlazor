@@ -416,7 +416,7 @@ namespace RazorClassLibrary.Pages
 			else
 			{
 				var psi = new ProcessStartInfo();
-				psi.FileName = launcher.CommandLine;
+				psi.FileName = cmd;
 				psi.WorkingDirectory = launcher.WorkingDirectory;
 				psi.Arguments = launcher.Arguments;
 				psi.WindowStyle = ProcessWindowStyle.Maximized;
