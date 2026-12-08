@@ -379,13 +379,21 @@ namespace RazorClassLibrary.Pages
 		{
 			var launcher = LauncherDTO?.FirstOrDefault(l => l.Id == id);
 			if (launcher == null) { return; }
-			var rawCmd = launcher.CommandLine ?? string.Empty;
-			// Trim and strip surrounding quotes if present
-			var cmd = rawCmd.Trim();
-			if ((cmd.StartsWith("\"") && cmd.EndsWith("\"")) || (cmd.StartsWith("'") && cmd.EndsWith("'")))
+			static string RemoveSurroundingQuotes(string? value)
 			{
-				cmd = cmd.Substring(1, cmd.Length - 2).Trim();
+				var trimmed = value?.Trim() ?? string.Empty;
+				if (trimmed.Length >= 2 &&
+					((trimmed.StartsWith("\"") && trimmed.EndsWith("\"")) ||
+					 (trimmed.StartsWith("'") && trimmed.EndsWith("'"))))
+				{
+					return trimmed.Substring(1, trimmed.Length - 2).Trim();
+				}
+				return trimmed;
 			}
+
+			var cmd = RemoveSurroundingQuotes(launcher.CommandLine);
+			var workingDirectory = RemoveSurroundingQuotes(launcher.WorkingDirectory);
+			var arguments = launcher.Arguments?.Trim() ?? string.Empty;
 			// Remove file:// or file:/// prefix if present
 			if (cmd.StartsWith("file://", StringComparison.OrdinalIgnoreCase))
 			{
@@ -421,13 +429,13 @@ namespace RazorClassLibrary.Pages
 					var quotePowerShell = (string value) => "'" + value.Replace("'", "''") + "'";
 					var script = "$ErrorActionPreference = 'Stop'; try { ";
 					script += $"$started = Start-Process -FilePath {quotePowerShell(cmd)}";
-					if (!string.IsNullOrWhiteSpace(launcher.WorkingDirectory))
+					if (!string.IsNullOrWhiteSpace(workingDirectory))
 					{
-						script += $" -WorkingDirectory {quotePowerShell(launcher.WorkingDirectory)}";
+						script += $" -WorkingDirectory {quotePowerShell(workingDirectory)}";
 					}
-					if (!string.IsNullOrWhiteSpace(launcher.Arguments))
+					if (!string.IsNullOrWhiteSpace(arguments))
 					{
-						script += $" -ArgumentList {quotePowerShell(launcher.Arguments)}";
+						script += $" -ArgumentList {quotePowerShell(arguments)}";
 					}
 					script += " -WindowStyle Maximized -PassThru -ErrorAction Stop; ";
 					script += "if ($null -eq $started) { throw 'Start-Process did not return a process.' }; ";
