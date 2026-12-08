@@ -425,67 +425,30 @@ namespace RazorClassLibrary.Pages
 			{
 				try
 				{
-					// Capture PowerShell errors so a failed Start-Process is visible to the user.
-					var quotePowerShell = (string value) => "'" + value.Replace("'", "''") + "'";
-					var script = "$ErrorActionPreference = 'Stop'; try { ";
-					script += $"$started = Start-Process -FilePath {quotePowerShell(cmd)}";
-					if (!string.IsNullOrWhiteSpace(workingDirectory))
-					{
-						script += $" -WorkingDirectory {quotePowerShell(workingDirectory)}";
-					}
-					if (!string.IsNullOrWhiteSpace(arguments))
-					{
-						script += $" -ArgumentList {quotePowerShell(arguments)}";
-					}
-					script += " -WindowStyle Maximized -PassThru -ErrorAction Stop; ";
-					script += "if ($null -eq $started) { throw 'Start-Process did not return a process.' }; ";
-					script += "[Console]::Out.WriteLine('STARTED_PID=' + $started.Id); ";
-					script += "} catch { [Console]::Error.WriteLine($_.Exception.Message); exit 1 }";
-
-					var encodedScript = Convert.ToBase64String(
-						System.Text.Encoding.Unicode.GetBytes(script));
-					var powerShellPath = System.IO.Path.Combine(
-						Environment.GetFolderPath(Environment.SpecialFolder.System),
-						@"WindowsPowerShell\v1.0\powershell.exe");
-
+					// Use the normal Windows shell launch path for all applications.
+					// Paths have already had any database-stored wrapping quotes removed.
 					var psi = new ProcessStartInfo
 					{
-						FileName = powerShellPath,
-						Arguments = $"-NoProfile -NonInteractive -EncodedCommand {encodedScript}",
-						UseShellExecute = false,
-						CreateNoWindow = true,
-						RedirectStandardOutput = true,
-						RedirectStandardError = true
+						FileName = cmd,
+						WorkingDirectory = workingDirectory,
+						Arguments = arguments,
+						WindowStyle = ProcessWindowStyle.Maximized,
+						UseShellExecute = true
 					};
 
-					using var process = Process.Start(psi)
-						?? throw new InvalidOperationException("Windows did not start PowerShell.");
-					var standardOutputTask = process.StandardOutput.ReadToEndAsync();
-					var standardErrorTask = process.StandardError.ReadToEndAsync();
-					await process.WaitForExitAsync();
-					var standardOutput = await standardOutputTask;
-					var standardError = await standardErrorTask;
+					var process = Process.Start(psi)
+						?? throw new InvalidOperationException("Windows did not return a process.");
 
-					if (process.ExitCode != 0)
-					{
-						var detail = string.IsNullOrWhiteSpace(standardError)
-							? $"PowerShell exited with code {process.ExitCode}. {standardOutput}".Trim()
-							: standardError.Trim();
-						Logger?.LogError("PowerShell launcher failed. CommandLine={CommandLine}; WorkingDirectory={WorkingDirectory}; Error={Error}",
-							cmd, launcher.WorkingDirectory, detail);
-						ToastService?.ShowError($"Failed to launch {launcher.Name}: {detail}");
-						Message = detail;
-						return;
-					}
-
-					Logger?.LogInformation("Launcher started. Name={Name}; CommandLine={CommandLine}; WorkingDirectory={WorkingDirectory}; Result={Result}",
-						launcher.Name, cmd, launcher.WorkingDirectory, standardOutput.Trim());
+					Logger?.LogInformation(
+						"Launcher started. Name={Name}; CommandLine={CommandLine}; WorkingDirectory={WorkingDirectory}; ProcessId={ProcessId}",
+						launcher.Name, cmd, workingDirectory, process.Id);
 				}
 				catch (Exception exception)
 				{
 					Message = exception.Message;
-					Logger?.LogError(exception, "Failed to start launcher process. CommandLine={CommandLine}; WorkingDirectory={WorkingDirectory}; Arguments={Arguments}",
-						cmd, launcher.WorkingDirectory, launcher.Arguments);
+					Logger?.LogError(exception,
+						"Failed to start launcher. Name={Name}; CommandLine={CommandLine}; WorkingDirectory={WorkingDirectory}; Arguments={Arguments}",
+						launcher.Name, cmd, workingDirectory, arguments);
 					ToastService?.ShowError($"Failed to launch {launcher.Name}: {exception.Message}");
 					return;
 				}
