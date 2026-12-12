@@ -26,7 +26,12 @@ namespace TestProjectxUnit
             {
                 AutoFilterByCurrentApp = true,
                 Results = Enumerable.Range(1, 21)
-                    .Select(i => new TalonVoiceCommand { Command = $"command {i}" })
+                    .Select(i => new TalonVoiceCommand
+                    {
+                        Command = $"command {i}",
+                        Script = string.Empty,
+                        FilePath = string.Empty
+                    })
                     .ToList()
             };
 
@@ -52,7 +57,12 @@ namespace TestProjectxUnit
             {
                 AutoFilterByCurrentApp = false,
                 Results = Enumerable.Range(1, 21)
-                    .Select(i => new TalonVoiceCommand { Command = $"command {i}" })
+                    .Select(i => new TalonVoiceCommand
+                    {
+                        Command = $"command {i}",
+                        Script = string.Empty,
+                        FilePath = string.Empty
+                    })
                     .ToList()
             };
 
