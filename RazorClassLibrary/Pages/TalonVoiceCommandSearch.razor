@@ -96,6 +96,13 @@
                             <span >A<u>u</u>to</span>
                         </label>
                     </div>
+                    @if (AutoFilterByCurrentApp)
+                    {
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="showGlobalCommandsToggle" checked="@ShowGlobalCommands" @onchange="OnShowGlobalCommandsChanged" disabled="@IsLoading" />
+                            <label class="form-check-label" for="showGlobalCommandsToggle">Show global</label>
+                        </div>
+                    }
                     <div class="form-check form-switch">
                         <input class="form-check-input" type="checkbox" id="showFullCardsToggle" @bind="ShowFullCards" disabled="@IsLoading" accesskey="@(IsActive ? "l" : null)" />
                         <label class="form-check-label" for="showFullCardsToggle">
