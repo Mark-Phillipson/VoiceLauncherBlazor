@@ -568,8 +568,7 @@ namespace RazorClassLibrary.Pages
 
                 await InvokeAsync(() =>
                 {
-                    var pageCount = (int)Math.Ceiling(Results.Count / (double)CommandsPerPage);
-                    _commandPageIndex = (_commandPageIndex + 1) % pageCount;
+                    AdvanceCommandPage();
                     StateHasChanged();
                 });
             }, null, TimeSpan.FromMinutes(10), TimeSpan.FromMinutes(10));
@@ -1669,6 +1668,18 @@ namespace RazorClassLibrary.Pages
             var pageCount = (int)Math.Ceiling(commands.Count / (double)CommandsPerPage);
             _commandPageIndex %= pageCount;
             return commands.Skip(_commandPageIndex * CommandsPerPage).Take(CommandsPerPage).ToList();
+        }
+
+        public void AdvanceCommandPage()
+        {
+            if (!AutoFilterByCurrentApp || Results == null || Results.Count <= CommandsPerPage)
+            {
+                _commandPageIndex = 0;
+                return;
+            }
+
+            var pageCount = (int)Math.Ceiling(Results.Count / (double)CommandsPerPage);
+            _commandPageIndex = (_commandPageIndex + 1) % pageCount;
         }
 
         public string GetCommandPageStatus()
