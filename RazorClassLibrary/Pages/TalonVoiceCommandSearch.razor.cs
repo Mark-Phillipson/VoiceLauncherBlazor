@@ -1702,9 +1702,18 @@ namespace RazorClassLibrary.Pages
         /// </summary>
         public bool IsGlobalCommand(TalonVoiceCommand command)
         {
-            return (command.Application ?? string.Empty)
+            var applications = (command.Application ?? string.Empty)
                 .Split(',', StringSplitOptions.RemoveEmptyEntries)
-                .Any(application => string.Equals(application.Trim(), "global", StringComparison.OrdinalIgnoreCase));
+                .Select(application => application.Trim())
+                .Where(application => !string.IsNullOrWhiteSpace(application))
+                .ToList();
+
+            // A command is global only when every application token is global.
+            // Some imported commands can carry both a global token and an app-specific
+            // token; treating any occurrence of "global" as global hides the app command.
+            return applications.Count > 0 &&
+                applications.All(application =>
+                    string.Equals(application, "global", StringComparison.OrdinalIgnoreCase));
         }
 
         public List<TalonVoiceCommand> GetDisplayedGlobalCommands()
