@@ -116,6 +116,8 @@
         </div>
     }
     
+    @if (!AutoFilterByCurrentApp)
+    {
     <!-- Repository Breakdown (Collapsible) -->
     <div class="tvcs-panel mb-3">
         <div class="d-flex align-items-center">
@@ -371,6 +373,7 @@
             </form>
         }
     </div>
+    }
 
     <div>
         @if (IsLoading)
