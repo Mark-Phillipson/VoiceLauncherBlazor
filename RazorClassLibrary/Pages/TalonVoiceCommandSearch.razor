@@ -397,6 +397,10 @@
                     These are random results for learning purposes.
                 </div>
             }
+            @if (AutoFilterByCurrentApp && Results.Count > 10)
+            {
+                <div class="small text-muted mb-2" role="status">@GetCommandPageStatus() · Automatically advances every 10 minutes.</div>
+            }
             <div class="row" aria-label="Search Results">
                 @foreach (var cmd in GetDisplayedCommands())
                 {
