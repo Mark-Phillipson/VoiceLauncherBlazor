@@ -1688,7 +1688,7 @@ namespace RazorClassLibrary.Pages
             if (!AutoFilterByCurrentApp)
                 return Results ?? new List<TalonVoiceCommand>();
 
-            return GetDisplayedGlobalCommands().Concat(GetDisplayedApplicationCommands()).ToList();
+            return GetDisplayedApplicationCommands().Concat(GetDisplayedGlobalCommands()).ToList();
         }
 
         public string? GetCommandSectionHeading(TalonVoiceCommand command)
