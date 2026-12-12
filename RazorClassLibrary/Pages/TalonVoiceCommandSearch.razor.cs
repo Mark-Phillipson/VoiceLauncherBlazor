@@ -465,6 +465,51 @@ namespace RazorClassLibrary.Pages
             return partial;
         }
 
+        protected async Task OnAutoFilterChanged(ChangeEventArgs e)
+        {
+            AutoFilterByCurrentApp = e.Value is bool enabled
+                ? enabled
+                : bool.TryParse(e.Value?.ToString(), out var parsed) && parsed;
+
+            _commandPageIndex = 0;
+
+            if (AutoFilterByCurrentApp)
+            {
+                var processName = WindowsService?.GetActiveProcessName() ?? string.Empty;
+                CurrentApplication = processName;
+                var mappedApplication = MapProcessToApplication(processName);
+                if (!string.IsNullOrWhiteSpace(mappedApplication))
+                {
+                    SelectedApplication = mappedApplication;
+                }
+
+                _lastAutoFilteredAppName = processName;
+                _lastAutoRefreshedAppName = processName;
+            }
+
+            await OnSearch();
+            await InvokeAsync(StateHasChanged);
+        }
+
+        public string GetAutoFilterDiagnostics()
+        {
+            var commands = _allCommandsCache ?? Results ?? new List<TalonVoiceCommand>();
+            var applicationValues = commands
+                .Where(command => !string.IsNullOrWhiteSpace(command.Application))
+                .SelectMany(command => command.Application!.Split(',', StringSplitOptions.RemoveEmptyEntries))
+                .Select(value => value.Trim())
+                .Where(value => !string.Equals(value, "global", StringComparison.OrdinalIgnoreCase))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(value => value, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            var matchingCount = commands.Count(command =>
+                !IsGlobalCommand(command) && MatchesSelectedApplication(command));
+
+            var sampleValues = applicationValues.Take(8);
+            return $"App matches: {matchingCount} · Stored app values: {(applicationValues.Count == 0 ? "none" : string.Join(", ", sampleValues))}";
+        }
+
         // For list display functionality
         private Dictionary<string, List<TalonList>> _listContentsCache = new();
         private HashSet<string> _expandedLists = new();
