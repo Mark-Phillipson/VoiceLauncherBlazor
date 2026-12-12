@@ -28,6 +28,8 @@ namespace RazorClassLibrary.Services
             AddMapping("Excel", "excel.exe", "Microsoft Excel", "excel");
             AddMapping("PowerPoint", "powerpnt.exe", "Microsoft PowerPoint", "powerpoint");
             AddMapping("Outlook", "outlook.exe", "Microsoft Outlook", "outlook");
+            AddMapping("Company of Heroes 3", "reliccoh3.exe", "reliccoh3", "company_of_heroes_3", "Company of Heroes 3");
+            AddMapping("Company of Heroes 2", "reliccoh2.exe", "reliccoh2", "company_of_heroes_2", "Company of Heroes 2");
         }
 
         private void AddMapping(string displayName, params string[] aliases)
