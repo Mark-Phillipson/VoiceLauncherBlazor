@@ -9,6 +9,7 @@ namespace TestProjectxUnit
     public class TalonVoiceCommandCyclingTests
     {
         [Theory]
+        [InlineData("reliccoh", "Company of Heroes")]
         [InlineData("reliccoh3", "Company of Heroes 3")]
         [InlineData("reliccoh2", "Company of Heroes 2")]
         public void ApplicationMappingService_MapsCompanyOfHeroesProcessNames(string processName, string expectedDisplayName)
