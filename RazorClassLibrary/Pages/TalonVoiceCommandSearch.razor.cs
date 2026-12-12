@@ -428,6 +428,9 @@ namespace RazorClassLibrary.Pages
         public Dictionary<string, int> RepositoryCounts { get; set; } = new();
         private bool _isLoadingFilters = false; private CancellationTokenSource? _searchCancellationTokenSource;
         private Timer? _refreshTimer;
+        private Timer? _commandCycleTimer;
+        private const int CommandsPerPage = 10;
+        private int _commandPageIndex;
 
         public bool AutoFilterByCurrentApp { get; set; } = false;
         /// <summary>
@@ -520,6 +523,7 @@ namespace RazorClassLibrary.Pages
             // start auto-refresh every 30 seconds
             StartAutoRefresh();
             // System.Diagnostics.Debug.WriteLine("Auto-refresh timer started (30s interval)");
+            StartCommandCycling();
 
             // initial application name
             CurrentApplication = WindowsService?.GetActiveProcessName() ?? string.Empty;
@@ -552,6 +556,25 @@ namespace RazorClassLibrary.Pages
                 await InvokeAsync(() => { CurrentApplication = appName; StateHasChanged(); });
             }, null, TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(5));
         }
+        private void StartCommandCycling()
+        {
+            // Auto mode rotates through ten-command pages every ten minutes.
+            _commandCycleTimer = new Timer(async _ =>
+            {
+                if (!AutoFilterByCurrentApp || IsLoading || Results == null || Results.Count <= CommandsPerPage)
+                {
+                    return;
+                }
+
+                await InvokeAsync(() =>
+                {
+                    var pageCount = (int)Math.Ceiling(Results.Count / (double)CommandsPerPage);
+                    _commandPageIndex = (_commandPageIndex + 1) % pageCount;
+                    StateHasChanged();
+                });
+            }, null, TimeSpan.FromMinutes(10), TimeSpan.FromMinutes(10));
+        }
+
         protected override async Task OnParametersSetAsync()
         {
             // System.Diagnostics.Debug.WriteLine($"OnParametersSetAsync - InitialSearchTerm: '{InitialSearchTerm}'");
@@ -790,6 +813,7 @@ namespace RazorClassLibrary.Pages
         }
         public async Task OnSearch()
         {
+            _commandPageIndex = 0;
             // System.Diagnostics.Debug.WriteLine($"OnSearch called - SearchTerm: '{SearchTerm}', Length: {SearchTerm?.Length}");
 
             // Cancel any existing search operation
@@ -1635,7 +1659,27 @@ namespace RazorClassLibrary.Pages
             {
                 return new List<TalonVoiceCommand> { _focusedCommand };
             }
-            return Results ?? new List<TalonVoiceCommand>();
+
+            var commands = Results ?? new List<TalonVoiceCommand>();
+            if (!AutoFilterByCurrentApp || commands.Count <= CommandsPerPage)
+            {
+                return commands;
+            }
+
+            var pageCount = (int)Math.Ceiling(commands.Count / (double)CommandsPerPage);
+            _commandPageIndex %= pageCount;
+            return commands.Skip(_commandPageIndex * CommandsPerPage).Take(CommandsPerPage).ToList();
+        }
+
+        public string GetCommandPageStatus()
+        {
+            if (Results == null || Results.Count <= CommandsPerPage)
+            {
+                return string.Empty;
+            }
+
+            var pageCount = (int)Math.Ceiling(Results.Count / (double)CommandsPerPage);
+            return $"Showing commands {_commandPageIndex * CommandsPerPage + 1}–{Math.Min((_commandPageIndex + 1) * CommandsPerPage, Results.Count)} of {Results.Count} (page {_commandPageIndex + 1} of {pageCount})";
         }
 
         /// <summary>
@@ -1651,6 +1695,7 @@ namespace RazorClassLibrary.Pages
             _searchCancellationTokenSource?.Cancel();
             _searchCancellationTokenSource?.Dispose();
             _refreshTimer?.Dispose();
+            _commandCycleTimer?.Dispose();
         }
 
         /// <summary>
