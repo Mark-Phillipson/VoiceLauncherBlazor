@@ -30,6 +30,7 @@ namespace TestProjectxUnit
                     {
                         Command = $"command {i}",
                         Script = string.Empty,
+                        Application = "global",
                         FilePath = string.Empty
                     })
                     .ToList()
@@ -61,6 +62,7 @@ namespace TestProjectxUnit
                     {
                         Command = $"command {i}",
                         Script = string.Empty,
+                        Application = "global",
                         FilePath = string.Empty
                     })
                     .ToList()
