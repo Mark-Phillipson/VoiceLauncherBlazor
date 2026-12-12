@@ -15,10 +15,6 @@
         </div>
         <div class="d-flex flex-column align-items-end">
             <span class="text-muted">Current App: @CurrentApplication</span>
-            @if (AutoFilterByCurrentApp)
-            {
-                <span class="small text-muted mt-1">@GetAutoFilterDiagnostics()</span>
-            }
             <div class="small text-muted mt-1">
                 <span class="me-3">Total commands: <strong>@TotalCommands</strong></span>
                 <span class="me-3">Total lists: <strong>@TotalLists</strong></span>
