@@ -436,6 +436,18 @@ namespace RazorClassLibrary.Pages
         private int _commandPageIndex;
 
         public bool AutoFilterByCurrentApp { get; set; } = false;
+
+        // Global commands are hidden in Auto mode so application commands get priority.
+        public bool ShowGlobalCommands { get; set; } = false;
+
+        protected async Task OnShowGlobalCommandsChanged(ChangeEventArgs e)
+        {
+            ShowGlobalCommands = e.Value is bool enabled
+                ? enabled
+                : bool.TryParse(e.Value?.ToString(), out var parsed) && parsed;
+            _commandPageIndex = 0;
+            await InvokeAsync(StateHasChanged);
+        }
         /// <summary>
         /// Toggles displaying full card body or just header
         /// </summary>
@@ -1145,9 +1157,16 @@ namespace RazorClassLibrary.Pages
                         }
                         else
                         {
-                            Results = OrderCommandsAlphabetically(filteredCommands)
-                                .Take(maxResults)
-                                .ToList();
+                            // Prioritise application commands before applying the result limit.
+                            Results = AutoFilterByCurrentApp
+                                ? filteredCommands
+                                    .OrderBy(IsGlobalCommand)
+                                    .ThenBy(command => command.Command, StringComparer.OrdinalIgnoreCase)
+                                    .Take(maxResults)
+                                    .ToList()
+                                : OrderCommandsAlphabetically(filteredCommands)
+                                    .Take(maxResults)
+                                    .ToList();
                         }
                     }
                 }
@@ -1742,13 +1761,16 @@ namespace RazorClassLibrary.Pages
             if (!AutoFilterByCurrentApp)
                 return Results ?? new List<TalonVoiceCommand>();
 
-            return GetDisplayedApplicationCommands().Concat(GetDisplayedGlobalCommands()).ToList();
+            var applicationCommands = GetDisplayedApplicationCommands();
+            return ShowGlobalCommands
+                ? applicationCommands.Concat(GetDisplayedGlobalCommands()).ToList()
+                : applicationCommands;
         }
 
         public string? GetCommandSectionHeading(TalonVoiceCommand command)
         {
             if (!AutoFilterByCurrentApp) return null;
-            if (GetDisplayedGlobalCommands().FirstOrDefault() == command) return "Global commands";
+            if (ShowGlobalCommands && GetDisplayedGlobalCommands().FirstOrDefault() == command) return "Global commands";
             if (GetDisplayedApplicationCommands().FirstOrDefault() == command) return $"{(string.IsNullOrWhiteSpace(SelectedApplication) ? "Application" : SelectedApplication)} commands";
             return null;
         }
