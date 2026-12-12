@@ -1162,7 +1162,6 @@ namespace RazorClassLibrary.Pages
                                 ? filteredCommands
                                     .OrderBy(IsGlobalCommand)
                                     .ThenBy(command => command.Command, StringComparer.OrdinalIgnoreCase)
-                                    .Take(maxResults)
                                     .ToList()
                                 : OrderCommandsAlphabetically(filteredCommands)
                                     .Take(maxResults)
@@ -1785,9 +1784,11 @@ namespace RazorClassLibrary.Pages
 
             var globalCount = (Results ?? new List<TalonVoiceCommand>()).Count(IsGlobalCommand);
             var applicationCount = (Results ?? new List<TalonVoiceCommand>()).Count(command => !IsGlobalCommand(command) && MatchesSelectedApplication(command));
-            var pageCount = Math.Max(
-                (int)Math.Ceiling(globalCount / (double)GlobalCommandsPerPage),
-                (int)Math.Ceiling(applicationCount / (double)ApplicationCommandsPerPage));
+            var applicationPages = (int)Math.Ceiling(applicationCount / (double)ApplicationCommandsPerPage);
+            var globalPages = ShowGlobalCommands
+                ? (int)Math.Ceiling(globalCount / (double)GlobalCommandsPerPage)
+                : 0;
+            var pageCount = Math.Max(applicationPages, globalPages);
             _commandPageIndex = pageCount <= 1 ? 0 : (_commandPageIndex + 1) % pageCount;
         }
 
@@ -1795,9 +1796,11 @@ namespace RazorClassLibrary.Pages
         {
             var globalCount = (Results ?? new List<TalonVoiceCommand>()).Count(IsGlobalCommand);
             var applicationCount = (Results ?? new List<TalonVoiceCommand>()).Count(command => !IsGlobalCommand(command) && MatchesSelectedApplication(command));
-            var pageCount = Math.Max(
-                (int)Math.Ceiling(globalCount / (double)GlobalCommandsPerPage),
-                (int)Math.Ceiling(applicationCount / (double)ApplicationCommandsPerPage));
+            var applicationPages = (int)Math.Ceiling(applicationCount / (double)ApplicationCommandsPerPage);
+            var globalPages = ShowGlobalCommands
+                ? (int)Math.Ceiling(globalCount / (double)GlobalCommandsPerPage)
+                : 0;
+            var pageCount = Math.Max(applicationPages, globalPages);
             if (pageCount <= 1) return string.Empty;
             return $"Showing page {_commandPageIndex + 1} of {pageCount} · {globalCount} global and {applicationCount} application commands";
         }
