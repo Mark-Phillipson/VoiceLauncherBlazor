@@ -431,8 +431,13 @@ namespace RazorClassLibrary.Pages
         private Timer? _refreshTimer;
         private Timer? _commandCycleTimer;
         private const int GlobalCommandsPerPage = 12;
-        private const int ApplicationCommandsPerPage = 13;
-        private const int CommandsPerPage = GlobalCommandsPerPage + ApplicationCommandsPerPage;
+        private const int CommandsPerPage = 25;
+
+        // When global commands are hidden, all 25 slots are used for application
+        // commands. When they are shown, the page is split 13 application / 12 global.
+        private int ApplicationCommandsPerPage => ShowGlobalCommands
+            ? CommandsPerPage - GlobalCommandsPerPage
+            : CommandsPerPage;
         private int _commandPageIndex;
 
         public bool AutoFilterByCurrentApp { get; set; } = false;
