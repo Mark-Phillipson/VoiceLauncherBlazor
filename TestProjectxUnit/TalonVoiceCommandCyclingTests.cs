@@ -20,32 +20,36 @@ namespace TestProjectxUnit
         }
 
         [Fact]
-        public void AutoMode_DisplaysTenCommandsAndCyclesThroughPages()
+        public void AutoMode_DisplaysTwentyFiveCommandsFromSeparateSectionsAndCyclesThroughPages()
         {
             var component = new TalonVoiceCommandSearch
             {
                 AutoFilterByCurrentApp = true,
-                Results = Enumerable.Range(1, 21)
+                Results = Enumerable.Range(1, 40)
                     .Select(i => new TalonVoiceCommand
                     {
                         Command = $"command {i}",
                         Script = string.Empty,
-                        Application = "global",
+                        Application = i <= 20 ? "global" : "Company of Heroes",
                         FilePath = string.Empty
                     })
                     .ToList()
             };
 
+            Assert.Equal(12, component.GetDisplayedGlobalCommands().Count);
+            Assert.Equal(13, component.GetDisplayedApplicationCommands().Count);
             Assert.Equal("command 1", component.GetDisplayedCommands().First().Command);
-            Assert.Equal(10, component.GetDisplayedCommands().Count);
+            Assert.Equal(25, component.GetDisplayedCommands().Count);
 
             component.AdvanceCommandPage();
-            Assert.Equal("command 11", component.GetDisplayedCommands().First().Command);
-            Assert.Equal(10, component.GetDisplayedCommands().Count);
+            Assert.Equal("command 13", component.GetDisplayedGlobalCommands().First().Command);
+            Assert.Equal("command 33", component.GetDisplayedApplicationCommands().First().Command);
+            Assert.Equal(25, component.GetDisplayedCommands().Count);
 
             component.AdvanceCommandPage();
-            Assert.Equal("command 21", component.GetDisplayedCommands().First().Command);
-            Assert.Single(component.GetDisplayedCommands());
+            Assert.Equal(12, component.GetDisplayedGlobalCommands().Count);
+            Assert.Equal(7, component.GetDisplayedApplicationCommands().Count);
+            Assert.Equal(19, component.GetDisplayedCommands().Count);
 
             component.AdvanceCommandPage();
             Assert.Equal("command 1", component.GetDisplayedCommands().First().Command);
