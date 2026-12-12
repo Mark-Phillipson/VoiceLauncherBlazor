@@ -53,7 +53,6 @@ namespace TestProjectxUnit
             Assert.Equal(25, component.GetDisplayedCommands().Count);
 
             component.AdvanceCommandPage();
-            component.AdvanceCommandPage();
             Assert.Equal(4, component.GetDisplayedGlobalCommands().Count);
             Assert.Single(component.GetDisplayedApplicationCommands());
 
