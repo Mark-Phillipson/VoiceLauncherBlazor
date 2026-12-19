@@ -109,3 +109,30 @@
     box-shadow: 0 0 0 2px #202020 !important;
     border-color: #ffbf47 !important;
 }
+
+
+/* Keep launcher names inside their own cards instead of bleeding into
+   neighbouring cards when a name is long. */
+.card > .d-flex.justify-content-end {
+    width: 100%;
+    min-width: 0;
+    align-items: center;
+    gap: 0.5rem !important;
+}
+
+.card .launcher-card-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    white-space: normal;
+    text-align: left;
+}
+
+.card .launcher-card-name kbd {
+    white-space: nowrap;
+}
+
+.card .btn-narrow {
+    flex: 0 0 40px;
+}
