@@ -1097,3 +1097,17 @@ u {
     color: #ffffff;
 }
 
+
+
+/* Numbered panel shortcuts: keep a consistent high-contrast keycap and
+   separate it from the Collapse/Expand label. */
+.tvcs-panel button .tvcs-shortcut-key {
+    display: inline-block;
+    margin-left: 0.5rem;
+    padding: 0.15rem 0.45rem;
+    border-radius: 0.25rem;
+    background-color: #212529;
+    color: #f8f9fa;
+    border: 1px solid #495057;
+    line-height: 1.2;
+}
