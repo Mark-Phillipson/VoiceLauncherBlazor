@@ -131,7 +131,7 @@
             <h6 class="mb-0 me-2">Repository breakdown (click to filter):</h6>
             <button class="btn btn-sm btn-outline-secondary" @onclick="ToggleRepositoryPanel" aria-expanded="@RepositoryPanelExpanded" aria-controls="repositoryPanelContent" title="@(RepositoryPanelExpanded ? "Collapse" : "Expand")" accesskey="@(IsActive ? "1" : null)">
                 @((RepositoryPanelExpanded ? "◀ Collapse" : "▶ Expand"))
-                <kbd class="bg-danger">1</kbd>
+                <kbd class="tvcs-shortcut-key ms-2">1</kbd>
             </button>
         </div>
         @if (RepositoryPanelExpanded && RepositoryCounts != null && RepositoryCounts.Any())
@@ -160,7 +160,7 @@
             <strong class="me-2">Filters</strong>
             <button class="btn btn-sm btn-outline-secondary" @onclick="ToggleFilterPanel" aria-expanded="@FilterPanelExpanded" aria-controls="filterPanelContent" title="@(FilterPanelExpanded ? "Collapse" : "Expand")" accesskey="@(IsActive ? "2" : null)">
                 @((FilterPanelExpanded ? "◀ Collapse" : "▶ Expand"))
-                <kbd class="bg-light">2</kbd>
+                <kbd class="tvcs-shortcut-key ms-2">2</kbd>
             </button>
             @if (!FilterPanelExpanded && !string.IsNullOrWhiteSpace(AppliedFiltersSummary))
             {
