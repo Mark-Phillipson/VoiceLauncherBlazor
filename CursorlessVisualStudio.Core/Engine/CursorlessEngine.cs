@@ -108,14 +108,16 @@ namespace CursorlessVisualStudio.Core.Engine
                     CheckOptions(action, "commandId", "options", "target");
                     var commandId = Text(action["commandId"])
                         ?? throw new FormatException("The executeCommand action has no commandId.");
-                    var options = action["options"] as JObject
-                        ?? throw new FormatException("The executeCommand options must be an object.");
+                    var options = action["options"] == null
+                        ? new JObject()
+                        : action["options"] as JObject
+                            ?? throw new FormatException("The executeCommand options must be an object.");
                     foreach (var option in options.Properties())
                         if (option.Name != "restoreSelection")
                             throw new NotSupportedException($"The '{option.Name}' option of executeCommand is not supported in Visual Studio yet.");
-                    var restoreSelection = options["restoreSelection"]?.Value<bool>() ?? true;
                     if (options["restoreSelection"] != null && options["restoreSelection"]!.Type != JTokenType.Boolean)
                         throw new FormatException("The restoreSelection option must be a boolean.");
+                    var restoreSelection = options["restoreSelection"]?.Value<bool>() ?? true;
                     var casing = commandId switch
                     {
                         "editor.action.transformToLowercase" => TextCase.Lower,
