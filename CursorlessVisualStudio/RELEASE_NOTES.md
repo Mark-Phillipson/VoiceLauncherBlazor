@@ -13,7 +13,7 @@ Publisher: Mark Phillipson
 
 ## Verification
 
-- The user confirmed all 162 tests passed and the implemented commands worked in Visual Studio.
+- The user confirmed all 162 Cursorless tests passed and the implemented commands worked in Visual Studio.
 
 ---
 # Cursorless Visual Studio 0.9.0
