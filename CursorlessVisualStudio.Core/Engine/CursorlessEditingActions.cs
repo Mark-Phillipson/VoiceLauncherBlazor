@@ -65,13 +65,15 @@ namespace CursorlessVisualStudio.Core.Engine
             {
                 var targetText = state.Document.GetText(target.ContentRange);
                 var targetOffset = state.Document.OffsetAt(target.ContentRange.Start);
-                foreach (Match match in IncrementNumber.Matches(targetText))
+                var matches = IncrementNumber.Matches(targetText);
+                var isDottedVersion = Regex.IsMatch(targetText, @"\\d+(?:\\.\\d+){2,}", RegexOptions.CultureInvariant);
+                foreach (Match match in matches)
                 {
                     var start = state.Document.PositionAt(targetOffset + match.Index);
                     var end = state.Document.PositionAt(targetOffset + match.Index + match.Length);
                     var range = new Range(start, end);
                     numberRanges.Add(range);
-                    edits.Add(new TextEdit(range, UpdateNumber(match.Value, increment)));
+                    edits.Add(new TextEdit(range, UpdateNumber(match.Value, increment, isDottedVersion)));
                 }
             }
 
@@ -87,7 +89,7 @@ namespace CursorlessVisualStudio.Core.Engine
             return new CommandResult(newDocument, state.Selections, normalized, that);
         }
 
-        private static string UpdateNumber(string text, bool increment)
+        private static string UpdateNumber(string text, bool increment, bool isDottedVersion = false)
         {
             var withoutUnderscores = text.Replace("_", string.Empty);
             string updated;
@@ -97,7 +99,7 @@ namespace CursorlessVisualStudio.Core.Engine
                     throw new NotSupportedException($"The numeric literal '{text}' is outside the supported decimal range.");
                 // Small ordinary decimals change by one tenth. Numbers with an explicit
                 // leading-zero format retain Cursorless' whole-number increment behaviour.
-                var difference = Math.Abs(original) < 1m ? 0.1m : 1m;
+                var difference = isDottedVersion || Math.Abs(original) < 1m ? 0.1m : 1m;
                 var value = original + (increment ? difference : -difference);
                 var decimalPlaces = withoutUnderscores.Split('.')[1].Length;
                 updated = FormatDecimal(value, withoutUnderscores, decimalPlaces);
