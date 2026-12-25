@@ -263,9 +263,8 @@ namespace CursorlessVisualStudio.Core.Engine
             var editRanges = new TrackedRanges(edits.Select(edit => edit.Range), open: false);
             var selections = new TrackedRanges(state.Selections.Select(selection => selection.Range), open: false);
             var newDocument = EditApplier.Apply(document, edits, editRanges, selections);
-            var that = unified.Select((target, index) => target.Kind == TargetKind.RawSelection
-                ? Target.RawSelection(editRanges.Ranges[index], target.IsReversed)
-                : Target.Untyped(editRanges.Ranges[index], target.IsReversed, hasExplicitRange: true)).ToList();
+            var that = unified.Select((target, index) =>
+                Target.RawSelection(editRanges.Ranges[index], target.IsReversed)).ToList();
             return new CommandResult(newDocument, Reselect(state.Selections, selections), edits, that);
         }
 
