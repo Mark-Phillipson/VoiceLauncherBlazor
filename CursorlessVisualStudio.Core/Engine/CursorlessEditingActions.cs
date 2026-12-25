@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using System.Globalization;
 using System.Text.RegularExpressions;
 
@@ -19,6 +20,9 @@ namespace CursorlessVisualStudio.Core.Engine
         private static readonly Regex TitleCaseBoundary = new Regex(
             @"(^|[^\p{L}\p{N}']|((^|\P{L})'))\p{L}",
             RegexOptions.Multiline | RegexOptions.CultureInvariant);
+        private static readonly Regex IncrementNumber = new Regex(
+            @"-?\d+(?:_?\d+)*(?:\.\d+(?:_?\d+)*)?",
+            RegexOptions.CultureInvariant);
 
         public static CommandResult TransformCase(EditorState state, IReadOnlyList<Target> targets, TextCase textCase, bool restoreSelection)
         {
@@ -52,6 +56,100 @@ namespace CursorlessVisualStudio.Core.Engine
                 : resultingTargets.Select(target => target.ContentSelection).ToList();
             return new CommandResult(newDocument, newSelections, edits, resultingTargets);
         }
+
+        public static CommandResult IncrementDecrement(EditorState state, IReadOnlyList<Target> targets, bool increment)
+        {
+            var edits = new List<TextEdit>();
+            var numberRanges = new List<Range>();
+            foreach (var target in targets)
+            {
+                var targetText = state.Document.GetText(target.ContentRange);
+                var targetOffset = state.Document.OffsetAt(target.ContentRange.Start);
+                foreach (Match match in IncrementNumber.Matches(targetText))
+                {
+                    var start = state.Document.PositionAt(targetOffset + match.Index);
+                    var end = state.Document.PositionAt(targetOffset + match.Index + match.Length);
+                    numberRanges.Add(new Range(start, end));
+                    edits.Add(new TextEdit(new Range(start, end), UpdateNumber(match.Value, increment)));
+                }
+            }
+
+            if (edits.Count == 0)
+                return new CommandResult(state.Document, state.Selections, edits, targets);
+
+            var normalized = edits.Select(edit => EditApplier.Normalize(state.Document, edit)).ToList();
+            var insertedRanges = new TrackedRanges(numberRanges, open: true);
+            var newDocument = EditApplier.Apply(state.Document, normalized, insertedRanges);
+            var that = insertedRanges.Ranges.Select(range =>
+                Target.Untyped(range, false, hasExplicitRange: true)).ToList();
+            // The editor selection is left where it was, matching Cursorless replacement behaviour.
+            return new CommandResult(newDocument, state.Selections, normalized, that);
+        }
+
+        private static string UpdateNumber(string text, bool increment)
+        {
+            var withoutUnderscores = text.Replace("_", string.Empty);
+            string updated;
+            if (withoutUnderscores.Contains("."))
+            {
+                if (!decimal.TryParse(withoutUnderscores, NumberStyles.Float, CultureInfo.InvariantCulture, out var original))
+                    throw new NotSupportedException($"The numeric literal '{text}' is outside the supported decimal range.");
+                var difference = Math.Abs(original) <= 1m ? 0.1m : 1m;
+                var value = original + (increment ? difference : -difference);
+                var decimalPlaces = withoutUnderscores.Split('.')[1].Length;
+                updated = FormatDecimal(value, withoutUnderscores, decimalPlaces);
+            }
+            else
+            {
+                if (!BigInteger.TryParse(withoutUnderscores, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var original))
+                    throw new NotSupportedException($"The numeric literal '{text}' is not a supported integer.");
+                var value = original + (increment ? BigInteger.One : BigInteger.MinusOne);
+                updated = FormatInteger(value, withoutUnderscores);
+            }
+            return ReinsertUnderscores(text, withoutUnderscores, updated);
+        }
+
+        private static string FormatDecimal(decimal value, string original, int decimalPlaces)
+        {
+            if (HasLeadingZeros(original))
+            {
+                var sign = value < 0 ? "-" : string.Empty;
+                var absolute = Math.Abs(value);
+                var integerLength = GetIntegerPartLength(original);
+                var integerPart = decimal.Floor(absolute).ToString(CultureInfo.InvariantCulture).PadLeft(integerLength, '0');
+                var fractionPart = (absolute - decimal.Floor(absolute)).ToString("F" + decimalPlaces, CultureInfo.InvariantCulture);
+                return sign + integerPart + "." + fractionPart.Substring(2);
+            }
+            return value.ToString("F" + decimalPlaces, CultureInfo.InvariantCulture);
+        }
+
+        private static string FormatInteger(BigInteger value, string original)
+        {
+            if (!HasLeadingZeros(original)) return value.ToString(CultureInfo.InvariantCulture);
+            var sign = value.Sign < 0 ? "-" : string.Empty;
+            return sign + BigInteger.Abs(value).ToString(CultureInfo.InvariantCulture)
+                .PadLeft(GetIntegerPartLength(original), '0');
+        }
+
+        private static bool HasLeadingZeros(string text) => Regex.IsMatch(text, @"^-?0\d", RegexOptions.CultureInvariant);
+
+        private static int GetIntegerPartLength(string text) =>
+            Regex.Match(text, @"^-?(\d+)", RegexOptions.CultureInvariant).Groups[1].Length;
+
+        private static string ReinsertUnderscores(string original, string withoutUnderscores, string updated)
+        {
+            var offset = GetIntegerAndSignPartLength(updated) - GetIntegerAndSignPartLength(withoutUnderscores);
+            foreach (Match match in Regex.Matches(original, "_", RegexOptions.CultureInvariant))
+            {
+                var index = match.Index + offset;
+                if (index >= 0 && index < updated.Length)
+                    updated = updated.Insert(index, "_");
+            }
+            return updated;
+        }
+
+        private static int GetIntegerAndSignPartLength(string text) =>
+            Regex.Match(text, @"^-?\d+", RegexOptions.CultureInvariant).Length;
 
         public static CommandResult ToggleLineComment(EditorState state, IReadOnlyList<Target> targets)
         {
