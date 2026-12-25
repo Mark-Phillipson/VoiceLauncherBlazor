@@ -198,7 +198,8 @@ namespace CursorlessVisualStudio.Core.Engine
                 item.UpdateRange(insertedRanges.Ranges[index], newDocument)).ToList();
             var that = targetRanges.Ranges.Select((range, index) =>
                 Target.Untyped(range, marks[index].IsReversed, hasExplicitRange: true)).ToList();
-            return new CommandResult(newDocument, state.Selections, edits, that);
+            var cursors = actualRanges.Select(range => new Selection(range.Start, range.Start)).ToList();
+            return new CommandResult(newDocument, cursors, edits, that);
         }
 
         public static CommandResult Clone(EditorState state, IReadOnlyList<Target> targets, bool before)
