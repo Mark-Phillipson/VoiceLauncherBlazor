@@ -365,7 +365,7 @@ namespace CursorlessVisualStudio.Core.Engine
             TargetsWithDefaultLine(JObject partial)
         {
             var full = Inference.Infer(partial, previous);
-            var originalTargets = Distinct(pipeline.Process((JObject)full.DeepClone()));
+            var originalTargets = Distinct(pipeline.ProcessOriginal((JObject)full.DeepClone()));
             AddDefaultLineScope(full);
             previous.Add(partial);
             return (Distinct(pipeline.Process(full)), originalTargets);
