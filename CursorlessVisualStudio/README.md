@@ -2,9 +2,9 @@
 
 Issue [#71](https://github.com/Mark-Phillipson/VoiceLauncherBlazor/issues/71). An independent, in-process VSIX for **Visual Studio on Windows**, tested with Visual Studio 2026. It draws hats, runs a supported subset of Cursorless voice commands through Talon—including selection, editing, formatting, number, and breakpoint commands—and also provides a keyboard-accessible selection dialog.
 
-## Current release — 0.10.0
+## Current package version — 0.10.0
 
-The current manifest version is **0.10.0**. The implementation includes the command support completed for [issue #71](https://github.com/Mark-Phillipson/VoiceLauncherBlazor/issues/71) and merged in [PR #124](https://github.com/Mark-Phillipson/VoiceLauncherBlazor/pull/124).
+The current VSIX manifest/package version is **0.10.0**. The implementation includes the command support completed for [issue #71](https://github.com/Mark-Phillipson/VoiceLauncherBlazor/issues/71) and merged in [PR #124](https://github.com/Mark-Phillipson/VoiceLauncherBlazor/pull/124).
 
 - **Selection:** `take` replaces the selection set; `append` adds a target; `append pre` / `append post` add carets at its boundaries; `give` removes intersecting targets from the selection set.
 - **Line editing:** `break` splits a line at the target and preserves indentation; `drop` / `float` insert an empty line before / after the target without moving the existing selection.
@@ -12,7 +12,7 @@ The current manifest version is **0.10.0**. The implementation includes the comm
 - **Numbers:** `increment` / `decrement` update numbers in the target, preserving formatting such as leading zeroes, decimal places, and numeric underscores where possible. Dotted version strings are handled as version components.
 - **Casing:** `proper` (title case), `mountain` (uppercase), and `valley` (lowercase) use the supported Cursorless `executeCommand` casing operations. Unrelated command IDs are refused.
 - **Other supported behavior:** `replace` is supported for formatter customizations, alongside the existing Cursorless actions, scopes, pairs, code captures, Talon integration, and native Visual Studio snippet sessions described below.
-- **Verification:** the user confirmed that the complete test suite passed (162 tests) and the implemented commands worked in Visual Studio after the PR was merged.
+- **Verification:** the user confirmed that all 162 Cursorless tests passed and the implemented commands worked in Visual Studio after the PR was merged.
 
 This is an implementation and test status, not a claim that every command in the upstream Cursorless grammar is supported. See [Limits](#limits) for unsupported areas and the known scrolling limitation.
 
@@ -193,7 +193,7 @@ Manual checks: select `A` versus `a`, scroll vertically/horizontally, toggle wra
 
 - Implemented the additional selection, line-editing, breakpoint, numeric, and casing actions documented above.
 - Corrected numeric formatting, including decimal values, underscores, leading zeroes, and dotted version strings.
-- The user confirmed all **162 tests passed** and the implemented commands worked in Visual Studio.
+- The user confirmed all **162 Cursorless tests passed** and the implemented commands worked in Visual Studio.
 - This version is packaged as VSIX manifest version **0.10.0**.
 
 ### Version 0.8.0 (2026-12-01)
