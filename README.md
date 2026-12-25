@@ -11,9 +11,9 @@ A Blazor Server application designed for voice-controlled development and access
 - Latest release: [View on GitHub Releases](https://github.com/Mark-Phillipson/VoiceLauncherBlazor/releases/latest)
 - Latest Windows build: [VoiceLauncherBlazor-win-x64.zip](https://github.com/Mark-Phillipson/VoiceLauncherBlazor/releases/latest/download/VoiceLauncherBlazor-win-x64.zip)
 
-## Install guide
+## Application releases
 
-To see what the current versions are:
+To see the available application release tags:
 ```powershell
 git tag 
 ```
@@ -29,37 +29,26 @@ Replace `vX.Y.Z` with the actual release version. The tag triggers the repositor
 
 - Full installation and startup instructions are in [docs/root-markdown/INSTALL.md](docs/root-markdown/INSTALL.md) (recommended for end users).
 
-## Windows release run & database setup (no config editing)
+## Windows release run & database setup
 
 1. Extract `VoiceLauncherBlazor-win-x64.zip`.
-2. Make sure `voicelauncher-azure.db` is in the same folder as `VoiceAdmin.exe` (it is included in the published artifact).
-3. Option A (recommended): run from the app folder with explicit absolute path:
+2. Open the extracted `VoiceAdmin` folder. The published database, `voicelauncher-azure.db`, should be alongside `VoiceAdmin.exe`.
+3. If the database is alongside the executable, the default relative connection string is sufficient. Run:
 
 ```powershell
 cd C:\Users\<you>\Downloads\VoiceLauncherBlazor-win-x64\VoiceAdmin
-setx ASPNETCORE_ENVIRONMENT Production
-setx ConnectionStrings__DefaultConnection "Data Source=C:\Users\<you>\Downloads\VoiceLauncherBlazor-win-x64\VoiceAdmin\voicelauncher-azure.db"
 .\VoiceAdmin.exe
 ```
 
-4. Option B (alternate): set the path from command line without editing the JSON:
+4. To use a database at a different location, set the connection string in the current PowerShell session before launching:
 
 ```powershell
-cd C:\Users\<you>\Downloads\VoiceLauncherBlazor-win-x64\VoiceAdmin
-$env:ASPNETCORE_ENVIRONMENT='Production'
-$env:ConnectionStrings__DefaultConnection='Data Source=C:\Users\<you>\Downloads\VoiceLauncherBlazor-win-x64\VoiceAdmin\voicelauncher-azure.db'
+$env:ASPNETCORE_ENVIRONMENT = 'Production'
+$env:ConnectionStrings__DefaultConnection = 'Data Source=C:\path\to\voicelauncher-azure.db'
 .\VoiceAdmin.exe
 ```
 
-5. If the database is in the same folder and the app is launched there, you can use the default `appsettings.json` entry:
-
-```json
-"ConnectionStrings": {
-  "DefaultConnection": "Data Source=voicelauncher-azure.db"
-}
-```
-
-No further editing of `appsettings` is required for standard ZIP-based release consumption.
+`setx` writes persistent user environment variables but does not update the current PowerShell process; use the session-scoped `$env:` form above when launching from the same window.
 
 ## Features
 
@@ -96,7 +85,7 @@ class Actions:
 - **Application Launcher**: Launch applications, folders, or websites by category or voice command.
 - **To-Do Section**: Basic task management.
 - **Accessibility**: Optimized for hands-free use with Talon Voice and Cursorless.
-- **Cursorless Visual Studio**: A separate Windows VSIX prototype adds Cursorless-style hats and Talon-driven editing commands to Visual Studio. See [CursorlessVisualStudio/README.md](CursorlessVisualStudio/README.md) for supported commands, setup, build, tests, and Marketplace packaging. It has its own `CursorlessVisualStudio.slnx` and is excluded from the main application solution.
+- **Cursorless Visual Studio**: A separate Windows VSIX prototype adds Cursorless-style hats and Talon-driven editing commands to Visual Studio. See [CursorlessVisualStudio/README.md](CursorlessVisualStudio/README.md) for supported commands, setup, build, tests, and Marketplace packaging. It has its own `CursorlessVisualStudio/CursorlessVisualStudio.slnx` and is excluded from the main application solution.
 - **Hybrid Support**: Includes a Blazor Hybrid WinForms project for desktop integration (Windows Only).
  
 ## Screenshots
