@@ -39,6 +39,23 @@ namespace TestProjectxUnit.Cursorless
             Assert.Equal(Span(0, 6, 0, 12), Assert.Single(result.ThatTargets!).ContentRange);
         }
 
+        [Theory]
+        [InlineData("addSelectionBefore", 6)]
+        [InlineData("addSelectionAfter", 12)]
+        public void AppendBeforeOrAfter_AddsCaretAtTargetBoundary(string action, int position)
+        {
+            var document = new TextDocument("first second");
+            var existing = new Selection(new Position(0, 0), new Position(0, 5));
+            var result = Run(action, Hat("default", "s"), document,
+                new Hats { ["default.s"] = Span(0, 6, 0, 12) }, existing);
+
+            var expectedCaret = new Selection(new Position(0, position), new Position(0, position));
+            Assert.Equal(new[] { existing, expectedCaret }, result.Selections);
+            Assert.Equal(document.Text, result.Document.Text);
+            Assert.Empty(result.Edits);
+            Assert.Equal(Span(0, 6, 0, 12), Assert.Single(result.ThatTargets!).ContentRange);
+        }
+
         [Fact]
         public void AppendList_AddsEveryTargetAfterExistingSelectionsInTargetOrder()
         {
