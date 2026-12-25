@@ -40,7 +40,7 @@ namespace CursorlessVisualStudio.Core.Engine
                 .Select(edit => EditApplier.Normalize(state.Document, edit))
                 .ToList();
 
-            var targetRanges = new TrackedRanges(originalTargets.Select(target => target.ContentRange), open: false);
+            var targetRanges = new TrackedRanges(targets.Select(target => target.ContentRange), open: false);
             var selections = new TrackedRanges(state.Selections.Select(selection => selection.Range), open: false);
             var newDocument = edits.Count == 0
                 ? state.Document
@@ -186,7 +186,7 @@ namespace CursorlessVisualStudio.Core.Engine
             var edits = destinationEdits.Select(item => EditApplier.Normalize(state.Document, item.Edit)).ToList();
             // The action creates a new empty line/scope, but Cursorless keeps "that" on
             // the original target. Track those target ranges through the insertion edits.
-            var targetRanges = new TrackedRanges(targets.Select(target => target.ContentRange), open: false);
+            var targetRanges = new TrackedRanges(originalTargets.Select(target => target.ContentRange), open: false);
             var insertedRanges = new TrackedRanges(destinationEdits.Select(item => item.Edit.Range), open: true);
             var newDocument = EditApplier.Apply(state.Document, edits, targetRanges, insertedRanges);
             // Destination.UpdateRange accounts for the inserted indentation and line delimiter.
