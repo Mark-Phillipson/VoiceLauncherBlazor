@@ -82,7 +82,7 @@ namespace CursorlessVisualStudio.Core.Engine
             "setSelection", "setSelectionBefore", "setSelectionAfter", "clearAndSetSelection", "remove",
             "replaceWithTarget", "moveToTarget", "swapTargets", "scrollToTop", "scrollToCenter", "scrollToBottom",
             "editNewLineBefore", "editNewLineAfter", "insertCopyBefore", "insertCopyAfter", "wrapWithPairedDelimiter",
-            "indentLine", "outdentLine", "toggleLineComment", "toggleBlockComment", "joinLines", "insertSnippet"
+            "indentLine", "outdentLine", "toggleLineComment", "toggleBlockComment", "joinLines", "insertSnippet", "replace"
         };
 
         public static CommandResult Execute(JObject command, EditorState state, IHatLookup hats)
@@ -103,6 +103,17 @@ namespace CursorlessVisualStudio.Core.Engine
 
             switch (name)
             {
+                case "replace":
+                {
+                    CheckOptions(action, "replaceWith", "destination");
+                    var replacementValues = action["replaceWith"] as JArray
+                        ?? throw new FormatException("The replace action has no replaceWith values.");
+                    var replacementTexts = replacementValues.Select(value => value.Type == JTokenType.String
+                        ? (string)value
+                        : throw new FormatException("Every replaceWith value must be a string.")).ToList();
+                    var replacementDestinations = context.Destinations(Required(action, "destination"));
+                    return CursorlessEditingActions.Replace(state, replacementDestinations, replacementTexts);
+                }
                 case "insertSnippet":
                 {
                     CheckOptions(action, "snippetDescription", "destination");
