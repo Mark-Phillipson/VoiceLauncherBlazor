@@ -108,6 +108,7 @@ namespace TestProjectxUnit.Cursorless
         {
             var result = Run("indentLine", "    hello", Span(0, 4, 0, 9));
             Assert.Equal("        hello", result.Document.Text);
+            Assert.Equal(Span(0, 4, 0, 9), Assert.Single(result.ThatTargets!).ContentRange);
         }
 
         [Fact]
@@ -115,6 +116,7 @@ namespace TestProjectxUnit.Cursorless
         {
             var result = Run("outdentLine", "        hello", Span(0, 8, 0, 13));
             Assert.Equal("    hello", result.Document.Text);
+            Assert.Equal(Span(0, 8, 0, 13), Assert.Single(result.ThatTargets!).ContentRange);
         }
 
         [Fact]
