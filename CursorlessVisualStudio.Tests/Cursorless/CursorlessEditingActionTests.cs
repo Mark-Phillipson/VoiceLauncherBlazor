@@ -155,7 +155,7 @@ namespace TestProjectxUnit.Cursorless
         [InlineData("Proper Case", "Proper Case")]
         [InlineData("MOUNTAIN", "MOUNTAIN")]
         [InlineData("valley", "valley")]
-        public void Replace_ReplacesTheTargetAndSelectsTheFormattedText(string replacement, string expected)
+        public void Replace_ReplacesTheTargetAndKeepsTheEditorSelection(string replacement, string expected)
         {
             var command = new JObject
             {
@@ -187,7 +187,7 @@ namespace TestProjectxUnit.Cursorless
                 new Hats(new Dictionary<string, Range> { ["default.h"] = Span(0, 0, 0, 5) }));
 
             Assert.Equal(expected + " world", result.Document.Text);
-            Assert.Equal(new Selection(new Position(0, 0), new Position(0, expected.Length)),
+            Assert.Equal(new Selection(new Position(0, 0), new Position(0, 0)),
                 Assert.Single(result.Selections));
             Assert.Equal(Span(0, 0, 0, expected.Length), Assert.Single(result.ThatTargets!).ContentRange);
         }
