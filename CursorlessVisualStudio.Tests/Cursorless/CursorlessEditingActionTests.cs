@@ -134,6 +134,17 @@ namespace TestProjectxUnit.Cursorless
             Assert.Equal(Span(0, 3, 0, 10), Assert.Single(result.ThatTargets!).ContentRange);
         }
 
+        [Fact]
+        public void Clear_ReturnsTheClearedRangeAsARawSelectionTarget()
+        {
+            var result = Run("clearAndSetSelection", "hello world", Span(0, 0, 0, 5));
+
+            Assert.Equal(" world", result.Document.Text);
+            var that = Assert.Single(result.ThatTargets!);
+            Assert.Equal("RawSelectionTarget", that.TypeName);
+            Assert.Equal(Span(0, 0, 0, 0), that.ContentRange);
+        }
+
         [Theory]
         [InlineData("Proper Case", "Proper Case")]
         [InlineData("MOUNTAIN", "MOUNTAIN")]
