@@ -184,9 +184,13 @@ namespace CursorlessVisualStudio.Core.Engine
             var destinationEdits = targets.Select(target =>
                 new Destination(state.Document, target, mode).ConstructChangeEdit(string.Empty)).ToList();
             var edits = destinationEdits.Select(item => EditApplier.Normalize(state.Document, item.Edit)).ToList();
+            // Multiple marks on the same line resolve to one containing-line destination;
+            // Cursorless likewise retains only the first original target for that line.
+            var marks = originalTargets.GroupBy(target => target.ContentRange.Start.Line)
+                .Select(group => group.First()).ToList();
             // The action creates a new empty line/scope, but Cursorless keeps "that" on
             // the original target. Track those target ranges through the insertion edits.
-            var targetRanges = new TrackedRanges(originalTargets.Select(target => target.ContentRange), open: false);
+            var targetRanges = new TrackedRanges(marks.Select(target => target.ContentRange), open: false);
             var insertedRanges = new TrackedRanges(destinationEdits.Select(item => item.Edit.Range), open: true);
             var newDocument = EditApplier.Apply(state.Document, edits, targetRanges, insertedRanges);
             // Destination.UpdateRange accounts for the inserted indentation and line delimiter.
@@ -194,7 +198,7 @@ namespace CursorlessVisualStudio.Core.Engine
                 item.UpdateRange(insertedRanges.Ranges[index], newDocument)).ToList();
             var cursors = actualRanges.Select(range => new Selection(range.Start, range.Start)).ToList();
             var that = targetRanges.Ranges.Select((range, index) =>
-                Target.Untyped(range, originalTargets[index].IsReversed, hasExplicitRange: true)).ToList();
+                Target.Untyped(range, marks[index].IsReversed, hasExplicitRange: true)).ToList();
             return new CommandResult(newDocument, cursors, edits, that);
         }
 
