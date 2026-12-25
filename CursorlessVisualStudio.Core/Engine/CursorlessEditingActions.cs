@@ -164,6 +164,26 @@ namespace CursorlessVisualStudio.Core.Engine
             return new CommandResult(newDocument, cursors, edits, copies, originals);
         }
 
+        public static CommandResult Replace(EditorState state, IReadOnlyList<Destination> destinations,
+            IReadOnlyList<string> replacementTexts)
+        {
+            if (destinations.Count != replacementTexts.Count)
+                throw new NotSupportedException("The number of replacement texts must match the number of destinations.");
+
+            var changes = destinations.Select((destination, index) =>
+                destination.ConstructChangeEdit(replacementTexts[index])).ToList();
+            var edits = changes.Select(change => EditApplier.Normalize(state.Document, change.Edit)).ToList();
+            var insertedRanges = new TrackedRanges(changes.Select(change => change.Edit.Range), open: true);
+            var selections = new TrackedRanges(state.Selections.Select(selection => selection.Range), open: false);
+            var newDocument = EditApplier.Apply(state.Document, edits, insertedRanges, selections);
+
+            var actualRanges = changes.Select((change, index) =>
+                change.UpdateRange(insertedRanges.Ranges[index], newDocument)).ToList();
+            var that = actualRanges.Select(range => Target.Untyped(range, false, hasExplicitRange: true)).ToList();
+            var newSelections = actualRanges.Select(range => new Selection(range.Start, range.End)).ToList();
+            return new CommandResult(newDocument, newSelections, edits, that);
+        }
+
         public static CommandResult Wrap(EditorState state, IReadOnlyList<Target> targets, string left, string right)
         {
             if (left == null) throw new ArgumentNullException(nameof(left));
