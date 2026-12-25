@@ -307,8 +307,15 @@ namespace CursorlessVisualStudio.Core.Engine
             return results;
         }
 
-        private static Target Merge(TextDocument document, List<Target> group) =>
-            group.Count == 1 ? group[0] : Ranges.FromAnchorToActive(document, group[0], group[group.Count - 1], false, false);
+        private static Target Merge(TextDocument document, List<Target> group)
+        {
+            if (group.Count == 1) return group[0];
+
+            var merged = Ranges.FromAnchorToActive(document, group[0], group[group.Count - 1], false, false);
+            return group.All(target => target.Kind == TargetKind.RawSelection)
+                ? Target.RawSelection(merged.ContentRange, merged.IsReversed)
+                : merged;
+        }
 
         private static string? Text(JToken? token) => token?.Type == JTokenType.String ? (string?)token : null;
     }
