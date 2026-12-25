@@ -38,7 +38,8 @@ namespace CursorlessVisualStudio.Core.Engine
             Position? scrollPosition = null, string? scrollAlignment = null,
             IReadOnlyList<Range>? toggleLineCommentRanges = null,
             IReadOnlyList<Range>? toggleBlockCommentRanges = null,
-            SnippetInsertionRequest? snippetInsertion = null)
+            SnippetInsertionRequest? snippetInsertion = null,
+            IReadOnlyList<int>? toggleLineBreakpointLines = null)
         {
             Document = document;
             Selections = selections;
@@ -50,6 +51,7 @@ namespace CursorlessVisualStudio.Core.Engine
             ToggleLineCommentRanges = toggleLineCommentRanges;
             ToggleBlockCommentRanges = toggleBlockCommentRanges;
             SnippetInsertion = snippetInsertion;
+            ToggleLineBreakpointLines = toggleLineBreakpointLines;
         }
 
         public TextDocument Document { get; }
@@ -65,6 +67,8 @@ namespace CursorlessVisualStudio.Core.Engine
         public IReadOnlyList<Range>? ToggleBlockCommentRanges { get; }
         /// <summary>A community Cursorless snippet to insert through the host editor's native snippet engine.</summary>
         public SnippetInsertionRequest? SnippetInsertion { get; }
+        /// <summary>Line numbers on which the host IDE should toggle native line breakpoints.</summary>
+        public IReadOnlyList<int>? ToggleLineBreakpointLines { get; }
     }
 
     public sealed class CursorlessCommandException : Exception
@@ -82,7 +86,7 @@ namespace CursorlessVisualStudio.Core.Engine
             "setSelection", "setSelectionBefore", "setSelectionAfter", "addSelection", "addSelectionBefore", "addSelectionAfter", "deselect", "clearAndSetSelection", "remove", "breakLine",
             "replaceWithTarget", "moveToTarget", "swapTargets", "scrollToTop", "scrollToCenter", "scrollToBottom",
             "editNewLineBefore", "editNewLineAfter", "insertEmptyLineBefore", "insertEmptyLineAfter", "insertCopyBefore", "insertCopyAfter", "wrapWithPairedDelimiter",
-            "indentLine", "outdentLine", "toggleLineComment", "toggleBlockComment", "joinLines", "insertSnippet", "replace", "executeCommand"
+            "indentLine", "outdentLine", "toggleLineComment", "toggleBlockComment", "toggleLineBreakpoint", "joinLines", "insertSnippet", "replace", "executeCommand"
         };
 
         public static CommandResult Execute(JObject command, EditorState state, IHatLookup hats)
@@ -100,6 +104,15 @@ namespace CursorlessVisualStudio.Core.Engine
             if (!SupportedActions.Contains(name))
                 throw new NotSupportedException($"The Cursorless action '{name}' is not supported in Visual Studio yet.");
             var context = new TargetContext(state, hats);
+
+            if (name == "toggleLineBreakpoint")
+            {
+                CheckOptions(action, "target");
+                var breakpointTargets = context.Targets(Required(action, "target"), defaultToLine: true);
+                var lines = breakpointTargets.Select(target => target.ContentRange.Start.Line).Distinct().OrderBy(line => line).ToList();
+                return new CommandResult(state.Document, state.Selections, Array.Empty<TextEdit>(), breakpointTargets,
+                    toggleLineBreakpointLines: lines);
+            }
 
             switch (name)
             {
