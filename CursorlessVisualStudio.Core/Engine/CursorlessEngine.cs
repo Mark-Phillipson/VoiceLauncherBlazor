@@ -79,7 +79,7 @@ namespace CursorlessVisualStudio.Core.Engine
 
         public static readonly IReadOnlyCollection<string> SupportedActions = new[]
         {
-            "setSelection", "setSelectionBefore", "setSelectionAfter", "addSelection", "clearAndSetSelection", "remove",
+            "setSelection", "setSelectionBefore", "setSelectionAfter", "addSelection", "addSelectionBefore", "addSelectionAfter", "clearAndSetSelection", "remove",
             "replaceWithTarget", "moveToTarget", "swapTargets", "scrollToTop", "scrollToCenter", "scrollToBottom",
             "editNewLineBefore", "editNewLineAfter", "insertCopyBefore", "insertCopyAfter", "wrapWithPairedDelimiter",
             "indentLine", "outdentLine", "toggleLineComment", "toggleBlockComment", "joinLines", "insertSnippet", "replace", "executeCommand"
@@ -104,10 +104,18 @@ namespace CursorlessVisualStudio.Core.Engine
             switch (name)
             {
                 case "addSelection":
+                case "addSelectionBefore":
+                case "addSelectionAfter":
                 {
                     CheckOptions(action, "target");
                     var appendTargets = context.Targets(Required(action, "target"));
-                    var selections = state.Selections.Concat(appendTargets.Select(target => target.ContentSelection)).ToList();
+                    var selectionsToAdd = appendTargets.Select(target => name switch
+                    {
+                        "addSelectionBefore" => new Selection(target.ContentRange.Start, target.ContentRange.Start),
+                        "addSelectionAfter" => new Selection(target.ContentRange.End, target.ContentRange.End),
+                        _ => target.ContentSelection
+                    });
+                    var selections = state.Selections.Concat(selectionsToAdd).ToList();
                     return new CommandResult(state.Document, selections, Array.Empty<TextEdit>(), appendTargets);
                 }
                 case "executeCommand":
