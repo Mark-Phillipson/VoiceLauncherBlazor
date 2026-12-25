@@ -94,7 +94,10 @@ namespace CursorlessVisualStudio.Core.Engine
             {
                 if (!decimal.TryParse(withoutUnderscores, NumberStyles.Float, CultureInfo.InvariantCulture, out var original))
                     throw new NotSupportedException($"The numeric literal '{text}' is outside the supported decimal range.");
-                var difference = Math.Abs(original) <= 1m ? 0.1m : 1m;
+                // Cursorless changes the tenths for values whose integer component is
+                // -1, 0 or 1; larger values change by one whole number.
+                var integerComponent = decimal.Truncate(original);
+                var difference = Math.Abs(integerComponent) <= 1m ? 0.1m : 1m;
                 var value = original + (increment ? difference : -difference);
                 var decimalPlaces = withoutUnderscores.Split('.')[1].Length;
                 updated = FormatDecimal(value, withoutUnderscores, decimalPlaces);
@@ -106,7 +109,8 @@ namespace CursorlessVisualStudio.Core.Engine
                 var value = original + (increment ? BigInteger.One : BigInteger.MinusOne);
                 updated = FormatInteger(value, withoutUnderscores);
             }
-            return ReinsertUnderscores(text, withoutUnderscores, updated);
+
+            return ReapplyNumericGrouping(text, updated);
         }
 
         private static string FormatDecimal(decimal value, string original, int decimalPlaces)
@@ -131,25 +135,41 @@ namespace CursorlessVisualStudio.Core.Engine
                 .PadLeft(GetIntegerPartLength(original), '0');
         }
 
-        private static bool HasLeadingZeros(string text) => Regex.IsMatch(text, @"^-?0\d", RegexOptions.CultureInvariant);
+        private static bool HasLeadingZeros(string text) => Regex.IsMatch(text, @"^-?0\\d", RegexOptions.CultureInvariant);
 
         private static int GetIntegerPartLength(string text) =>
-            Regex.Match(text, @"^-?(\d+)", RegexOptions.CultureInvariant).Groups[1].Length;
+            Regex.Match(text, @"^-?(\\d+)", RegexOptions.CultureInvariant).Groups[1].Length;
 
-        private static string ReinsertUnderscores(string original, string withoutUnderscores, string updated)
+        private static string ReapplyNumericGrouping(string original, string updated)
         {
-            var offset = GetIntegerAndSignPartLength(updated) - GetIntegerAndSignPartLength(withoutUnderscores);
-            foreach (Match match in Regex.Matches(original, "_", RegexOptions.CultureInvariant).Cast<Match>().Reverse())
-            {
-                var index = match.Index + offset;
-                if (index >= 0 && index < updated.Length)
-                    updated = updated.Insert(index, "_");
-            }
-            return updated;
+            var originalParts = original.Split('.');
+            var updatedParts = updated.Split('.');
+            var integer = ApplyGrouping(originalParts[0], updatedParts[0]);
+            if (updatedParts.Length == 1) return integer;
+            var fraction = ApplyGrouping(originalParts.Length > 1 ? originalParts[1] : string.Empty, updatedParts[1]);
+            return integer + "." + fraction;
         }
 
-        private static int GetIntegerAndSignPartLength(string text) =>
-            Regex.Match(text, @"^-?\d+", RegexOptions.CultureInvariant).Length;
+        private static string ApplyGrouping(string originalPart, string updatedPart)
+        {
+            var sign = updatedPart.StartsWith("-", StringComparison.Ordinal) ? "-" : string.Empty;
+            var digits = sign.Length == 0 ? updatedPart : updatedPart.Substring(1);
+            var originalGroups = originalPart.TrimStart('-').Split('_');
+            if (originalGroups.Length <= 1 || digits.Length == 0) return sign + digits;
+
+            var widthsFromRight = originalGroups.Reverse().Select(group => group.Length).ToList();
+            var groups = new List<string>();
+            var end = digits.Length;
+            foreach (var width in widthsFromRight)
+            {
+                if (end <= 0) break;
+                var take = Math.Min(width, end);
+                groups.Insert(0, digits.Substring(end - take, take));
+                end -= take;
+            }
+            if (end > 0) groups.Insert(0, digits.Substring(0, end));
+            return sign + string.Join("_", groups);
+        }
 
         public static CommandResult ToggleLineComment(EditorState state, IReadOnlyList<Target> targets)
         {
