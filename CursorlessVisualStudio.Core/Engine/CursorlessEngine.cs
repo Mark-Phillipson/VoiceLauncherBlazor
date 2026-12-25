@@ -158,8 +158,10 @@ namespace CursorlessVisualStudio.Core.Engine
                 case "outdentLine":
                 {
                     CheckOptions(action, "target");
-                    var indentationTargets = context.Targets(Required(action, "target"), defaultToLine: true);
-                    return CursorlessEditingActions.IndentLines(state, indentationTargets, name == "indentLine");
+                    var target = Required(action, "target");
+                    var (indentationTargets, originalTargets) = context.TargetsWithDefaultLine(target);
+                    return CursorlessEditingActions.IndentLines(state, indentationTargets, name == "indentLine",
+                        originalTargets);
                 }
                 case "joinLines":
                 {
