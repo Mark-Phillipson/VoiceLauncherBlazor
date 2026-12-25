@@ -139,7 +139,7 @@ namespace CursorlessVisualStudio.Core.Engine
         private static string ReinsertUnderscores(string original, string withoutUnderscores, string updated)
         {
             var offset = GetIntegerAndSignPartLength(updated) - GetIntegerAndSignPartLength(withoutUnderscores);
-            foreach (Match match in Regex.Matches(original, "_", RegexOptions.CultureInvariant))
+            foreach (Match match in Regex.Matches(original, "_", RegexOptions.CultureInvariant).Cast<Match>().Reverse())
             {
                 var index = match.Index + offset;
                 if (index >= 0 && index < updated.Length)
