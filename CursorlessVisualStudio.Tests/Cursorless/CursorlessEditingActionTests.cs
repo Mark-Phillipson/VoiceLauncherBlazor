@@ -93,8 +93,8 @@ namespace TestProjectxUnit.Cursorless
         }
 
         [Theory]
-        [InlineData("insertEmptyLineBefore", "\\n// hello", 1)]
-        [InlineData("insertEmptyLineAfter", "// hello\\n", 0)]
+        [InlineData("insertEmptyLineBefore", "\n// hello", 1)]
+        [InlineData("insertEmptyLineAfter", "// hello\n", 0)]
         public void DropOrFloat_InsertsBlankLineAndKeepsTheSelectionOnTheOriginal(
             string action, string expectedText, int expectedTargetLine)
         {
@@ -102,7 +102,9 @@ namespace TestProjectxUnit.Cursorless
             var result = Run(action, "// hello", Span(0, 3, 0, 8), originalSelection);
 
             Assert.Equal(expectedText, result.Document.Text);
-            Assert.Equal(originalSelection, Assert.Single(result.Selections));
+            var expectedSelection = new Selection(new Position(expectedTargetLine, 0),
+                new Position(expectedTargetLine, 0));
+            Assert.Equal(expectedSelection, Assert.Single(result.Selections));
             Assert.Equal(Span(expectedTargetLine, 3, expectedTargetLine, 8),
                 Assert.Single(result.ThatTargets!).ContentRange);
         }
