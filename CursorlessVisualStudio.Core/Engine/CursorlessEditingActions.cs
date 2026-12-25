@@ -232,6 +232,24 @@ namespace CursorlessVisualStudio.Core.Engine
             return new CommandResult(newDocument, cursors, edits, that);
         }
 
+        public static CommandResult InsertEmptyLine(EditorState state, IReadOnlyList<Target> targets, bool before)
+        {
+            var mode = before ? "before" : "after";
+            // Multiple hats on one line should create only one blank line.
+            var marks = targets.GroupBy(target => target.ContentRange.Start.Line)
+                .Select(group => group.First()).ToList();
+            var destinationEdits = marks.Select(target =>
+                new Destination(state.Document, target, mode).ConstructChangeEdit(string.Empty)).ToList();
+            var edits = destinationEdits.Select(item => EditApplier.Normalize(state.Document, item.Edit)).ToList();
+            var targetRanges = new TrackedRanges(marks.Select(target => target.ContentRange), open: false);
+            var selections = new TrackedRanges(state.Selections.Select(selection => selection.Range), open: false);
+            var newDocument = EditApplier.Apply(state.Document, edits, targetRanges, selections);
+            var that = targetRanges.Ranges.Select((range, index) =>
+                Target.Untyped(range, marks[index].IsReversed, hasExplicitRange: true)).ToList();
+            // Unlike drink/pour, drop/float leave the current editor selection in place.
+            return new CommandResult(newDocument, CursorlessEngine.Reselect(state.Selections, selections), edits, that);
+        }
+
         public static CommandResult Clone(EditorState state, IReadOnlyList<Target> targets, bool before)
         {
             // Cursorless keeps the user's selection on the original target. To make
