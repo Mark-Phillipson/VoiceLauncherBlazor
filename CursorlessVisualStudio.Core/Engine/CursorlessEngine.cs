@@ -369,8 +369,12 @@ namespace CursorlessVisualStudio.Core.Engine
                     if (modifiers == null || modifiers.Count == 0)
                         target["modifiers"] = new JArray(new JObject
                         {
-                            ["type"] = "containingScope",
-                            ["scopeType"] = new JObject { ["type"] = "line" }
+                            ["type"] = "modifyIfUntyped",
+                            ["modifier"] = new JObject
+                            {
+                                ["type"] = "containingScope",
+                                ["scopeType"] = new JObject { ["type"] = "line" }
+                            }
                         });
                     break;
                 }
