@@ -1,118 +1,132 @@
 dotnet test .\CursorlessVisualStudio.Tests\CursorlessVisualStudio.Tests.csproj --configuration Debug
 PS C:\Users\MPhil\source\repos\VoiceLauncherBlazor> dotnet test .\CursorlessVisualStudio.Tests\CursorlessVisualStudio.Tests.csproj --configuration Debug
 Restore complete (0.0s)
-  CursorlessVisualStudio.Core netstandard2.0 succeeded (0.2s) → CursorlessVisualStudio.Core\bin\Debug\netstandard2.0\CursorlessVisualStudio.Core.dll
-  CursorlessVisualStudio.Tests net11.0 succeeded (0.7s) → CursorlessVisualStudio.Tests\bin\Debug\net11.0\CursorlessVisualStudio.Tests.dll
+  CursorlessVisualStudio.Core netstandard2.0 succeeded (0.0s) → CursorlessVisualStudio.Core\bin\Debug\netstandard2.0\CursorlessVisualStudio.Core.dll
+  CursorlessVisualStudio.Tests net11.0 succeeded (0.1s) → CursorlessVisualStudio.Tests\bin\Debug\net11.0\CursorlessVisualStudio.Tests.dll
 [xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v4.0.1+0f7d528729 (64-bit .NET 11.0.1)
-[xUnit.net 00:00:00.39]   Discovering: CursorlessVisualStudio.Tests
-[xUnit.net 00:00:00.44]   Discovered:  CursorlessVisualStudio.Tests
-[xUnit.net 00:00:00.47]   Starting:    CursorlessVisualStudio.Tests
-[xUnit.net 00:00:00.57]     TestProjectxUnit.Cursorless.CursorlessEditingActionTests.DropOrFloat_InsertsBlankLineAndKeepsTheSelectionOnTheOriginal(action: "insertEmptyLineAfter", expectedText: "// hello\n", expectedTargetLine: 0) [FAIL]
-[xUnit.net 00:00:00.57]       Assert.Equal() Failure: Values differ
-[xUnit.net 00:00:00.57]       Expected: [0:3-0:8]
-[xUnit.net 00:00:00.57]       Actual:   [0:0-0:8]
-[xUnit.net 00:00:00.57]       Stack Trace:
-[xUnit.net 00:00:00.57]         C:\Users\MPhil\source\repos\VoiceLauncherBlazor\CursorlessVisualStudio.Tests\Cursorless\CursorlessEditingActionTests.cs(108,0): at TestProjectxUnit.Cursorless.CursorlessEditingActionTests.DropOrFloat_InsertsBlankLineAndKeepsTheSelectionOnTheOriginal(String action, String expectedText, Int32 expectedTargetLine)
-[xUnit.net 00:00:00.57]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
-[xUnit.net 00:00:00.57]            at System.Reflection.MethodBaseInvoker.InvokeDirectByRefWithFewArgs(Object obj, Span`1 copyOfArgs, BindingFlags invokeAttr)
-[xUnit.net 00:00:00.57]     TestProjectxUnit.Cursorless.CursorlessEditingActionTests.DropOrFloat_InsertsBlankLineAndKeepsTheSelectionOnTheOriginal(action: "insertEmptyLineBefore", expectedText: "\n// hello", expectedTargetLine: 1) [FAIL]
-[xUnit.net 00:00:00.57]       Assert.Equal() Failure: Values differ
-[xUnit.net 00:00:00.57]       Expected: [1:3-1:8]
-[xUnit.net 00:00:00.57]       Actual:   [1:0-1:8]
-[xUnit.net 00:00:00.57]       Stack Trace:
-[xUnit.net 00:00:00.57]         C:\Users\MPhil\source\repos\VoiceLauncherBlazor\CursorlessVisualStudio.Tests\Cursorless\CursorlessEditingActionTests.cs(108,0): at TestProjectxUnit.Cursorless.CursorlessEditingActionTests.DropOrFloat_InsertsBlankLineAndKeepsTheSelectionOnTheOriginal(String action, String expectedText, Int32 expectedTargetLine)
-[xUnit.net 00:00:00.57]            at InvokeStub_CursorlessEditingActionTests.DropOrFloat_InsertsBlankLineAndKeepsTheSelectionOnTheOriginal(Object, Span`1)
-[xUnit.net 00:00:00.57]            at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
-[xUnit.net 00:00:02.09]     TestProjectxUnit.Cursorless.CursorlessFixtureConformanceTests.RecordedFixtures_SupportedFixturesPassAndBaselineHolds [FAIL]
-[xUnit.net 00:00:02.09]       FAILED actions/insertEmptyLines/dropVest.yml
-thatMark differs.
-Expected: [{"type":"UntypedTarget","contentRange":{"start":{"line":2,"character":6},"end":{"line":2,"character":11}},"isReversed":false,"hasExplicitRange":true}]
-Actual:   [{"type":"UntypedTarget","contentRange":{"start":{"line":2,"character":0},"end":{"line":2,"character":28}},"isReversed":false,"hasExplicitRange":true}]
-
-[xUnit.net 00:00:02.09]       FAILED actions/insertEmptyLines/dropVest2.yml
+[xUnit.net 00:00:00.05]   Discovering: CursorlessVisualStudio.Tests
+[xUnit.net 00:00:00.10]   Discovered:  CursorlessVisualStudio.Tests
+[xUnit.net 00:00:00.13]   Starting:    CursorlessVisualStudio.Tests
+[xUnit.net 00:00:00.20]     TestProjectxUnit.Cursorless.CursorlessEditingActionTests.IncrementDecrement_UpdatesNumbersAndPreservesFormatting(action: "increment", text: "1_01_001", expected: "1_01_002") [FAIL]
+[xUnit.net 00:00:00.20]       Assert.Equal() Failure: Strings differ
+[xUnit.net 00:00:00.20]                      ↓ (pos 4)
+[xUnit.net 00:00:00.20]       Expected: "1_01_002"
+[xUnit.net 00:00:00.20]       Actual:   "1_010_02"
+[xUnit.net 00:00:00.20]                      ↑ (pos 4)
+[xUnit.net 00:00:00.20]       Stack Trace:
+[xUnit.net 00:00:00.20]         C:\Users\MPhil\source\repos\VoiceLauncherBlazor\CursorlessVisualStudio.Tests\Cursorless\CursorlessEditingActionTests.cs(50,0): at TestProjectxUnit.Cursorless.CursorlessEditingActionTests.IncrementDecrement_UpdatesNumbersAndPreservesFormatting(String action, String text, String expected)
+[xUnit.net 00:00:00.20]            at InvokeStub_CursorlessEditingActionTests.IncrementDecrement_UpdatesNumbersAndPreservesFormatting(Object, Span`1)
+[xUnit.net 00:00:00.20]            at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+[xUnit.net 00:00:00.23]     TestProjectxUnit.Cursorless.CursorlessEditingActionTests.Increment_MultipleNumbersInTarget_UpdatesEveryNumberAndReturnsEachNumberAsThat [FAIL]
+[xUnit.net 00:00:00.23]       Assert.Equal() Failure: Strings differ
+[xUnit.net 00:00:00.23]                          ↓ (pos 8)
+[xUnit.net 00:00:00.23]       Expected: "version 1.3.4"
+[xUnit.net 00:00:00.23]       Actual:   "version 2.2.4"
+[xUnit.net 00:00:00.23]                          ↑ (pos 8)
+[xUnit.net 00:00:00.23]       Stack Trace:
+[xUnit.net 00:00:00.23]         C:\Users\MPhil\source\repos\VoiceLauncherBlazor\CursorlessVisualStudio.Tests\Cursorless\CursorlessEditingActionTests.cs(61,0): at TestProjectxUnit.Cursorless.CursorlessEditingActionTests.Increment_MultipleNumbersInTarget_UpdatesEveryNumberAndReturnsEachNumberAsThat()
+[xUnit.net 00:00:00.23]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+[xUnit.net 00:00:00.23]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+[xUnit.net 00:00:01.76]     TestProjectxUnit.Cursorless.CursorlessFixtureConformanceTests.RecordedFixtures_SupportedFixturesPassAndBaselineHolds [FAIL]
+[xUnit.net 00:00:01.76]       FAILED actions/incrementDecrement/decrementFile3.yml
 Document differs.
-Expected: \n\n    const value = "Hello world";\n
-Actual:   \n    \n    const value = "Hello world";\n
+Expected: 9_999\n9_999.0\n9_999.0_10\n009_999.0\n-0_0.0_9\na_b, 0\n0\n1_1\n0_\n_0\n1_2_2.4_5_6\n_
+Actual:   9_999\n9_999.0\n9_999.01_0\n009_999.0\n-0_0.09\na_b, 0\n0\n1_1\n0_\n_0\n1_22_.456\n_
 
-[xUnit.net 00:00:02.09]       
-[xUnit.net 00:00:02.09]       Stack Trace:
-[xUnit.net 00:00:02.09]         C:\Users\MPhil\source\repos\VoiceLauncherBlazor\CursorlessVisualStudio.Tests\Cursorless\CursorlessFixtureConformanceTests.cs(93,0): at TestProjectxUnit.Cursorless.CursorlessFixtureConformanceTests.Check(String repository, List`1 results, String baselineFile, String title)
-[xUnit.net 00:00:02.09]         C:\Users\MPhil\source\repos\VoiceLauncherBlazor\CursorlessVisualStudio.Tests\Cursorless\CursorlessFixtureConformanceTests.cs(33,0): at TestProjectxUnit.Cursorless.CursorlessFixtureConformanceTests.RecordedFixtures_SupportedFixturesPassAndBaselineHolds()
-[xUnit.net 00:00:02.09]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
-[xUnit.net 00:00:02.09]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
-[xUnit.net 00:00:02.09]       Output:
-[xUnit.net 00:00:02.09]         Cursorless fixtures: 3016
-[xUnit.net 00:00:02.09]           Passed: 638
-[xUnit.net 00:00:02.09]           Failed: 2
-[xUnit.net 00:00:02.09]           NotSupported: 2043
-[xUnit.net 00:00:02.09]           OutOfScope: 333
-[xUnit.net 00:00:02.09]           Passing but not yet in the baseline: 94
-[xUnit.net 00:00:02.09]         Most common reasons a fixture is not supported:
-[xUnit.net 00:00:02.09]             145  Surrounding pairs in 'typescript' need its syntax tree, which Visual Studio does not provide yet.
-[xUnit.net 00:00:02.09]              54  Surrounding pairs in 'python' need its syntax tree, which Visual Studio does not provide yet.
-[xUnit.net 00:00:02.09]              50  The 'namedFunction' scope needs the language's syntax tree, which Visual Studio does not provide for 'typescript' yet.
-[xUnit.net 00:00:02.09]              47  The 'type' scope needs the language's syntax tree, which Visual Studio does not provide for 'typescript' yet.
-[xUnit.net 00:00:02.09]              46  The 'functionCall' scope needs the language's syntax tree, which Visual Studio does not provide for 'ruby' yet.
-[xUnit.net 00:00:02.09]              43  'every' or 'instance' over a range is not supported in Visual Studio yet.
-[xUnit.net 00:00:02.09]              33  The 'argumentOrParameter' scope needs the language's syntax tree, which Visual Studio does not provide for 'typescript' yet.
-[xUnit.net 00:00:02.09]              32  Surrounding pairs in 'html' need its syntax tree, which Visual Studio does not provide yet.
-[xUnit.net 00:00:02.09]              29  The 'private.fieldAccess' scope needs the language's syntax tree, which Visual Studio does not provide for 'typescript' yet.
-[xUnit.net 00:00:02.09]              28  The 'boundedNonWhitespaceSequence' scope needs the language's syntax tree, which Visual Studio does not provide for 'plaintext' yet.
-[xUnit.net 00:00:02.09]              27  The 'type' scope needs the language's syntax tree, which Visual Studio does not provide for 'rust' yet.
-[xUnit.net 00:00:02.09]              26  Surrounding pairs in 'yaml' need its syntax tree, which Visual Studio does not provide yet.
-[xUnit.net 00:00:02.09]              24  Surrounding pairs in 'clojure' need its syntax tree, which Visual Studio does not provide yet.
-[xUnit.net 00:00:02.09]              24  The 'branch' scope needs the language's syntax tree, which Visual Studio does not provide for 'go' yet.
-[xUnit.net 00:00:02.09]              24  The 'private.fieldAccess' scope needs the language's syntax tree, which Visual Studio does not provide for 'python' yet.
-[xUnit.net 00:00:02.09]         Most common reasons a fixture is out of scope:
-[xUnit.net 00:00:02.09]             113  initial state field 'hatTokenMap'
-[xUnit.net 00:00:02.09]              82  fixture field 'ide'
-[xUnit.net 00:00:02.09]              43  snippet insertion is performed by the Visual Studio host
-[xUnit.net 00:00:02.09]              32  fixture field 'marksToCheck'
-[xUnit.net 00:00:02.09]              21  initial state field 'thatMark'
-[xUnit.net 00:00:02.09]               8  fixture field 'focusedElementType'
-[xUnit.net 00:00:02.09]               7  initial state field 'clipboard'
-[xUnit.net 00:00:02.09]               6  initial state field 'instanceReferenceMark'
-[xUnit.net 00:00:02.09]               6  YamlDotNet cannot read the file: While scanning a literal block scalar, found extra spaces in first line.
-[xUnit.net 00:00:02.09]               3  final state field 'instanceReferenceMark'
-[xUnit.net 00:00:02.09]         
-[xUnit.net 00:00:02.09]   Finished:    CursorlessVisualStudio.Tests
-  CursorlessVisualStudio.Tests test net11.0 failed with 3 error(s) (3.1s)
-    C:\Users\MPhil\source\repos\VoiceLauncherBlazor\CursorlessVisualStudio.Tests\Cursorless\CursorlessEditingActionTests.cs(108): error TESTERROR: 
-      TestProjectxUnit.Cursorless.CursorlessEditingActionTests.DropOrFloat_InsertsBlankLineAndKeepsTheSelectionOnTheOriginal(action: "insertEmptyLineAfte
-      r", expectedText: "// hello\n", expectedTargetLine: 0) (1ms): Error Message: Assert.Equal() Failure: Values differ
-      Expected: [0:3-0:8]
-      Actual:   [0:0-0:8]
+[xUnit.net 00:00:01.76]       FAILED actions/incrementDecrement/incrementFile3.yml
+Document differs.
+Expected: 10_001\n10_001.0\n10_001.0_10\n010_001.0\n0_0.1_1\na_b, 2\n2\n1_3\n2_\n_2\n1_2_4.4_5_6\n_
+Actual:   10_001\n10_001.0\n10_001.01_0\n010_001.0\n0_0.11\na_b, 2\n2\n1_3\n2_\n_2\n1_24_.456\n_
+
+[xUnit.net 00:00:01.76]       FAILED actions/incrementDecrement/incrementThis.yml
+Document differs.
+Expected: 1_01_002
+Actual:   1_010_02
+
+[xUnit.net 00:00:01.76]       
+[xUnit.net 00:00:01.76]       Stack Trace:
+[xUnit.net 00:00:01.76]         C:\Users\MPhil\source\repos\VoiceLauncherBlazor\CursorlessVisualStudio.Tests\Cursorless\CursorlessFixtureConformanceTests.cs(93,0): at TestProjectxUnit.Cursorless.CursorlessFixtureConformanceTests.Check(String repository, List`1 results, String baselineFile, String title)
+[xUnit.net 00:00:01.76]         C:\Users\MPhil\source\repos\VoiceLauncherBlazor\CursorlessVisualStudio.Tests\Cursorless\CursorlessFixtureConformanceTests.cs(33,0): at TestProjectxUnit.Cursorless.CursorlessFixtureConformanceTests.RecordedFixtures_SupportedFixturesPassAndBaselineHolds()
+[xUnit.net 00:00:01.76]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+[xUnit.net 00:00:01.76]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+[xUnit.net 00:00:01.76]       Output:
+[xUnit.net 00:00:01.76]         Cursorless fixtures: 3016
+[xUnit.net 00:00:01.76]           Passed: 648
+[xUnit.net 00:00:01.76]           Failed: 3
+[xUnit.net 00:00:01.76]           NotSupported: 2032
+[xUnit.net 00:00:01.76]           OutOfScope: 333
+[xUnit.net 00:00:01.76]           Passing but not yet in the baseline: 104
+[xUnit.net 00:00:01.76]         Most common reasons a fixture is not supported:
+[xUnit.net 00:00:01.76]             145  Surrounding pairs in 'typescript' need its syntax tree, which Visual Studio does not provide yet.
+[xUnit.net 00:00:01.76]              54  Surrounding pairs in 'python' need its syntax tree, which Visual Studio does not provide yet.
+[xUnit.net 00:00:01.76]              50  The 'namedFunction' scope needs the language's syntax tree, which Visual Studio does not provide for 'typescript' yet.
+[xUnit.net 00:00:01.76]              47  The 'type' scope needs the language's syntax tree, which Visual Studio does not provide for 'typescript' yet.
+[xUnit.net 00:00:01.76]              46  The 'functionCall' scope needs the language's syntax tree, which Visual Studio does not provide for 'ruby' yet.
+[xUnit.net 00:00:01.76]              43  'every' or 'instance' over a range is not supported in Visual Studio yet.
+[xUnit.net 00:00:01.76]              33  The 'argumentOrParameter' scope needs the language's syntax tree, which Visual Studio does not provide for 'typescript' yet.
+[xUnit.net 00:00:01.76]              32  Surrounding pairs in 'html' need its syntax tree, which Visual Studio does not provide yet.
+[xUnit.net 00:00:01.76]              29  The 'private.fieldAccess' scope needs the language's syntax tree, which Visual Studio does not provide for 'typescript' yet.
+[xUnit.net 00:00:01.76]              28  The 'boundedNonWhitespaceSequence' scope needs the language's syntax tree, which Visual Studio does not provide for 'plaintext' yet.
+[xUnit.net 00:00:01.76]              27  The 'type' scope needs the language's syntax tree, which Visual Studio does not provide for 'rust' yet.
+[xUnit.net 00:00:01.76]              26  Surrounding pairs in 'yaml' need its syntax tree, which Visual Studio does not provide yet.
+[xUnit.net 00:00:01.76]              24  Surrounding pairs in 'clojure' need its syntax tree, which Visual Studio does not provide yet.
+[xUnit.net 00:00:01.76]              24  The 'branch' scope needs the language's syntax tree, which Visual Studio does not provide for 'go' yet.
+[xUnit.net 00:00:01.76]              24  The 'private.fieldAccess' scope needs the language's syntax tree, which Visual Studio does not provide for 'python' yet.
+[xUnit.net 00:00:01.76]         Most common reasons a fixture is out of scope:
+[xUnit.net 00:00:01.76]             113  initial state field 'hatTokenMap'
+[xUnit.net 00:00:01.76]              82  fixture field 'ide'
+[xUnit.net 00:00:01.76]              43  snippet insertion is performed by the Visual Studio host
+[xUnit.net 00:00:01.76]              32  fixture field 'marksToCheck'
+[xUnit.net 00:00:01.76]              21  initial state field 'thatMark'
+[xUnit.net 00:00:01.76]               8  fixture field 'focusedElementType'
+[xUnit.net 00:00:01.76]               7  initial state field 'clipboard'
+[xUnit.net 00:00:01.76]               6  initial state field 'instanceReferenceMark'
+[xUnit.net 00:00:01.76]               6  YamlDotNet cannot read the file: While scanning a literal block scalar, found extra spaces in first line.
+[xUnit.net 00:00:01.76]               3  final state field 'instanceReferenceMark'
+[xUnit.net 00:00:01.76]         
+[xUnit.net 00:00:01.76]   Finished:    CursorlessVisualStudio.Tests
+  CursorlessVisualStudio.Tests test net11.0 failed with 3 error(s) (2.1s)
+    C:\Users\MPhil\source\repos\VoiceLauncherBlazor\CursorlessVisualStudio.Tests\Cursorless\CursorlessEditingActionTests.cs(50): error TESTERROR: 
+      TestProjectxUnit.Cursorless.CursorlessEditingActionTests.IncrementDecrement_UpdatesNumbersAndPreservesFormatting(action: "increment", text: "1_01_0
+      01", expected: "1_01_002") (1ms): Error Message: Assert.Equal() Failure: Strings differ
+                     ↓ (pos 4)
+      Expected: "1_01_002"
+      Actual:   "1_010_02"
+                     ↑ (pos 4)
       Stack Trace:
-         at TestProjectxUnit.Cursorless.CursorlessEditingActionTests.DropOrFloat_InsertsBlankLineAndKeepsTheSelectionOnTheOriginal(String action, String 
-      expectedText, Int32 expectedTargetLine) in C:\Users\MPhil\source\repos\VoiceLauncherBlazor\CursorlessVisualStudio.Tests\Cursorless\CursorlessEditin
-      gActionTests.cs:line 108
-         at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
-         at System.Reflection.MethodBaseInvoker.InvokeDirectByRefWithFewArgs(Object obj, Span`1 copyOfArgs, BindingFlags invokeAttr)
-    C:\Users\MPhil\source\repos\VoiceLauncherBlazor\CursorlessVisualStudio.Tests\Cursorless\CursorlessEditingActionTests.cs(108): error TESTERROR: 
-      TestProjectxUnit.Cursorless.CursorlessEditingActionTests.DropOrFloat_InsertsBlankLineAndKeepsTheSelectionOnTheOriginal(action: "insertEmptyLineBefo
-      re", expectedText: "\n// hello", expectedTargetLine: 1) (< 1ms): Error Message: Assert.Equal() Failure: Values differ
-      Expected: [1:3-1:8]
-      Actual:   [1:0-1:8]
-      Stack Trace:
-         at TestProjectxUnit.Cursorless.CursorlessEditingActionTests.DropOrFloat_InsertsBlankLineAndKeepsTheSelectionOnTheOriginal(String action, String 
-      expectedText, Int32 expectedTargetLine) in C:\Users\MPhil\source\repos\VoiceLauncherBlazor\CursorlessVisualStudio.Tests\Cursorless\CursorlessEditin
-      gActionTests.cs:line 108
-         at InvokeStub_CursorlessEditingActionTests.DropOrFloat_InsertsBlankLineAndKeepsTheSelectionOnTheOriginal(Object, Span`1)
+         at TestProjectxUnit.Cursorless.CursorlessEditingActionTests.IncrementDecrement_UpdatesNumbersAndPreservesFormatting(String action, String text, 
+      String expected) in C:\Users\MPhil\source\repos\VoiceLauncherBlazor\CursorlessVisualStudio.Tests\Cursorless\CursorlessEditingActionTests.cs:line 50
+         at InvokeStub_CursorlessEditingActionTests.IncrementDecrement_UpdatesNumbersAndPreservesFormatting(Object, Span`1)
          at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo cu
       lture)
+    C:\Users\MPhil\source\repos\VoiceLauncherBlazor\CursorlessVisualStudio.Tests\Cursorless\CursorlessEditingActionTests.cs(61): error TESTERROR: 
+      TestProjectxUnit.Cursorless.CursorlessEditingActionTests.Increment_MultipleNumbersInTarget_UpdatesEveryNumberAndReturnsEachNumberAsThat (< 1ms): Er
+      ror Message: Assert.Equal() Failure: Strings differ
+                         ↓ (pos 8)
+      Expected: "version 1.3.4"
+      Actual:   "version 2.2.4"
+                         ↑ (pos 8)
+      Stack Trace:
+         at TestProjectxUnit.Cursorless.CursorlessEditingActionTests.Increment_MultipleNumbersInTarget_UpdatesEveryNumberAndReturnsEachNumberAsThat() in 
+      C:\Users\MPhil\source\repos\VoiceLauncherBlazor\CursorlessVisualStudio.Tests\Cursorless\CursorlessEditingActionTests.cs:line 61
+         at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+         at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
     C:\Users\MPhil\source\repos\VoiceLauncherBlazor\CursorlessVisualStudio.Tests\Cursorless\CursorlessFixtureConformanceTests.cs(93): error TESTERROR: 
-      TestProjectxUnit.Cursorless.CursorlessFixtureConformanceTests.RecordedFixtures_SupportedFixturesPassAndBaselineHolds (1s 402ms): Error Message: FAI
-      LED actions/insertEmptyLines/dropVest.yml
-      thatMark differs.
-      Expected: [{"type":"UntypedTarget","contentRange":{"start":{"line":2,"character":6},"end":{"line":2,"character":11}},"isReversed":false,"hasExplici
-      tRange":true}]
-      Actual:   [{"type":"UntypedTarget","contentRange":{"start":{"line":2,"character":0},"end":{"line":2,"character":28}},"isReversed":false,"hasExplici
-      tRange":true}]
-      
-      FAILED actions/insertEmptyLines/dropVest2.yml
+      TestProjectxUnit.Cursorless.CursorlessFixtureConformanceTests.RecordedFixtures_SupportedFixturesPassAndBaselineHolds (1s 414ms): Error Message: FAI
+      LED actions/incrementDecrement/decrementFile3.yml
       Document differs.
-      Expected: \n\n    const value = "Hello world";\n
-      Actual:   \n    \n    const value = "Hello world";\n
+      Expected: 9_999\n9_999.0\n9_999.0_10\n009_999.0\n-0_0.0_9\na_b, 0\n0\n1_1\n0_\n_0\n1_2_2.4_5_6\n_
+      Actual:   9_999\n9_999.0\n9_999.01_0\n009_999.0\n-0_0.09\na_b, 0\n0\n1_1\n0_\n_0\n1_22_.456\n_
+      
+      FAILED actions/incrementDecrement/incrementFile3.yml
+      Document differs.
+      Expected: 10_001\n10_001.0\n10_001.0_10\n010_001.0\n0_0.1_1\na_b, 2\n2\n1_3\n2_\n_2\n1_2_4.4_5_6\n_
+      Actual:   10_001\n10_001.0\n10_001.01_0\n010_001.0\n0_0.11\na_b, 2\n2\n1_3\n2_\n_2\n1_24_.456\n_
+      
+      FAILED actions/incrementDecrement/incrementThis.yml
+      Document differs.
+      Expected: 1_01_002
+      Actual:   1_010_02
       
       
       Stack Trace:
@@ -124,11 +138,11 @@ Actual:   \n    \n    const value = "Hello world";\n
          at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
         Standard Output Messages:
        Cursorless fixtures: 3016
-         Passed: 638
-         Failed: 2
-         NotSupported: 2043
+         Passed: 648
+         Failed: 3
+         NotSupported: 2032
          OutOfScope: 333
-         Passing but not yet in the baseline: 94
+         Passing but not yet in the baseline: 104
        Most common reasons a fixture is not supported:
            145  Surrounding pairs in 'typescript' need its syntax tree, which Visual Studio does not provide yet.
             54  Surrounding pairs in 'python' need its syntax tree, which Visual Studio does not provide yet.
@@ -157,5 +171,5 @@ Actual:   \n    \n    const value = "Hello world";\n
              6  YamlDotNet cannot read the file: While scanning a literal block scalar, found extra spaces in first line.
              3  final state field 'instanceReferenceMark'
 
-Test summary: total: 149, failed: 3, succeeded: 146, skipped: 0, duration: 3.1s
-Build failed with 3 error(s) in 4.1s
+Test summary: total: 162, failed: 3, succeeded: 159, skipped: 0, duration: 2.1s
+Build failed with 3 error(s) in 2.4s
