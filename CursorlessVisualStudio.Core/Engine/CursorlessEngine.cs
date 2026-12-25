@@ -109,7 +109,7 @@ namespace CursorlessVisualStudio.Core.Engine
                     var replacementValues = action["replaceWith"] as JArray
                         ?? throw new FormatException("The replace action has no replaceWith values.");
                     var replacementTexts = replacementValues.Select(value => value.Type == JTokenType.String
-                        ? (string)value
+                        ? value.ToString()
                         : throw new FormatException("Every replaceWith value must be a string.")).ToList();
                     var replacementDestinations = context.Destinations(Required(action, "destination"));
                     return CursorlessEditingActions.Replace(state, replacementDestinations, replacementTexts);
