@@ -66,11 +66,15 @@ namespace CursorlessVisualStudio.Core.Engine
                 var targetText = state.Document.GetText(target.ContentRange);
                 var targetOffset = state.Document.OffsetAt(target.ContentRange.Start);
                 var versionMatches = Regex.Matches(targetText,
-                    @"-?\d+(?:_?\d+)*(?:\.\d+(?:_?\d+)* ){2,}".Replace(" ", string.Empty),
+                    @"-?\d+(?:_?\d+)*(?:\.\d+(?:_?\d+)*){2,}",
                     RegexOptions.CultureInvariant);
                 var versionRanges = new List<Range>();
                 foreach (Match version in versionMatches)
                 {
+                    var versionStart = state.Document.PositionAt(targetOffset + version.Index);
+                    var versionEnd = state.Document.PositionAt(targetOffset + version.Index + version.Length);
+                    versionRanges.Add(new Range(versionStart, versionEnd));
+
                     foreach (Match component in Regex.Matches(version.Value, @"-?\d+(?:_?\d+)*",
                         RegexOptions.CultureInvariant))
                     {
@@ -78,7 +82,6 @@ namespace CursorlessVisualStudio.Core.Engine
                         var start = state.Document.PositionAt(targetOffset + componentIndex);
                         var end = state.Document.PositionAt(targetOffset + componentIndex + component.Length);
                         var range = new Range(start, end);
-                        versionRanges.Add(range);
                         numberRanges.Add(range);
                         edits.Add(new TextEdit(range, UpdateNumber(component.Value, increment)));
                     }
@@ -89,7 +92,8 @@ namespace CursorlessVisualStudio.Core.Engine
                     var start = state.Document.PositionAt(targetOffset + match.Index);
                     var end = state.Document.PositionAt(targetOffset + match.Index + match.Length);
                     var range = new Range(start, end);
-                    if (versionRanges.Any(versionRange => versionRange.Start <= range.Start && versionRange.End >= range.End))
+                    if (versionRanges.Any(versionRange =>
+                        range.Start < versionRange.End && range.End > versionRange.Start))
                         continue;
                     numberRanges.Add(range);
                     edits.Add(new TextEdit(range, UpdateNumber(match.Value, increment)));
