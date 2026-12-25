@@ -80,6 +80,42 @@ namespace TestProjectxUnit.Cursorless
         }
 
         [Fact]
+        public void Give_RemovesMatchingTargetFromCurrentSelections()
+        {
+            var document = new TextDocument("first second third");
+            var first = new Selection(new Position(0, 0), new Position(0, 5));
+            var second = new Selection(new Position(0, 6), new Position(0, 12));
+            var third = new Selection(new Position(0, 13), new Position(0, 18));
+            var result = Run("deselect", Hat("default", "s"), document,
+                new Hats { ["default.s"] = Span(0, 6, 0, 12) }, first, second, third);
+
+            Assert.Equal(new[] { first, third }, result.Selections);
+            Assert.Equal(document.Text, result.Document.Text);
+            Assert.Empty(result.Edits);
+            Assert.Equal(Span(0, 6, 0, 12), Assert.Single(result.ThatTargets!).ContentRange);
+        }
+
+        [Fact]
+        public void GiveList_RemovesEveryMatchingTargetFromCurrentSelections()
+        {
+            var document = new TextDocument("first second third");
+            var first = new Selection(new Position(0, 0), new Position(0, 5));
+            var second = new Selection(new Position(0, 6), new Position(0, 12));
+            var third = new Selection(new Position(0, 13), new Position(0, 18));
+            var target = new JObject
+            {
+                ["type"] = "list",
+                ["elements"] = new JArray(Hat("default", "t"), Hat("default", "s"))
+            };
+            var result = Run("deselect", target, document,
+                new Hats { ["default.t"] = Span(0, 13, 0, 18), ["default.s"] = Span(0, 6, 0, 12) },
+                first, second, third);
+
+            Assert.Equal(new[] { first }, result.Selections);
+            Assert.Equal(2, result.ThatTargets!.Count);
+        }
+
+        [Fact]
         public void Chuck_LastTokenOnCrlfLine_KeepsTheLineBreak()
         {
             var document = new TextDocument("int value;\r\nreturn value;\r\n");
