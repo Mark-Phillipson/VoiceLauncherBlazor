@@ -26,6 +26,43 @@ namespace TestProjectxUnit.Cursorless
         }
 
         [Fact]
+        public void Append_AddsTargetToExistingSelections()
+        {
+            var document = new TextDocument("first second");
+            var existing = new Selection(new Position(0, 0), new Position(0, 5));
+            var result = Run("addSelection", Hat("default", "s"), document,
+                new Hats { ["default.s"] = Span(0, 6, 0, 12) }, existing);
+
+            Assert.Equal(new[] { existing, new Selection(new Position(0, 6), new Position(0, 12)) }, result.Selections);
+            Assert.Equal(document.Text, result.Document.Text);
+            Assert.Empty(result.Edits);
+            Assert.Equal(Span(0, 6, 0, 12), Assert.Single(result.ThatTargets!).ContentRange);
+        }
+
+        [Fact]
+        public void AppendList_AddsEveryTargetAfterExistingSelectionsInTargetOrder()
+        {
+            var document = new TextDocument("first second third");
+            var existing = new Selection(new Position(0, 0), new Position(0, 5));
+            var target = new JObject
+            {
+                ["type"] = "list",
+                ["elements"] = new JArray(Hat("default", "t"), Hat("default", "s"))
+            };
+            var result = Run("addSelection", target, document,
+                new Hats { ["default.t"] = Span(0, 13, 0, 18), ["default.s"] = Span(0, 6, 0, 12) },
+                existing);
+
+            Assert.Equal(new[]
+            {
+                existing,
+                new Selection(new Position(0, 13), new Position(0, 18)),
+                new Selection(new Position(0, 6), new Position(0, 12)),
+            }, result.Selections);
+            Assert.Equal(2, result.ThatTargets!.Count);
+        }
+
+        [Fact]
         public void Chuck_LastTokenOnCrlfLine_KeepsTheLineBreak()
         {
             var document = new TextDocument("int value;\r\nreturn value;\r\n");
