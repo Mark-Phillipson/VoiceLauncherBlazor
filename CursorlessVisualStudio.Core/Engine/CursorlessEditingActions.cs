@@ -97,7 +97,7 @@ namespace CursorlessVisualStudio.Core.Engine
                 // Cursorless changes the tenths for values whose integer component is
                 // -1, 0 or 1; larger values change by one whole number.
                 var integerComponent = decimal.Truncate(original);
-                var difference = Math.Abs(integerComponent) <= 1m ? 0.1m : 1m;
+                var difference = Math.Abs(original) < 1m ? 0.1m : 1m;
                 var value = original + (increment ? difference : -difference);
                 var decimalPlaces = withoutUnderscores.Split('.')[1].Length;
                 updated = FormatDecimal(value, withoutUnderscores, decimalPlaces);
@@ -157,21 +157,30 @@ namespace CursorlessVisualStudio.Core.Engine
             var originalGroups = originalPart.TrimStart('-').Split('_');
             if (originalGroups.Length <= 1 || digits.Length == 0) return sign + digits;
 
-            var widths = (fromLeft ? originalGroups.AsEnumerable() : originalGroups.AsEnumerable().Reverse()).Select(group => group.Length).ToList();
+            var widths = originalGroups.Select(group => group.Length).ToList();
             var groups = new List<string>();
-            var offset = 0;
-            foreach (var width in widths)
+            if (fromLeft)
             {
-                if (offset >= digits.Length) break;
-                var take = Math.Min(width, digits.Length - offset);
-                groups.Add(digits.Substring(offset, take));
-                offset += take;
+                var offset = 0;
+                foreach (var width in widths)
+                {
+                    if (offset >= digits.Length) break;
+                    var take = Math.Min(width, digits.Length - offset);
+                    groups.Add(digits.Substring(offset, take));
+                    offset += take;
+                }
+                if (offset < digits.Length) groups.Add(digits.Substring(offset));
             }
-            if (offset < digits.Length)
+            else
             {
-                var remainder = digits.Substring(offset);
-                if (fromLeft) groups.Add(remainder);
-                else groups.Insert(0, remainder);
+                var remaining = digits.Length;
+                for (var index = widths.Count - 1; index > 0 && remaining > 0; index--)
+                {
+                    var take = Math.Min(widths[index], remaining);
+                    groups.Insert(0, digits.Substring(remaining - take, take));
+                    remaining -= take;
+                }
+                if (remaining > 0) groups.Insert(0, digits.Substring(0, remaining));
             }
             return sign + string.Join("_", groups);
         }
