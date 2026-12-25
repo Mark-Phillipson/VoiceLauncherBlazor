@@ -196,10 +196,9 @@ namespace CursorlessVisualStudio.Core.Engine
             // Destination.UpdateRange accounts for the inserted indentation and line delimiter.
             var actualRanges = destinationEdits.Select((item, index) =>
                 item.UpdateRange(insertedRanges.Ranges[index], newDocument)).ToList();
-            var cursors = actualRanges.Select(range => new Selection(range.Start, range.Start)).ToList();
             var that = targetRanges.Ranges.Select((range, index) =>
                 Target.Untyped(range, marks[index].IsReversed, hasExplicitRange: true)).ToList();
-            return new CommandResult(newDocument, cursors, edits, that);
+            return new CommandResult(newDocument, state.Selections, edits, that);
         }
 
         public static CommandResult Clone(EditorState state, IReadOnlyList<Target> targets, bool before)
@@ -242,8 +241,8 @@ namespace CursorlessVisualStudio.Core.Engine
             var sources = sourceRanges.Ranges.Select((range, index) =>
                 Target.Untyped(range, destinations[index].Target.IsReversed,
                     hasExplicitRange: destinations[index].Target.HasExplicitRange)).ToList();
-            return new CommandResult(newDocument, actualRanges.Select(range =>
-                new Selection(range.Start, range.End)).ToList(), edits, that, sources);
+            // Cursorless replacement updates its source/that marks but leaves the editor selection alone.
+            return new CommandResult(newDocument, state.Selections, edits, that, sources);
         }
 
         public static CommandResult Wrap(EditorState state, IReadOnlyList<Target> targets, string left, string right)
