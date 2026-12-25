@@ -157,7 +157,7 @@ namespace CursorlessVisualStudio.Core.Engine
             var originalGroups = originalPart.TrimStart('-').Split('_');
             if (originalGroups.Length <= 1 || digits.Length == 0) return sign + digits;
 
-            var widths = (fromLeft ? originalGroups : originalGroups.Reverse()).Select(group => group.Length).ToList();
+            var widths = (fromLeft ? originalGroups.AsEnumerable() : originalGroups.AsEnumerable().Reverse()).Select(group => group.Length).ToList();
             var groups = new List<string>();
             var offset = 0;
             foreach (var width in widths)
