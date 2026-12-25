@@ -79,7 +79,7 @@ namespace CursorlessVisualStudio.Core.Engine
 
         public static readonly IReadOnlyCollection<string> SupportedActions = new[]
         {
-            "setSelection", "setSelectionBefore", "setSelectionAfter", "addSelection", "addSelectionBefore", "addSelectionAfter", "clearAndSetSelection", "remove",
+            "setSelection", "setSelectionBefore", "setSelectionAfter", "addSelection", "addSelectionBefore", "addSelectionAfter", "deselect", "clearAndSetSelection", "remove",
             "replaceWithTarget", "moveToTarget", "swapTargets", "scrollToTop", "scrollToCenter", "scrollToBottom",
             "editNewLineBefore", "editNewLineAfter", "insertCopyBefore", "insertCopyAfter", "wrapWithPairedDelimiter",
             "indentLine", "outdentLine", "toggleLineComment", "toggleBlockComment", "joinLines", "insertSnippet", "replace", "executeCommand"
@@ -266,6 +266,7 @@ namespace CursorlessVisualStudio.Core.Engine
                 case "setSelection": return SetSelection(state, targets, target => target.ContentSelection);
                 case "setSelectionBefore": return SetSelection(state, targets, target => new Selection(target.ContentRange.Start, target.ContentRange.Start));
                 case "setSelectionAfter": return SetSelection(state, targets, target => new Selection(target.ContentRange.End, target.ContentRange.End));
+                case "deselect": return Deselect(state, targets);
                 case "remove": return Remove(state, targets);
                 case "clearAndSetSelection": return Clear(state, targets);
                 default:
@@ -289,6 +290,15 @@ namespace CursorlessVisualStudio.Core.Engine
         private static CommandResult Scroll(EditorState state, IReadOnlyList<Target> targets, string alignment) =>
             new CommandResult(state.Document, state.Selections, Array.Empty<TextEdit>(), targets,
                 scrollPosition: targets[0].ContentRange.Start, scrollAlignment: alignment);
+
+        private static CommandResult Deselect(EditorState state, IReadOnlyList<Target> targets)
+        {
+            var targetRanges = targets.Select(target => target.ContentRange).ToList();
+            var selections = state.Selections
+                .Where(selection => !targetRanges.Any(range => range.Equals(selection.Range)))
+                .ToList();
+            return new CommandResult(state.Document, selections, Array.Empty<TextEdit>(), targets);
+        }
 
         private static CommandResult Remove(EditorState state, IReadOnlyList<Target> targets)
         {
