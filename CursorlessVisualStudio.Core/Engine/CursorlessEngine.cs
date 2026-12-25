@@ -131,12 +131,28 @@ namespace CursorlessVisualStudio.Core.Engine
                 case "replace":
                 {
                     CheckOptions(action, "replaceWith", "destination");
-                    var replacementValues = action["replaceWith"] as JArray
-                        ?? throw new FormatException("The replace action has no replaceWith values.");
-                    var replacementTexts = replacementValues.Select(value => value.Type == JTokenType.String
-                        ? value.ToString()
-                        : throw new FormatException("Every replaceWith value must be a string.")).ToList();
                     var replacementDestinations = context.Destinations(Required(action, "destination"));
+                    var replacement = action["replaceWith"];
+                    IReadOnlyList<string> replacementTexts;
+                    if (replacement is JArray replacementValues)
+                    {
+                        var values = replacementValues.Select(value => value.Type == JTokenType.String
+                            ? value.ToString()
+                            : throw new FormatException("Every replaceWith value must be a string.")).ToList();
+                        replacementTexts = values.Count == 1
+                            ? Enumerable.Repeat(values[0], replacementDestinations.Count).ToList()
+                            : values;
+                    }
+                    else if (replacement is JObject numberRange
+                        && numberRange["start"]?.Type == JTokenType.Integer)
+                    {
+                        var first = numberRange["start"]!.Value<long>();
+                        replacementTexts = Enumerable.Range(0, replacementDestinations.Count)
+                            .Select(index => checked(first + index).ToString(System.Globalization.CultureInfo.InvariantCulture))
+                            .ToList();
+                    }
+                    else
+                        throw new FormatException("The replace action has no valid replaceWith values.");
                     return CursorlessEditingActions.Replace(state, replacementDestinations, replacementTexts);
                 }
                 case "insertSnippet":
