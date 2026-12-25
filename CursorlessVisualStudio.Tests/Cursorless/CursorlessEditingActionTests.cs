@@ -134,6 +134,47 @@ namespace TestProjectxUnit.Cursorless
             Assert.Equal(Span(0, 3, 0, 10), Assert.Single(result.ThatTargets!).ContentRange);
         }
 
+        [Theory]
+        [InlineData("Proper Case", "PROPER CASE")]
+        [InlineData("MOUNTAIN", "MOUNTAIN")]
+        [InlineData("valley", "valley")]
+        public void Replace_ReplacesTheTargetAndSelectsTheFormattedText(string replacement, string expected)
+        {
+            var command = new JObject
+            {
+                ["version"] = 7,
+                ["action"] = new JObject
+                {
+                    ["name"] = "replace",
+                    ["replaceWith"] = new JArray(replacement),
+                    ["destination"] = new JObject
+                    {
+                        ["type"] = "primitive",
+                        ["insertionMode"] = "to",
+                        ["target"] = new JObject
+                        {
+                            ["type"] = "primitive",
+                            ["mark"] = new JObject
+                            {
+                                ["type"] = "decoratedSymbol",
+                                ["symbolColor"] = "default",
+                                ["character"] = "h"
+                            }
+                        }
+                    }
+                }
+            };
+            var state = new EditorState(new TextDocument("hello world"),
+                new[] { new Selection(new Position(0, 0), new Position(0, 0)) });
+            var result = CursorlessEngine.Execute(command, state,
+                new Hats(new Dictionary<string, Range> { ["default.h"] = Span(0, 0, 0, 5) }));
+
+            Assert.Equal(expected + " world", result.Document.Text);
+            Assert.Equal(new Selection(new Position(0, 0), new Position(0, expected.Length)),
+                Assert.Single(result.Selections));
+            Assert.Equal(Span(0, 0, 0, expected.Length), Assert.Single(result.ThatTargets!).ContentRange);
+        }
+
         private static CommandResult Run(string action, string text, Range hat, Selection? selection = null,
             string? left = null, string? right = null) =>
             RunWithHats(action, text, new Dictionary<string, Range> { ["default.h"] = hat }, selection, left, right);
