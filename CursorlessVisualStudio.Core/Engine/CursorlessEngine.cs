@@ -79,7 +79,7 @@ namespace CursorlessVisualStudio.Core.Engine
 
         public static readonly IReadOnlyCollection<string> SupportedActions = new[]
         {
-            "setSelection", "setSelectionBefore", "setSelectionAfter", "addSelection", "addSelectionBefore", "addSelectionAfter", "deselect", "clearAndSetSelection", "remove",
+            "setSelection", "setSelectionBefore", "setSelectionAfter", "addSelection", "addSelectionBefore", "addSelectionAfter", "deselect", "clearAndSetSelection", "remove", "breakLine",
             "replaceWithTarget", "moveToTarget", "swapTargets", "scrollToTop", "scrollToCenter", "scrollToBottom",
             "editNewLineBefore", "editNewLineAfter", "insertCopyBefore", "insertCopyAfter", "wrapWithPairedDelimiter",
             "indentLine", "outdentLine", "toggleLineComment", "toggleBlockComment", "joinLines", "insertSnippet", "replace", "executeCommand"
@@ -267,6 +267,7 @@ namespace CursorlessVisualStudio.Core.Engine
                 case "setSelectionBefore": return SetSelection(state, targets, target => new Selection(target.ContentRange.Start, target.ContentRange.Start));
                 case "setSelectionAfter": return SetSelection(state, targets, target => new Selection(target.ContentRange.End, target.ContentRange.End));
                 case "deselect": return Deselect(state, targets);
+                case "breakLine": return CursorlessEditingActions.BreakLine(state, targets);
                 case "remove": return Remove(state, targets);
                 case "clearAndSetSelection": return Clear(state, targets);
                 default:
