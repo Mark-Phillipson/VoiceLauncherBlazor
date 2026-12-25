@@ -20,7 +20,7 @@ namespace CursorlessVisualStudio.Core.Engine
             @"(^|[^\p{L}\p{N}']|((^|\P{L})'))\p{L}",
             RegexOptions.Multiline | RegexOptions.CultureInvariant);
 
-        public static CommandResult TransformCase(EditorState state, IReadOnlyList<Target> targets, TextCase textCase)
+        public static CommandResult TransformCase(EditorState state, IReadOnlyList<Target> targets, TextCase textCase, bool restoreSelection)
         {
             var edits = targets.Select(target =>
             {
@@ -41,13 +41,16 @@ namespace CursorlessVisualStudio.Core.Engine
                 .ToList();
 
             var targetRanges = new TrackedRanges(targets.Select(target => target.ContentRange), open: false);
+            var selections = new TrackedRanges(state.Selections.Select(selection => selection.Range), open: false);
             var newDocument = edits.Count == 0
                 ? state.Document
-                : EditApplier.Apply(state.Document, edits, targetRanges);
+                : EditApplier.Apply(state.Document, edits, targetRanges, selections);
             var resultingTargets = targetRanges.Ranges.Select((range, index) =>
                 Target.Untyped(range, targets[index].IsReversed, hasExplicitRange: true)).ToList();
-            var selections = resultingTargets.Select(target => target.ContentSelection).ToList();
-            return new CommandResult(newDocument, selections, edits, resultingTargets);
+            var newSelections = restoreSelection
+                ? CursorlessEngine.Reselect(state.Selections, selections)
+                : resultingTargets.Select(target => target.ContentSelection).ToList();
+            return new CommandResult(newDocument, newSelections, edits, resultingTargets);
         }
 
         public static CommandResult ToggleLineComment(EditorState state, IReadOnlyList<Target> targets)
