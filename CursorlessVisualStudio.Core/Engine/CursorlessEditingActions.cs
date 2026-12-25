@@ -137,7 +137,8 @@ namespace CursorlessVisualStudio.Core.Engine
             var that = targetRanges.Ranges.Select((range, index) => Target.Untyped(range, targets[index].IsReversed, hasExplicitRange: true)).ToList();
             return new CommandResult(newDocument, CursorlessEngine.Reselect(state.Selections, selections), normalized, that);
         }
-        public static CommandResult IndentLines(EditorState state, IReadOnlyList<Target> targets, bool indent)
+        public static CommandResult IndentLines(EditorState state, IReadOnlyList<Target> targets, bool indent,
+            IReadOnlyList<Target>? originalTargets = null)
         {
             var lineNumbers = new SortedSet<int>();
             foreach (var target in targets)
@@ -167,19 +168,18 @@ namespace CursorlessVisualStudio.Core.Engine
                 return new CommandResult(state.Document, state.Selections, edits, targets);
 
             var normalized = edits.Select(edit => EditApplier.Normalize(state.Document, edit)).ToList();
-            var targetRanges = new TrackedRanges(targets.Select(target => target.ContentRange), open: false);
+            var marks = originalTargets ?? targets;
+            var targetRanges = new TrackedRanges(marks.Select(target => target.ContentRange), open: false);
             var selections = new TrackedRanges(state.Selections.Select(selection => selection.Range), open: false);
             var newDocument = EditApplier.Apply(state.Document, normalized, targetRanges, selections);
             var that = targetRanges.Ranges.Select((range, index) =>
-                Target.Untyped(range, targets[index].IsReversed, hasExplicitRange: true)).ToList();
+                Target.Untyped(range, marks[index].IsReversed, hasExplicitRange: true)).ToList();
             return new CommandResult(newDocument, CursorlessEngine.Reselect(state.Selections, selections), normalized, that);
         }
 
         public static CommandResult EditNewLine(EditorState state, IReadOnlyList<Target> targets,
             IReadOnlyList<Target> originalTargets, bool before)
         {
-            if (targets.Count != originalTargets.Count)
-                throw new InvalidOperationException("The original and line-expanded target counts do not match.");
             var mode = before ? "before" : "after";
             var destinationEdits = targets.Select(target =>
                 new Destination(state.Document, target, mode).ConstructChangeEdit(string.Empty)).ToList();
