@@ -1,10 +1,10 @@
-# Cursorless Visual Studio prototype
+# Cursorless Visual Studio 
 
 Issue [#71](https://github.com/Mark-Phillipson/VoiceLauncherBlazor/issues/71). An independent, in-process VSIX for **Visual Studio on Windows**, tested with Visual Studio 2026. It draws hats, runs a supported subset of Cursorless voice commands through Talon—including selection, editing, formatting, number, and breakpoint commands—and also provides a keyboard-accessible selection dialog.
 
-## Current package version — 0.10.0
+## Current package version — 0.11.0
 
-The current VSIX manifest/package version is **0.10.0**. The implementation includes the command support completed for [issue #71](https://github.com/Mark-Phillipson/VoiceLauncherBlazor/issues/71) and merged in [PR #124](https://github.com/Mark-Phillipson/VoiceLauncherBlazor/pull/124).
+The current VSIX manifest/package version is **0.11.0**. The implementation includes the command support completed for [issue #71](https://github.com/Mark-Phillipson/VoiceLauncherBlazor/issues/71) and merged in [PR #124](https://github.com/Mark-Phillipson/VoiceLauncherBlazor/pull/124).
 
 - **Selection:** `take` replaces the selection set; `append` adds a target; `append pre` / `append post` add carets at its boundaries; `give` removes intersecting targets from the selection set.
 - **Line editing:** `break` splits a line at the target and preserves indentation; `drop` / `float` insert an empty line before / after the target without moving the existing selection.
