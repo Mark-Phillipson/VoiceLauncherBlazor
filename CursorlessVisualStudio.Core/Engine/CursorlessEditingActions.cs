@@ -254,6 +254,7 @@ namespace CursorlessVisualStudio.Core.Engine
             var edits = new List<TextEdit>();
             var trackedTargets = new TrackedRanges(targets.Select(target => target.ContentRange), open: true);
             var sourceRanges = new TrackedRanges(targets.Select(target => target.ContentRange), open: false);
+            var selections = new TrackedRanges(state.Selections.Select(selection => selection.Range), open: false);
             foreach (var target in targets)
             {
                 var range = target.ContentRange;
@@ -262,12 +263,12 @@ namespace CursorlessVisualStudio.Core.Engine
             }
 
             var normalized = edits.Select(edit => EditApplier.Normalize(state.Document, edit)).ToList();
-            var newDocument = EditApplier.Apply(state.Document, normalized, trackedTargets, sourceRanges);
+            var newDocument = EditApplier.Apply(state.Document, normalized, trackedTargets, sourceRanges, selections);
             var that = trackedTargets.Ranges.Select((range, index) =>
                 Target.Untyped(range, targets[index].IsReversed, hasExplicitRange: true)).ToList();
             var sources = sourceRanges.Ranges.Select((range, index) =>
                 Target.Untyped(range, targets[index].IsReversed, hasExplicitRange: true)).ToList();
-            return new CommandResult(newDocument, state.Selections, normalized, that, sources);
+            return new CommandResult(newDocument, CursorlessEngine.Reselect(state.Selections, selections), normalized, that, sources);
         }
     }
 }
