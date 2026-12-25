@@ -259,7 +259,7 @@ namespace CursorlessVisualStudio.Core.Engine
             {
                 var range = target.ContentRange;
                 edits.Add(new TextEdit(new Range(range.Start, range.Start), left));
-                edits.Add(new TextEdit(new Range(range.End, range.End), right));
+                edits.Add(new TextEdit(new Range(range.End, range.End), right, isReplace: true));
             }
 
             var normalized = edits.Select(edit => EditApplier.Normalize(state.Document, edit)).ToList();
