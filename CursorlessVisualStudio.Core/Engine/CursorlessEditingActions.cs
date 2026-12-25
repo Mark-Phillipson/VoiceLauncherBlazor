@@ -164,11 +164,11 @@ namespace CursorlessVisualStudio.Core.Engine
                 }
             }
 
+            var marks = originalTargets ?? targets;
             if (edits.Count == 0)
-                return new CommandResult(state.Document, state.Selections, edits, targets);
+                return new CommandResult(state.Document, state.Selections, edits, marks);
 
             var normalized = edits.Select(edit => EditApplier.Normalize(state.Document, edit)).ToList();
-            var marks = originalTargets ?? targets;
             var targetRanges = new TrackedRanges(marks.Select(target => target.ContentRange), open: false);
             var selections = new TrackedRanges(state.Selections.Select(selection => selection.Range), open: false);
             var newDocument = EditApplier.Apply(state.Document, normalized, targetRanges, selections);
