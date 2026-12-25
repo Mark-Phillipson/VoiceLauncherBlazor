@@ -80,6 +80,7 @@ namespace TestProjectxUnit.Cursorless
             var result = Run("editNewLineBefore", "// hello", Span(0, 3, 0, 8));
             Assert.Equal("\n// hello", result.Document.Text);
             Assert.Equal(new Selection(new Position(0, 0), new Position(0, 0)), Assert.Single(result.Selections));
+            Assert.Equal(Span(1, 0, 1, 8), Assert.Single(result.ThatTargets!).ContentRange);
         }
 
         [Fact]
@@ -88,6 +89,7 @@ namespace TestProjectxUnit.Cursorless
             var result = Run("editNewLineAfter", "// hello", Span(0, 3, 0, 8));
             Assert.Equal("// hello\n", result.Document.Text);
             Assert.Equal(new Selection(new Position(1, 0), new Position(1, 0)), Assert.Single(result.Selections));
+            Assert.Equal(Span(0, 0, 0, 8), Assert.Single(result.ThatTargets!).ContentRange);
         }
 
         [Fact]
