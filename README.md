@@ -76,7 +76,7 @@ mod = Module()
 class Actions:
     def run_application_voice_admin_windows_forms(self, searchTerm: str):
         """Runs VoiceAdmin WinForms app with the given search term"""
-        commandline = r"C:\Users\<you>\path\to\VoiceLauncherBlazor\WinFormsApp\bin\Release\net10.0-windows\WinFormsApp.exe"
+        commandline = r"C:\Users\<you>\path\to\VoiceLauncherBlazor\WinFormsApp\bin\Release\net11.0-windows\WinFormsApp.exe"
         args = [' /SearchIntelliSense', f'/{searchTerm}']
         ui.launch(path=commandline, args=args)
 ```
