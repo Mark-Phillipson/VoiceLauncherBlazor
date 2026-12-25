@@ -18,14 +18,14 @@ To see what the current versions are:
 git tag 
 ```
 
-To deploy a version:
+To publish a new application release, choose the next version number and use it consistently for the annotated tag:
 ```powershell
-git tag -a v1.0.5 -m "v1.0.5" 
-
-git push origin main 
-git tag 
-git push origin v1.0.5
+git tag -a vX.Y.Z -m "vX.Y.Z"
+git push origin main
+git push origin vX.Y.Z
 ```
+
+Replace `vX.Y.Z` with the actual release version. The tag triggers the repository release workflow.
 
 - Full installation and startup instructions are in [docs/root-markdown/INSTALL.md](docs/root-markdown/INSTALL.md) (recommended for end users).
 
@@ -39,7 +39,7 @@ git push origin v1.0.5
 cd C:\Users\<you>\Downloads\VoiceLauncherBlazor-win-x64\VoiceAdmin
 setx ASPNETCORE_ENVIRONMENT Production
 setx ConnectionStrings__DefaultConnection "Data Source=C:\Users\<you>\Downloads\VoiceLauncherBlazor-win-x64\VoiceAdmin\voicelauncher-azure.db"
-\VoiceAdmin.exe
+.\VoiceAdmin.exe
 ```
 
 4. Option B (alternate): set the path from command line without editing the JSON:
@@ -96,6 +96,7 @@ class Actions:
 - **Application Launcher**: Launch applications, folders, or websites by category or voice command.
 - **To-Do Section**: Basic task management.
 - **Accessibility**: Optimized for hands-free use with Talon Voice and Cursorless.
+- **Cursorless Visual Studio**: A separate Windows VSIX prototype adds Cursorless-style hats and Talon-driven editing commands to Visual Studio. See [CursorlessVisualStudio/README.md](CursorlessVisualStudio/README.md) for supported commands, setup, build, tests, and Marketplace packaging. It has its own `CursorlessVisualStudio.slnx` and is excluded from the main application solution.
 - **Hybrid Support**: Includes a Blazor Hybrid WinForms project for desktop integration (Windows Only).
  
 ## Screenshots
@@ -128,7 +129,7 @@ Below are examples of the WinForms Blazor hybrid application showing common work
 - **Frontend**: Blazor Server with Bootstrap 5 for responsive UI.
 - **Backend**: ASP.NET Core, Entity Framework Core.
 - **Database**:  SQLite.
-- **Tools**: Talon Voice, Cursorless (VS Code extension), Visual Studio / VS Code.
+- **Tools**: Talon Voice, Cursorless for VS Code, Cursorless Visual Studio (separate VSIX), Visual Studio / VS Code.
 - **Testing**: XUnit.
 
 ## Development Setup
