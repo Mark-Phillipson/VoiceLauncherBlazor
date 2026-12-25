@@ -186,7 +186,10 @@ namespace CursorlessVisualStudio.Core.Engine
             var targetRanges = new TrackedRanges(targets.Select(target => target.ContentRange), open: false);
             var insertedRanges = new TrackedRanges(destinationEdits.Select(item => item.Edit.Range), open: true);
             var newDocument = EditApplier.Apply(state.Document, edits, targetRanges, insertedRanges);
-            var cursors = insertedRanges.Ranges.Select(range => new Selection(range.Start, range.Start)).ToList();
+            // Destination.UpdateRange accounts for the inserted indentation and line delimiter.
+            var actualRanges = destinationEdits.Select((item, index) =>
+                item.UpdateRange(insertedRanges.Ranges[index], newDocument)).ToList();
+            var cursors = actualRanges.Select(range => new Selection(range.Start, range.Start)).ToList();
             var that = targetRanges.Ranges.Select((range, index) =>
                 Target.Untyped(range, targets[index].IsReversed, hasExplicitRange: true)).ToList();
             return new CommandResult(newDocument, cursors, edits, that);
