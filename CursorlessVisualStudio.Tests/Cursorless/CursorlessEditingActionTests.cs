@@ -135,6 +135,21 @@ namespace TestProjectxUnit.Cursorless
         }
 
         [Fact]
+        public void Remove_MergingOverlappingRawSelectionsPreservesTheirTargetType()
+        {
+            var document = new TextDocument("hello world");
+            var merged = CursorlessEngine.UnifyRemovalTargets(document, new[]
+            {
+                Target.RawSelection(Span(0, 0, 0, 5), false),
+                Target.RawSelection(Span(0, 3, 0, 8), false)
+            });
+
+            var target = Assert.Single(merged);
+            Assert.Equal("RawSelectionTarget", target.TypeName);
+            Assert.Equal(Span(0, 0, 0, 8), target.ContentRange);
+        }
+
+        [Fact]
         public void Clear_ReturnsTheClearedRangeAsARawSelectionTarget()
         {
             var result = Run("clearAndSetSelection", "hello world", Span(0, 0, 0, 5));
