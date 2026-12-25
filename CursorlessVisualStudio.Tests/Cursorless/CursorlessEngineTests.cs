@@ -116,6 +116,31 @@ namespace TestProjectxUnit.Cursorless
         }
 
         [Fact]
+        [Fact]
+        public void Break_SplitsAtTargetAndKeepsTheOriginalSelection()
+        {
+            var document = new TextDocument("// bbb aaa");
+            var selection = new Selection(new Position(0, 0), new Position(0, 0));
+            var result = Run("breakLine", Hat("default", "a"), document,
+                new Hats { ["default.a"] = Span(0, 7, 0, 10) }, selection);
+
+            Assert.Equal("// bbb\naaa", result.Document.Text);
+            Assert.Equal(selection, Assert.Single(result.Selections));
+            Assert.Equal(Span(1, 0, 1, 3), Assert.Single(result.ThatTargets!).ContentRange);
+            Assert.Single(result.Edits);
+        }
+
+        [Fact]
+        public void Break_OnIndentedCrlfLine_PreservesIndentationAndLineEnding()
+        {
+            var document = new TextDocument("    alpha beta\r\n");
+            var result = Run("breakLine", Hat("default", "b"), document,
+                new Hats { ["default.b"] = Span(0, 10, 0, 14) });
+
+            Assert.Equal("    alpha\r\n    beta\r\n", result.Document.Text);
+            Assert.Equal(Span(1, 4, 1, 8), Assert.Single(result.ThatTargets!).ContentRange);
+        }
+
         public void Chuck_LastTokenOnCrlfLine_KeepsTheLineBreak()
         {
             var document = new TextDocument("int value;\r\nreturn value;\r\n");
