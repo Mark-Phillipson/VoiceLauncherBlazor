@@ -1,224 +1,206 @@
 dotnet test .\CursorlessVisualStudio.Tests\CursorlessVisualStudio.Tests.csproj --configuration Debug --filter FullyQualifiedName~Cursorless
 --filter FullyQualifiedName~Cursorless
-Restore complete (0.0s)
+Restore complete (0.1s)
   CursorlessVisualStudio.Core netstandard2.0 succeeded (0.2s) → CursorlessVisualStudio.Core\bin\Debug\netstandard2.0\CursorlessVisualStudio.Core.dll
   CursorlessVisualStudio.Tests net11.0 succeeded (0.6s) → CursorlessVisualStudio.Tests\bin\Debug\net11.0\CursorlessVisualStudio.Tests.dll
 [xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v4.0.1+0f7d528729 (64-bit .NET 11.0.1)
-[xUnit.net 00:00:00.41]   Discovering: CursorlessVisualStudio.Tests
-[xUnit.net 00:00:00.45]   Discovered:  CursorlessVisualStudio.Tests
-[xUnit.net 00:00:00.49]   Starting:    CursorlessVisualStudio.Tests
-[xUnit.net 00:00:00.58]     TestProjectxUnit.Cursorless.CursorlessEditingActionTests.Clone_CopiesTheContainingLineAndPlacesCursorAtTheCopy [FAIL]
-[xUnit.net 00:00:00.58]       Assert.Equal() Failure: Values differ
-[xUnit.net 00:00:00.58]       Expected: 1:0->1:8
-[xUnit.net 00:00:00.58]       Actual:   1:8->1:8
-[xUnit.net 00:00:00.58]       Stack Trace:
-[xUnit.net 00:00:00.58]         C:\Users\MPhil\source\repos\VoiceLauncherBlazor\CursorlessVisualStudio.Tests\Cursorless\CursorlessEditingActionTests.cs(100,0): at TestProjectxUnit.Cursorless.CursorlessEditingActionTests.Clone_CopiesTheContainingLineAndPlacesCursorAtTheCopy()
-[xUnit.net 00:00:00.58]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
-[xUnit.net 00:00:00.58]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
-[xUnit.net 00:00:02.09]     TestProjectxUnit.Cursorless.CursorlessFixtureConformanceTests.RecordedFixtures_SupportedFixturesPassAndBaselineHolds [FAIL]
-[xUnit.net 00:00:02.09]       FAILED actions/cloneHarp2.yml
+[xUnit.net 00:00:00.39]   Discovering: CursorlessVisualStudio.Tests
+[xUnit.net 00:00:00.44]   Discovered:  CursorlessVisualStudio.Tests
+[xUnit.net 00:00:00.47]   Starting:    CursorlessVisualStudio.Tests
+[xUnit.net 00:00:02.08]     TestProjectxUnit.Cursorless.CursorlessFixtureConformanceTests.RecordedFixtures_SupportedFixturesPassAndBaselineHolds [FAIL]
+[xUnit.net 00:00:02.08]       FAILED actions/cloneHarp2.yml
 Selections differ.
 Expected: [{"anchor":{"line":1,"character":0},"active":{"line":1,"character":0}}]
 Actual:   [{"anchor":{"line":1,"character":5},"active":{"line":1,"character":5}}]
 
-[xUnit.net 00:00:02.09]       FAILED actions/cloneToken4.yml
+[xUnit.net 00:00:02.08]       FAILED actions/cloneToken4.yml
 Selections differ.
 Expected: [{"anchor":{"line":0,"character":6},"active":{"line":0,"character":6}}]
 Actual:   [{"anchor":{"line":0,"character":11},"active":{"line":0,"character":11}}]
 
-[xUnit.net 00:00:02.09]       FAILED actions/cloneToken5.yml
+[xUnit.net 00:00:02.08]       FAILED actions/cloneToken5.yml
 Selections differ.
 Expected: [{"anchor":{"line":0,"character":6},"active":{"line":0,"character":11}}]
 Actual:   [{"anchor":{"line":0,"character":11},"active":{"line":0,"character":11}}]
 
-[xUnit.net 00:00:02.09]       FAILED actions/cloneUpHarp2.yml
+[xUnit.net 00:00:02.08]       FAILED actions/cloneUpHarp2.yml
 Selections differ.
 Expected: [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":0}}]
 Actual:   [{"anchor":{"line":0,"character":5},"active":{"line":0,"character":5}}]
 
-[xUnit.net 00:00:02.09]       FAILED actions/cloneUpToken3.yml
+[xUnit.net 00:00:02.08]       FAILED actions/cloneUpToken3.yml
 Selections differ.
 Expected: [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":0}}]
 Actual:   [{"anchor":{"line":0,"character":5},"active":{"line":0,"character":5}}]
 
-[xUnit.net 00:00:02.09]       FAILED actions/cloneUpToken5.yml
+[xUnit.net 00:00:02.08]       FAILED actions/cloneUpToken5.yml
 Selections differ.
 Expected: [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":5}}]
 Actual:   [{"anchor":{"line":0,"character":5},"active":{"line":0,"character":5}}]
 
-[xUnit.net 00:00:02.09]       FAILED actions/cloneUpVest.yml
+[xUnit.net 00:00:02.08]       FAILED actions/cloneUpVest.yml
 Selections differ.
 Expected: [{"anchor":{"line":0,"character":15},"active":{"line":0,"character":15}}]
 Actual:   [{"anchor":{"line":0,"character":32},"active":{"line":0,"character":32}}]
 
-[xUnit.net 00:00:02.09]       FAILED actions/cloneVest.yml
+[xUnit.net 00:00:02.08]       FAILED actions/cloneVest.yml
 Selections differ.
 Expected: [{"anchor":{"line":1,"character":15},"active":{"line":1,"character":15}}]
 Actual:   [{"anchor":{"line":1,"character":32},"active":{"line":1,"character":32}}]
 
-[xUnit.net 00:00:02.09]       FAILED actions/dedentVest.yml
+[xUnit.net 00:00:02.08]       FAILED actions/dedentVest.yml
 thatMark differs.
 Expected: [{"type":"UntypedTarget","contentRange":{"start":{"line":1,"character":6},"end":{"line":1,"character":11}},"isReversed":false,"hasExplicitRange":true}]
 Actual:   [{"type":"UntypedTarget","contentRange":{"start":{"line":1,"character":0},"end":{"line":1,"character":28}},"isReversed":false,"hasExplicitRange":true}]
 
-[xUnit.net 00:00:02.09]       FAILED actions/drinkDrumAndSpunAndTrap.yml
+[xUnit.net 00:00:02.08]       FAILED actions/drinkDrumAndSpunAndTrap.yml
 InvalidOperationException: The original and line-expanded target counts do not match.
 
-[xUnit.net 00:00:02.09]       FAILED actions/drinkHarpAndLookAndTrap.yml
+[xUnit.net 00:00:02.08]       FAILED actions/drinkHarpAndLookAndTrap.yml
 InvalidOperationException: The original and line-expanded target counts do not match.
 
-[xUnit.net 00:00:02.09]       FAILED actions/drinkThis.yml
+[xUnit.net 00:00:02.08]       FAILED actions/drinkThis.yml
 InvalidOperationException: The original and line-expanded target counts do not match.
 
-[xUnit.net 00:00:02.09]       FAILED actions/indentVest.yml
+[xUnit.net 00:00:02.08]       FAILED actions/indentVest.yml
 thatMark differs.
 Expected: [{"type":"UntypedTarget","contentRange":{"start":{"line":1,"character":10},"end":{"line":1,"character":15}},"isReversed":false,"hasExplicitRange":true}]
 Actual:   [{"type":"UntypedTarget","contentRange":{"start":{"line":1,"character":4},"end":{"line":1,"character":32}},"isReversed":false,"hasExplicitRange":true}]
 
-[xUnit.net 00:00:02.09]       FAILED actions/phonesSpy.yml
+[xUnit.net 00:00:02.08]       FAILED actions/phonesSpy.yml
 Selections differ.
 Expected: [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":0}}]
 Actual:   [{"anchor":{"line":1,"character":15},"active":{"line":1,"character":18}}]
 
-[xUnit.net 00:00:02.09]       FAILED actions/placeHelloAfterAir.yml
+[xUnit.net 00:00:02.08]       FAILED actions/placeHelloAfterAir.yml
 Selections differ.
 Expected: [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":0}}]
 Actual:   [{"anchor":{"line":0,"character":4},"active":{"line":0,"character":9}}]
 
-[xUnit.net 00:00:02.09]       FAILED actions/placeHelloToFine.yml
+[xUnit.net 00:00:02.08]       FAILED actions/placeHelloToFine.yml
 Selections differ.
 Expected: [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":0}}]
 Actual:   [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":5}}]
 
-[xUnit.net 00:00:02.09]       FAILED actions/pourHarpAndLookAndTrap.yml
+[xUnit.net 00:00:02.08]       FAILED actions/pourHarpAndLookAndTrap.yml
 InvalidOperationException: The original and line-expanded target counts do not match.
 
-[xUnit.net 00:00:02.09]       FAILED actions/pourThis.yml
+[xUnit.net 00:00:02.08]       FAILED actions/pourThis.yml
 InvalidOperationException: The original and line-expanded target counts do not match.
 
-[xUnit.net 00:00:02.09]       FAILED actions/reformatHarpAsSnake2.yml
+[xUnit.net 00:00:02.08]       FAILED actions/reformatHarpAsSnake2.yml
 Selections differ.
 Expected: [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":0}}]
 Actual:   [{"anchor":{"line":1,"character":15},"active":{"line":1,"character":26}}]
 
-[xUnit.net 00:00:02.09]       FAILED actions/replaceAirAndBatAndCapWithCount.yml
+[xUnit.net 00:00:02.08]       FAILED actions/replaceAirAndBatAndCapWithCount.yml
 FormatException: The replace action has no replaceWith values.
 
-[xUnit.net 00:00:02.09]       FAILED actions/replaceVestWithWhatever.yml
+[xUnit.net 00:00:02.08]       FAILED actions/replaceVestWithWhatever.yml
 Selections differ.
 Expected: [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":0}}]
 Actual:   [{"anchor":{"line":1,"character":6},"active":{"line":1,"character":14}}]
 
-[xUnit.net 00:00:02.09]       FAILED actions/roundWrapThis.yml
+[xUnit.net 00:00:02.08]       FAILED actions/roundWrapThis.yml
 Selections differ.
 Expected: [{"anchor":{"line":0,"character":1},"active":{"line":0,"character":1}}]
 Actual:   [{"anchor":{"line":0,"character":2},"active":{"line":0,"character":2}}]
 
-[xUnit.net 00:00:02.09]       FAILED actions/roundWrapVest.yml
+[xUnit.net 00:00:02.08]       FAILED actions/roundWrapVest.yml
 Selections differ.
 Expected: [{"anchor":{"line":1,"character":12},"active":{"line":1,"character":12}}]
 Actual:   [{"anchor":{"line":1,"character":13},"active":{"line":1,"character":13}}]
 
-[xUnit.net 00:00:02.09]       FAILED actions/roundWrapVest2.yml
+[xUnit.net 00:00:02.08]       FAILED actions/roundWrapVest2.yml
 sourceMark differs.
 Expected: [{"type":"UntypedTarget","contentRange":{"start":{"line":1,"character":7},"end":{"line":1,"character":12}},"isReversed":false,"hasExplicitRange":true}]
 Actual:   null
 
-[xUnit.net 00:00:02.09]       FAILED actions/voidWrapAir.yml
+[xUnit.net 00:00:02.08]       FAILED actions/voidWrapAir.yml
 Selections differ.
 Expected: [{"anchor":{"line":0,"character":4},"active":{"line":0,"character":4}}]
 Actual:   [{"anchor":{"line":0,"character":5},"active":{"line":0,"character":5}}]
 
-[xUnit.net 00:00:02.09]       FAILED implicitExpansion/cloneAir.yml
+[xUnit.net 00:00:02.08]       FAILED implicitExpansion/cloneAir.yml
 Selections differ.
 Expected: [{"anchor":{"line":1,"character":0},"active":{"line":1,"character":0}}]
 Actual:   [{"anchor":{"line":1,"character":7},"active":{"line":1,"character":7}}]
 
-[xUnit.net 00:00:02.09]       FAILED implicitExpansion/cloneNearPastWhale.yml
+[xUnit.net 00:00:02.08]       FAILED implicitExpansion/cloneNearPastWhale.yml
 Selections differ.
 Expected: [{"anchor":{"line":2,"character":0},"active":{"line":2,"character":0}}]
 Actual:   [{"anchor":{"line":3,"character":8},"active":{"line":3,"character":8}}]
 
-[xUnit.net 00:00:02.09]       FAILED implicitExpansion/cloneThis.yml
+[xUnit.net 00:00:02.08]       FAILED implicitExpansion/cloneThis.yml
 Selections differ.
 Expected: [{"anchor":{"line":1,"character":0},"active":{"line":1,"character":0}}]
 Actual:   [{"anchor":{"line":1,"character":7},"active":{"line":1,"character":7}}]
 
-[xUnit.net 00:00:02.09]       FAILED implicitExpansion/cloneThis2.yml
+[xUnit.net 00:00:02.08]       FAILED implicitExpansion/cloneThis2.yml
 Selections differ.
 Expected: [{"anchor":{"line":1,"character":0},"active":{"line":1,"character":3}}]
 Actual:   [{"anchor":{"line":1,"character":7},"active":{"line":1,"character":7}}]
 
-[xUnit.net 00:00:02.09]       FAILED itemTextual/cloneTwoItems.yml
+[xUnit.net 00:00:02.08]       FAILED itemTextual/cloneTwoItems.yml
 Selections differ.
 Expected: [{"anchor":{"line":0,"character":11},"active":{"line":0,"character":11}}]
 Actual:   [{"anchor":{"line":0,"character":19},"active":{"line":0,"character":19}}]
 
-[xUnit.net 00:00:02.09]       FAILED positions/replaceAfterVestWithHallo.yml
+[xUnit.net 00:00:02.08]       FAILED positions/replaceAfterVestWithHallo.yml
 Selections differ.
 Expected: [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":0}}]
 Actual:   [{"anchor":{"line":1,"character":12},"active":{"line":1,"character":17}}]
 
-[xUnit.net 00:00:02.09]       FAILED positions/replaceBeforeVestWithHello.yml
+[xUnit.net 00:00:02.08]       FAILED positions/replaceBeforeVestWithHello.yml
 Selections differ.
 Expected: [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":0}}]
 Actual:   [{"anchor":{"line":1,"character":6},"active":{"line":1,"character":11}}]
 
-[xUnit.net 00:00:02.09]       
-[xUnit.net 00:00:02.09]       Stack Trace:
-[xUnit.net 00:00:02.09]         C:\Users\MPhil\source\repos\VoiceLauncherBlazor\CursorlessVisualStudio.Tests\Cursorless\CursorlessFixtureConformanceTests.cs(93,0): at TestProjectxUnit.Cursorless.CursorlessFixtureConformanceTests.Check(String repository, List`1 results, String baselineFile, String title)
-[xUnit.net 00:00:02.09]         C:\Users\MPhil\source\repos\VoiceLauncherBlazor\CursorlessVisualStudio.Tests\Cursorless\CursorlessFixtureConformanceTests.cs(33,0): at TestProjectxUnit.Cursorless.CursorlessFixtureConformanceTests.RecordedFixtures_SupportedFixturesPassAndBaselineHolds()
-[xUnit.net 00:00:02.09]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
-[xUnit.net 00:00:02.09]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
-[xUnit.net 00:00:02.09]       Output:
-[xUnit.net 00:00:02.09]         Cursorless fixtures: 3016
-[xUnit.net 00:00:02.09]           Passed: 582
-[xUnit.net 00:00:02.09]           Failed: 32
-[xUnit.net 00:00:02.09]           NotSupported: 2069
-[xUnit.net 00:00:02.09]           OutOfScope: 333
-[xUnit.net 00:00:02.09]           Passing but not yet in the baseline: 38
-[xUnit.net 00:00:02.09]         Most common reasons a fixture is not supported:
-[xUnit.net 00:00:02.09]             145  Surrounding pairs in 'typescript' need its syntax tree, which Visual Studio does not provide yet.
-[xUnit.net 00:00:02.09]              54  Surrounding pairs in 'python' need its syntax tree, which Visual Studio does not provide yet.
-[xUnit.net 00:00:02.09]              50  The 'namedFunction' scope needs the language's syntax tree, which Visual Studio does not provide for 'typescript' yet.
-[xUnit.net 00:00:02.09]              47  The 'type' scope needs the language's syntax tree, which Visual Studio does not provide for 'typescript' yet.
-[xUnit.net 00:00:02.09]              46  The 'functionCall' scope needs the language's syntax tree, which Visual Studio does not provide for 'ruby' yet.
-[xUnit.net 00:00:02.09]              43  'every' or 'instance' over a range is not supported in Visual Studio yet.
-[xUnit.net 00:00:02.09]              33  The 'argumentOrParameter' scope needs the language's syntax tree, which Visual Studio does not provide for 'typescript' yet.
-[xUnit.net 00:00:02.09]              32  Surrounding pairs in 'html' need its syntax tree, which Visual Studio does not provide yet.
-[xUnit.net 00:00:02.09]              29  The 'private.fieldAccess' scope needs the language's syntax tree, which Visual Studio does not provide for 'typescript' yet.
-[xUnit.net 00:00:02.09]              28  The 'boundedNonWhitespaceSequence' scope needs the language's syntax tree, which Visual Studio does not provide for 'plaintext' yet.
-[xUnit.net 00:00:02.09]              27  The 'type' scope needs the language's syntax tree, which Visual Studio does not provide for 'rust' yet.
-[xUnit.net 00:00:02.09]              26  Surrounding pairs in 'yaml' need its syntax tree, which Visual Studio does not provide yet.
-[xUnit.net 00:00:02.09]              24  Surrounding pairs in 'clojure' need its syntax tree, which Visual Studio does not provide yet.
-[xUnit.net 00:00:02.09]              24  The 'branch' scope needs the language's syntax tree, which Visual Studio does not provide for 'go' yet.
-[xUnit.net 00:00:02.09]              24  The 'private.fieldAccess' scope needs the language's syntax tree, which Visual Studio does not provide for 'python' yet.
-[xUnit.net 00:00:02.09]         Most common reasons a fixture is out of scope:
-[xUnit.net 00:00:02.09]             113  initial state field 'hatTokenMap'
-[xUnit.net 00:00:02.09]              82  fixture field 'ide'
-[xUnit.net 00:00:02.09]              43  snippet insertion is performed by the Visual Studio host
-[xUnit.net 00:00:02.09]              32  fixture field 'marksToCheck'
-[xUnit.net 00:00:02.09]              21  initial state field 'thatMark'
-[xUnit.net 00:00:02.09]               8  fixture field 'focusedElementType'
-[xUnit.net 00:00:02.09]               7  initial state field 'clipboard'
-[xUnit.net 00:00:02.09]               6  initial state field 'instanceReferenceMark'
-[xUnit.net 00:00:02.09]               6  YamlDotNet cannot read the file: While scanning a literal block scalar, found extra spaces in first line.
-[xUnit.net 00:00:02.09]               3  final state field 'instanceReferenceMark'
-[xUnit.net 00:00:02.09]         
+[xUnit.net 00:00:02.08]       
+[xUnit.net 00:00:02.08]       Stack Trace:
+[xUnit.net 00:00:02.08]         C:\Users\MPhil\source\repos\VoiceLauncherBlazor\CursorlessVisualStudio.Tests\Cursorless\CursorlessFixtureConformanceTests.cs(93,0): at TestProjectxUnit.Cursorless.CursorlessFixtureConformanceTests.Check(String repository, List`1 results, String baselineFile, String title)
+[xUnit.net 00:00:02.08]         C:\Users\MPhil\source\repos\VoiceLauncherBlazor\CursorlessVisualStudio.Tests\Cursorless\CursorlessFixtureConformanceTests.cs(33,0): at TestProjectxUnit.Cursorless.CursorlessFixtureConformanceTests.RecordedFixtures_SupportedFixturesPassAndBaselineHolds()
+[xUnit.net 00:00:02.08]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+[xUnit.net 00:00:02.08]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+[xUnit.net 00:00:02.08]       Output:
+[xUnit.net 00:00:02.08]         Cursorless fixtures: 3016
+[xUnit.net 00:00:02.08]           Passed: 582
+[xUnit.net 00:00:02.08]           Failed: 32
+[xUnit.net 00:00:02.08]           NotSupported: 2069
+[xUnit.net 00:00:02.08]           OutOfScope: 333
+[xUnit.net 00:00:02.08]           Passing but not yet in the baseline: 38
+[xUnit.net 00:00:02.08]         Most common reasons a fixture is not supported:
+[xUnit.net 00:00:02.08]             145  Surrounding pairs in 'typescript' need its syntax tree, which Visual Studio does not provide yet.
+[xUnit.net 00:00:02.08]              54  Surrounding pairs in 'python' need its syntax tree, which Visual Studio does not provide yet.
+[xUnit.net 00:00:02.08]              50  The 'namedFunction' scope needs the language's syntax tree, which Visual Studio does not provide for 'typescript' yet.
+[xUnit.net 00:00:02.08]              47  The 'type' scope needs the language's syntax tree, which Visual Studio does not provide for 'typescript' yet.
+[xUnit.net 00:00:02.08]              46  The 'functionCall' scope needs the language's syntax tree, which Visual Studio does not provide for 'ruby' yet.
+[xUnit.net 00:00:02.08]              43  'every' or 'instance' over a range is not supported in Visual Studio yet.
+[xUnit.net 00:00:02.08]              33  The 'argumentOrParameter' scope needs the language's syntax tree, which Visual Studio does not provide for 'typescript' yet.
+[xUnit.net 00:00:02.08]              32  Surrounding pairs in 'html' need its syntax tree, which Visual Studio does not provide yet.
+[xUnit.net 00:00:02.08]              29  The 'private.fieldAccess' scope needs the language's syntax tree, which Visual Studio does not provide for 'typescript' yet.
+[xUnit.net 00:00:02.08]              28  The 'boundedNonWhitespaceSequence' scope needs the language's syntax tree, which Visual Studio does not provide for 'plaintext' yet.
+[xUnit.net 00:00:02.08]              27  The 'type' scope needs the language's syntax tree, which Visual Studio does not provide for 'rust' yet.
+[xUnit.net 00:00:02.08]              26  Surrounding pairs in 'yaml' need its syntax tree, which Visual Studio does not provide yet.
+[xUnit.net 00:00:02.08]              24  Surrounding pairs in 'clojure' need its syntax tree, which Visual Studio does not provide yet.
+[xUnit.net 00:00:02.08]              24  The 'branch' scope needs the language's syntax tree, which Visual Studio does not provide for 'go' yet.
+[xUnit.net 00:00:02.08]              24  The 'private.fieldAccess' scope needs the language's syntax tree, which Visual Studio does not provide for 'python' yet.
+[xUnit.net 00:00:02.08]         Most common reasons a fixture is out of scope:
+[xUnit.net 00:00:02.08]             113  initial state field 'hatTokenMap'
+[xUnit.net 00:00:02.08]              82  fixture field 'ide'
+[xUnit.net 00:00:02.08]              43  snippet insertion is performed by the Visual Studio host
+[xUnit.net 00:00:02.08]              32  fixture field 'marksToCheck'
+[xUnit.net 00:00:02.08]              21  initial state field 'thatMark'
+[xUnit.net 00:00:02.08]               8  fixture field 'focusedElementType'
+[xUnit.net 00:00:02.08]               7  initial state field 'clipboard'
+[xUnit.net 00:00:02.08]               6  initial state field 'instanceReferenceMark'
+[xUnit.net 00:00:02.08]               6  YamlDotNet cannot read the file: While scanning a literal block scalar, found extra spaces in first line.
+[xUnit.net 00:00:02.08]               3  final state field 'instanceReferenceMark'
+[xUnit.net 00:00:02.08]         
 [xUnit.net 00:00:02.09]   Finished:    CursorlessVisualStudio.Tests
-  CursorlessVisualStudio.Tests test net11.0 failed with 2 error(s) (3.1s)
-    C:\Users\MPhil\source\repos\VoiceLauncherBlazor\CursorlessVisualStudio.Tests\Cursorless\CursorlessEditingActionTests.cs(100): error TESTERROR: 
-      TestProjectxUnit.Cursorless.CursorlessEditingActionTests.Clone_CopiesTheContainingLineAndPlacesCursorAtTheCopy (2ms): Error Message: Assert.Equal()
-       Failure: Values differ
-      Expected: 1:0->1:8
-      Actual:   1:8->1:8
-      Stack Trace:
-         at TestProjectxUnit.Cursorless.CursorlessEditingActionTests.Clone_CopiesTheContainingLineAndPlacesCursorAtTheCopy() in C:\Users\MPhil\source\rep
-      os\VoiceLauncherBlazor\CursorlessVisualStudio.Tests\Cursorless\CursorlessEditingActionTests.cs:line 100
-         at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
-         at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+  CursorlessVisualStudio.Tests test net11.0 failed with 1 error(s) (2.9s)
     C:\Users\MPhil\source\repos\VoiceLauncherBlazor\CursorlessVisualStudio.Tests\Cursorless\CursorlessFixtureConformanceTests.cs(93): error TESTERROR: 
-      TestProjectxUnit.Cursorless.CursorlessFixtureConformanceTests.RecordedFixtures_SupportedFixturesPassAndBaselineHolds (1s 380ms): Error Message: FAI
+      TestProjectxUnit.Cursorless.CursorlessFixtureConformanceTests.RecordedFixtures_SupportedFixturesPassAndBaselineHolds (1s 387ms): Error Message: FAI
       LED actions/cloneHarp2.yml
       Selections differ.
       Expected: [{"anchor":{"line":1,"character":0},"active":{"line":1,"character":0}}]
@@ -415,5 +397,5 @@ Actual:   [{"anchor":{"line":1,"character":6},"active":{"line":1,"character":11}
              6  YamlDotNet cannot read the file: While scanning a literal block scalar, found extra spaces in first line.
              3  final state field 'instanceReferenceMark'
 
-Test summary: total: 139, failed: 2, succeeded: 137, skipped: 0, duration: 3.1s
-Build failed with 2 error(s) in 4.1s
+Test summary: total: 139, failed: 1, succeeded: 138, skipped: 0, duration: 2.9s
+Build failed with 1 error(s) in 3.9s
