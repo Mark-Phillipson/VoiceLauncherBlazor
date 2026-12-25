@@ -40,7 +40,7 @@ namespace CursorlessVisualStudio.Core.Engine
                 .Select(edit => EditApplier.Normalize(state.Document, edit))
                 .ToList();
 
-            var targetRanges = new TrackedRanges(targets.Select(target => target.ContentRange), open: false);
+            var targetRanges = new TrackedRanges(originalTargets.Select(target => target.ContentRange), open: false);
             var selections = new TrackedRanges(state.Selections.Select(selection => selection.Range), open: false);
             var newDocument = edits.Count == 0
                 ? state.Document
@@ -175,8 +175,11 @@ namespace CursorlessVisualStudio.Core.Engine
             return new CommandResult(newDocument, CursorlessEngine.Reselect(state.Selections, selections), normalized, that);
         }
 
-        public static CommandResult EditNewLine(EditorState state, IReadOnlyList<Target> targets, bool before)
+        public static CommandResult EditNewLine(EditorState state, IReadOnlyList<Target> targets,
+            IReadOnlyList<Target> originalTargets, bool before)
         {
+            if (targets.Count != originalTargets.Count)
+                throw new InvalidOperationException("The original and line-expanded target counts do not match.");
             var mode = before ? "before" : "after";
             var destinationEdits = targets.Select(target =>
                 new Destination(state.Document, target, mode).ConstructChangeEdit(string.Empty)).ToList();
@@ -191,7 +194,7 @@ namespace CursorlessVisualStudio.Core.Engine
                 item.UpdateRange(insertedRanges.Ranges[index], newDocument)).ToList();
             var cursors = actualRanges.Select(range => new Selection(range.Start, range.Start)).ToList();
             var that = targetRanges.Ranges.Select((range, index) =>
-                Target.Untyped(range, targets[index].IsReversed, hasExplicitRange: true)).ToList();
+                Target.Untyped(range, originalTargets[index].IsReversed, hasExplicitRange: true)).ToList();
             return new CommandResult(newDocument, cursors, edits, that);
         }
 
