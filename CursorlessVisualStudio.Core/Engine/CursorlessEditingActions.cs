@@ -1,12 +1,55 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Globalization;
+using System.Text.RegularExpressions;
 
 namespace CursorlessVisualStudio.Core.Engine
 {
+    internal enum TextCase
+    {
+        Lower,
+        Upper,
+        Title
+    }
+
     /// <summary>Text-editing actions that operate on resolved Cursorless targets.</summary>
     internal static class CursorlessEditingActions
     {
+        private static readonly Regex TitleCaseBoundary = new Regex(
+            @"(^|[^\p{L}\p{N}']|((^|\P{L})'))\p{L}",
+            RegexOptions.Multiline | RegexOptions.CultureInvariant);
+
+        public static CommandResult TransformCase(EditorState state, IReadOnlyList<Target> targets, TextCase textCase)
+        {
+            var edits = targets.Select(target =>
+            {
+                var original = state.Document.GetText(target.ContentRange);
+                var transformed = textCase switch
+                {
+                    TextCase.Lower => original.ToLower(CultureInfo.CurrentCulture),
+                    TextCase.Upper => original.ToUpper(CultureInfo.CurrentCulture),
+                    TextCase.Title => TitleCaseBoundary.Replace(
+                        original.ToLower(CultureInfo.CurrentCulture),
+                        match => match.Value.Substring(0, match.Value.Length - 1)
+                            + match.Value[match.Value.Length - 1].ToString().ToUpper(CultureInfo.CurrentCulture)),
+                    _ => throw new ArgumentOutOfRangeException(nameof(textCase))
+                };
+                return new TextEdit(target.ContentRange, transformed);
+            }).Where(edit => state.Document.GetText(edit.Range) != edit.Text)
+                .Select(edit => EditApplier.Normalize(state.Document, edit))
+                .ToList();
+
+            var targetRanges = new TrackedRanges(targets.Select(target => target.ContentRange), open: false);
+            var newDocument = edits.Count == 0
+                ? state.Document
+                : EditApplier.Apply(state.Document, edits, targetRanges);
+            var resultingTargets = targetRanges.Ranges.Select((range, index) =>
+                Target.Untyped(range, targets[index].IsReversed, hasExplicitRange: true)).ToList();
+            var selections = resultingTargets.Select(target => target.ContentSelection).ToList();
+            return new CommandResult(newDocument, selections, edits, resultingTargets);
+        }
+
         public static CommandResult ToggleLineComment(EditorState state, IReadOnlyList<Target> targets)
         {
             var lines = new SortedSet<int>();
