@@ -210,9 +210,13 @@ namespace CursorlessVisualStudio.Core.Engine
 
             var actualRanges = destinationEdits.Select((item, index) =>
                 item.UpdateRange(insertedRanges.Ranges[index], newDocument)).ToList();
-            var cursors = actualRanges.Select((range, index) => targets[index].ContentRange.IsEmpty
-                ? new Selection(range.End, range.End)
-                : Selection.FromRange(range, targets[index].IsReversed)).ToList();
+            var cursors = actualRanges.Select((range, index) =>
+                {
+                    // Cursorless leaves the caret at the active end of the copied target,
+                    // rather than selecting the newly inserted copy.
+                    var caret = targets[index].IsReversed ? range.Start : range.End;
+                    return new Selection(caret, caret);
+                }).ToList();
             var copies = actualRanges.Select(range => Target.Untyped(range, false, hasExplicitRange: true)).ToList();
             var originals = originalRanges.Ranges.Select((range, index) => Target.Untyped(range, targets[index].IsReversed, hasExplicitRange: true)).ToList();
             return new CommandResult(newDocument, cursors, edits, copies, originals);
