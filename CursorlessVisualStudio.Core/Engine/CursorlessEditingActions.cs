@@ -254,29 +254,20 @@ namespace CursorlessVisualStudio.Core.Engine
             var edits = new List<TextEdit>();
             var trackedTargets = new TrackedRanges(targets.Select(target => target.ContentRange), open: true);
             var sourceRanges = new TrackedRanges(targets.Select(target => target.ContentRange), open: false);
-            // Inserting the opening delimiter at the caret must not move the caret past it.
-            var selections = new TrackedRanges(state.Selections.Select(selection => selection.Range), open: true);
-
             foreach (var target in targets)
             {
                 var range = target.ContentRange;
-                if (range.IsEmpty)
-                    edits.Add(new TextEdit(new Range(range.Start, range.Start), left + right));
-                else
-                {
-                    edits.Add(new TextEdit(new Range(range.Start, range.Start), left));
-                    edits.Add(new TextEdit(new Range(range.End, range.End), right));
-                }
+                edits.Add(new TextEdit(new Range(range.Start, range.Start), left));
+                edits.Add(new TextEdit(new Range(range.End, range.End), right));
             }
 
             var normalized = edits.Select(edit => EditApplier.Normalize(state.Document, edit)).ToList();
-            var newDocument = EditApplier.Apply(state.Document, normalized, trackedTargets, sourceRanges, selections);
+            var newDocument = EditApplier.Apply(state.Document, normalized, trackedTargets, sourceRanges);
             var that = trackedTargets.Ranges.Select((range, index) =>
                 Target.Untyped(range, targets[index].IsReversed, hasExplicitRange: true)).ToList();
             var sources = sourceRanges.Ranges.Select((range, index) =>
                 Target.Untyped(range, targets[index].IsReversed, hasExplicitRange: true)).ToList();
-            return new CommandResult(newDocument, CursorlessEngine.Reselect(state.Selections, selections),
-                normalized, that, sources);
+            return new CommandResult(newDocument, state.Selections, normalized, that, sources);
         }
     }
 }
