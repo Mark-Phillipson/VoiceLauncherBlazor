@@ -116,7 +116,6 @@ namespace TestProjectxUnit.Cursorless
         }
 
         [Fact]
-        [Fact]
         public void Break_SplitsAtTargetAndKeepsTheOriginalSelection()
         {
             var document = new TextDocument("// bbb aaa");
