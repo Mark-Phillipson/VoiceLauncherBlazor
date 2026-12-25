@@ -1,358 +1,78 @@
 dotnet test .\CursorlessVisualStudio.Tests\CursorlessVisualStudio.Tests.csproj --configuration Debug --filter FullyQualifiedName~Cursorless
---filter FullyQualifiedName~Cursorless
 Restore complete (0.0s)
   CursorlessVisualStudio.Core netstandard2.0 succeeded (0.2s) → CursorlessVisualStudio.Core\bin\Debug\netstandard2.0\CursorlessVisualStudio.Core.dll
   CursorlessVisualStudio.Tests net11.0 succeeded (0.6s) → CursorlessVisualStudio.Tests\bin\Debug\net11.0\CursorlessVisualStudio.Tests.dll
 [xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v4.0.1+0f7d528729 (64-bit .NET 11.0.1)
-[xUnit.net 00:00:00.49]   Discovering: CursorlessVisualStudio.Tests
-[xUnit.net 00:00:00.54]   Discovered:  CursorlessVisualStudio.Tests
-[xUnit.net 00:00:00.57]   Starting:    CursorlessVisualStudio.Tests
-[xUnit.net 00:00:00.64]     TestProjectxUnit.Cursorless.CursorlessEditingActionTests.Replace_ReplacesTheTargetAndSelectsTheFormattedText(replacement: "valley", expected: "valley") [FAIL]
-[xUnit.net 00:00:00.64]       Assert.Equal() Failure: Values differ
-[xUnit.net 00:00:00.64]       Expected: 0:0->0:6
-[xUnit.net 00:00:00.64]       Actual:   0:0->0:0
-[xUnit.net 00:00:00.64]       Stack Trace:
-[xUnit.net 00:00:00.64]         C:\Users\MPhil\source\repos\VoiceLauncherBlazor\CursorlessVisualStudio.Tests\Cursorless\CursorlessEditingActionTests.cs(190,0): at TestProjectxUnit.Cursorless.CursorlessEditingActionTests.Replace_ReplacesTheTargetAndSelectsTheFormattedText(String replacement, String expected)
-[xUnit.net 00:00:00.64]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
-[xUnit.net 00:00:00.64]            at System.Reflection.MethodBaseInvoker.InvokeDirectByRefWithFewArgs(Object obj, Span`1 copyOfArgs, BindingFlags invokeAttr)
-[xUnit.net 00:00:00.64]     TestProjectxUnit.Cursorless.CursorlessEditingActionTests.Replace_ReplacesTheTargetAndSelectsTheFormattedText(replacement: "MOUNTAIN", expected: "MOUNTAIN") [FAIL]
-[xUnit.net 00:00:00.64]       Assert.Equal() Failure: Values differ
-[xUnit.net 00:00:00.64]       Expected: 0:0->0:8
-[xUnit.net 00:00:00.64]       Actual:   0:0->0:0
-[xUnit.net 00:00:00.64]       Stack Trace:
-[xUnit.net 00:00:00.64]         C:\Users\MPhil\source\repos\VoiceLauncherBlazor\CursorlessVisualStudio.Tests\Cursorless\CursorlessEditingActionTests.cs(190,0): at TestProjectxUnit.Cursorless.CursorlessEditingActionTests.Replace_ReplacesTheTargetAndSelectsTheFormattedText(String replacement, String expected)
-[xUnit.net 00:00:00.64]            at InvokeStub_CursorlessEditingActionTests.Replace_ReplacesTheTargetAndSelectsTheFormattedText(Object, Span`1)
-[xUnit.net 00:00:00.64]            at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
-[xUnit.net 00:00:00.65]     TestProjectxUnit.Cursorless.CursorlessEditingActionTests.Replace_ReplacesTheTargetAndSelectsTheFormattedText(replacement: "Proper Case", expected: "Proper Case") [FAIL]
-[xUnit.net 00:00:00.65]       Assert.Equal() Failure: Values differ
-[xUnit.net 00:00:00.65]       Expected: 0:0->0:11
-[xUnit.net 00:00:00.65]       Actual:   0:0->0:0
-[xUnit.net 00:00:00.65]       Stack Trace:
-[xUnit.net 00:00:00.65]         C:\Users\MPhil\source\repos\VoiceLauncherBlazor\CursorlessVisualStudio.Tests\Cursorless\CursorlessEditingActionTests.cs(190,0): at TestProjectxUnit.Cursorless.CursorlessEditingActionTests.Replace_ReplacesTheTargetAndSelectsTheFormattedText(String replacement, String expected)
-[xUnit.net 00:00:00.65]            at InvokeStub_CursorlessEditingActionTests.Replace_ReplacesTheTargetAndSelectsTheFormattedText(Object, Span`1)
-[xUnit.net 00:00:00.65]            at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
-[xUnit.net 00:00:00.65]     TestProjectxUnit.Cursorless.CursorlessEditingActionTests.Pour_InsertsEditableLineAfterTheTargetLine [FAIL]
-[xUnit.net 00:00:00.65]       Assert.Equal() Failure: Values differ
-[xUnit.net 00:00:00.65]       Expected: 1:0->1:0
-[xUnit.net 00:00:00.65]       Actual:   0:0->0:0
-[xUnit.net 00:00:00.65]       Stack Trace:
-[xUnit.net 00:00:00.65]         C:\Users\MPhil\source\repos\VoiceLauncherBlazor\CursorlessVisualStudio.Tests\Cursorless\CursorlessEditingActionTests.cs(91,0): at TestProjectxUnit.Cursorless.CursorlessEditingActionTests.Pour_InsertsEditableLineAfterTheTargetLine()
-[xUnit.net 00:00:00.65]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
-[xUnit.net 00:00:00.65]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
-[xUnit.net 00:00:02.19]     TestProjectxUnit.Cursorless.CursorlessFixtureConformanceTests.RecordedFixtures_SupportedFixturesPassAndBaselineHolds [FAIL]
-[xUnit.net 00:00:02.19]       FAILED actions/drinkBlock.yml
-Selections differ.
-Expected: [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":0}}]
-Actual:   [{"anchor":{"line":0,"character":40},"active":{"line":0,"character":40}}]
-
-[xUnit.net 00:00:02.19]       FAILED actions/drinkDrumAndSpunAndTrap.yml
-Selections differ.
-Expected: [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":0}},{"anchor":{"line":3,"character":0},"active":{"line":3,"character":0}}]
-Actual:   [{"anchor":{"line":2,"character":7},"active":{"line":2,"character":7}}]
-
-[xUnit.net 00:00:02.19]       FAILED actions/drinkHarpAndLookAndTrap.yml
-Selections differ.
-Expected: [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":0}}]
-Actual:   [{"anchor":{"line":1,"character":0},"active":{"line":1,"character":0}}]
-
-[xUnit.net 00:00:02.19]       FAILED actions/drinkLine.yml
-Selections differ.
-Expected: [{"anchor":{"line":1,"character":4},"active":{"line":1,"character":4}}]
-Actual:   [{"anchor":{"line":1,"character":11},"active":{"line":1,"character":11}}]
-
-[xUnit.net 00:00:02.19]       FAILED actions/drinkThis.yml
-Selections differ.
-Expected: [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":0}}]
-Actual:   [{"anchor":{"line":0,"character":2},"active":{"line":0,"character":2}},{"anchor":{"line":0,"character":4},"active":{"line":0,"character":4}},{"anchor":{"line":0,"character":8},"active":{"line":0,"character":8}}]
-
-[xUnit.net 00:00:02.19]       FAILED actions/drinkVest.yml
-Selections differ.
-Expected: [{"anchor":{"line":1,"character":0},"active":{"line":1,"character":0}}]
-Actual:   [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":0}}]
-
-[xUnit.net 00:00:02.19]       FAILED actions/drinkVest2.yml
-Selections differ.
-Expected: [{"anchor":{"line":1,"character":4},"active":{"line":1,"character":4}}]
-Actual:   [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":0}}]
-
-[xUnit.net 00:00:02.19]       FAILED actions/pourBlock.yml
-Selections differ.
-Expected: [{"anchor":{"line":2,"character":0},"active":{"line":2,"character":0}}]
-Actual:   [{"anchor":{"line":0,"character":40},"active":{"line":0,"character":40}}]
-
-[xUnit.net 00:00:02.19]       FAILED actions/pourBlockHarpAndLineWhale.yml
-Selections differ.
-Expected: [{"anchor":{"line":2,"character":4},"active":{"line":2,"character":4}},{"anchor":{"line":5,"character":4},"active":{"line":5,"character":4}}]
-Actual:   [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":0}}]
-
-[xUnit.net 00:00:02.19]       FAILED actions/pourLine2.yml
-Selections differ.
-Expected: [{"anchor":{"line":2,"character":4},"active":{"line":2,"character":4}}]
-Actual:   [{"anchor":{"line":1,"character":4},"active":{"line":1,"character":4}}]
-
-[xUnit.net 00:00:02.19]       FAILED actions/pourLineHarpAndBlockWhale.yml
-Selections differ.
-Expected: [{"anchor":{"line":1,"character":4},"active":{"line":1,"character":4}},{"anchor":{"line":6,"character":4},"active":{"line":6,"character":4}}]
-Actual:   [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":0}}]
-
-[xUnit.net 00:00:02.19]       FAILED actions/pourThis.yml
-Selections differ.
-Expected: [{"anchor":{"line":1,"character":0},"active":{"line":1,"character":0}}]
-Actual:   [{"anchor":{"line":0,"character":2},"active":{"line":0,"character":2}},{"anchor":{"line":0,"character":4},"active":{"line":0,"character":4}},{"anchor":{"line":0,"character":8},"active":{"line":0,"character":8}}]
-
-[xUnit.net 00:00:02.19]       FAILED actions/pourVest.yml
-Selections differ.
-Expected: [{"anchor":{"line":2,"character":0},"active":{"line":2,"character":0}}]
-Actual:   [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":0}}]
-
-[xUnit.net 00:00:02.19]       FAILED actions/pourVest2.yml
-Selections differ.
-Expected: [{"anchor":{"line":2,"character":4},"active":{"line":2,"character":4}}]
-Actual:   [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":0}}]
-
-[xUnit.net 00:00:02.19]       FAILED actions/roundWrapThis.yml
+[xUnit.net 00:00:00.55]   Discovering: CursorlessVisualStudio.Tests
+[xUnit.net 00:00:00.60]   Discovered:  CursorlessVisualStudio.Tests
+[xUnit.net 00:00:00.63]   Starting:    CursorlessVisualStudio.Tests
+[xUnit.net 00:00:02.30]     TestProjectxUnit.Cursorless.CursorlessFixtureConformanceTests.RecordedFixtures_SupportedFixturesPassAndBaselineHolds [FAIL]
+[xUnit.net 00:00:02.30]       FAILED actions/roundWrapThis.yml
 Selections differ.
 Expected: [{"anchor":{"line":0,"character":1},"active":{"line":0,"character":1}}]
 Actual:   [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":0}}]
 
-[xUnit.net 00:00:02.19]       FAILED actions/roundWrapVest.yml
+[xUnit.net 00:00:02.30]       FAILED actions/roundWrapVest.yml
 Selections differ.
 Expected: [{"anchor":{"line":1,"character":12},"active":{"line":1,"character":12}}]
 Actual:   [{"anchor":{"line":1,"character":11},"active":{"line":1,"character":11}}]
 
-[xUnit.net 00:00:02.19]       FAILED actions/roundWrapVest2.yml
+[xUnit.net 00:00:02.30]       FAILED actions/roundWrapVest2.yml
 Selections differ.
 Expected: [{"anchor":{"line":1,"character":14},"active":{"line":1,"character":14}}]
 Actual:   [{"anchor":{"line":1,"character":12},"active":{"line":1,"character":12}}]
 
-[xUnit.net 00:00:02.19]       FAILED actions/voidWrapAir.yml
+[xUnit.net 00:00:02.30]       FAILED actions/voidWrapAir.yml
 Selections differ.
 Expected: [{"anchor":{"line":0,"character":4},"active":{"line":0,"character":4}}]
 Actual:   [{"anchor":{"line":0,"character":3},"active":{"line":0,"character":3}}]
 
-[xUnit.net 00:00:02.19]       FAILED implicitExpansion/pourAir.yml
-Selections differ.
-Expected: [{"anchor":{"line":1,"character":0},"active":{"line":1,"character":0}}]
-Actual:   [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":0}}]
-
-[xUnit.net 00:00:02.19]       FAILED implicitExpansion/pourNearPastWhale.yml
-Selections differ.
-Expected: [{"anchor":{"line":2,"character":0},"active":{"line":2,"character":0}}]
-Actual:   [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":0}}]
-
-[xUnit.net 00:00:02.19]       FAILED implicitExpansion/pourThis.yml
-Selections differ.
-Expected: [{"anchor":{"line":1,"character":0},"active":{"line":1,"character":0}}]
-Actual:   [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":0}}]
-
-[xUnit.net 00:00:02.19]       FAILED implicitExpansion/pourThis2.yml
-Selections differ.
-Expected: [{"anchor":{"line":1,"character":0},"active":{"line":1,"character":0}}]
-Actual:   [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":3}}]
-
-[xUnit.net 00:00:02.19]       FAILED itemTextual/drinkItem.yml
-Selections differ.
-Expected: [{"anchor":{"line":3,"character":4},"active":{"line":3,"character":4}}]
-Actual:   [{"anchor":{"line":3,"character":7},"active":{"line":3,"character":7}}]
-
-[xUnit.net 00:00:02.19]       FAILED itemTextual/drinkItem2.yml
-Selections differ.
-Expected: [{"anchor":{"line":3,"character":4},"active":{"line":3,"character":4}}]
-Actual:   [{"anchor":{"line":3,"character":7},"active":{"line":3,"character":7}}]
-
-[xUnit.net 00:00:02.19]       FAILED lineEndings/pourBlockCRLF.yml
-Selections differ.
-Expected: [{"anchor":{"line":3,"character":4},"active":{"line":3,"character":4}}]
-Actual:   [{"anchor":{"line":1,"character":4},"active":{"line":1,"character":4}}]
-
-[xUnit.net 00:00:02.19]       FAILED lineEndings/pourItemCRLF.yml
-Selections differ.
-Expected: [{"anchor":{"line":2,"character":4},"active":{"line":2,"character":4}}]
-Actual:   [{"anchor":{"line":1,"character":4},"active":{"line":1,"character":4}}]
-
-[xUnit.net 00:00:02.19]       FAILED scopes/paragraph/pourBlock.yml
-Selections differ.
-Expected: [{"anchor":{"line":3,"character":4},"active":{"line":3,"character":4}}]
-Actual:   [{"anchor":{"line":1,"character":4},"active":{"line":1,"character":9}}]
-
-[xUnit.net 00:00:02.19]       FAILED selectionTypes/drinkToken.yml
-Selections differ.
-Expected: [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":0}}]
-Actual:   [{"anchor":{"line":0,"character":2},"active":{"line":0,"character":2}}]
-
-[xUnit.net 00:00:02.19]       FAILED subtoken/pourWord.yml
-Selections differ.
-Expected: [{"anchor":{"line":0,"character":4},"active":{"line":0,"character":4}}]
-Actual:   [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":0}}]
-
-[xUnit.net 00:00:02.19]       FAILED subtoken/pourWordAir.yml
-Selections differ.
-Expected: [{"anchor":{"line":0,"character":8},"active":{"line":0,"character":8}}]
-Actual:   [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":0}}]
-
-[xUnit.net 00:00:02.19]       
-[xUnit.net 00:00:02.19]       Stack Trace:
-[xUnit.net 00:00:02.19]         C:\Users\MPhil\source\repos\VoiceLauncherBlazor\CursorlessVisualStudio.Tests\Cursorless\CursorlessFixtureConformanceTests.cs(93,0): at TestProjectxUnit.Cursorless.CursorlessFixtureConformanceTests.Check(String repository, List`1 results, String baselineFile, String title)
-[xUnit.net 00:00:02.19]         C:\Users\MPhil\source\repos\VoiceLauncherBlazor\CursorlessVisualStudio.Tests\Cursorless\CursorlessFixtureConformanceTests.cs(33,0): at TestProjectxUnit.Cursorless.CursorlessFixtureConformanceTests.RecordedFixtures_SupportedFixturesPassAndBaselineHolds()
-[xUnit.net 00:00:02.19]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
-[xUnit.net 00:00:02.19]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
-[xUnit.net 00:00:02.19]       Output:
-[xUnit.net 00:00:02.19]         Cursorless fixtures: 3016
-[xUnit.net 00:00:02.19]           Passed: 584
-[xUnit.net 00:00:02.19]           Failed: 30
-[xUnit.net 00:00:02.19]           NotSupported: 2069
-[xUnit.net 00:00:02.19]           OutOfScope: 333
-[xUnit.net 00:00:02.19]           Passing but not yet in the baseline: 40
-[xUnit.net 00:00:02.19]         Most common reasons a fixture is not supported:
-[xUnit.net 00:00:02.19]             145  Surrounding pairs in 'typescript' need its syntax tree, which Visual Studio does not provide yet.
-[xUnit.net 00:00:02.19]              54  Surrounding pairs in 'python' need its syntax tree, which Visual Studio does not provide yet.
-[xUnit.net 00:00:02.19]              50  The 'namedFunction' scope needs the language's syntax tree, which Visual Studio does not provide for 'typescript' yet.
-[xUnit.net 00:00:02.19]              47  The 'type' scope needs the language's syntax tree, which Visual Studio does not provide for 'typescript' yet.
-[xUnit.net 00:00:02.19]              46  The 'functionCall' scope needs the language's syntax tree, which Visual Studio does not provide for 'ruby' yet.
-[xUnit.net 00:00:02.19]              43  'every' or 'instance' over a range is not supported in Visual Studio yet.
-[xUnit.net 00:00:02.19]              33  The 'argumentOrParameter' scope needs the language's syntax tree, which Visual Studio does not provide for 'typescript' yet.
-[xUnit.net 00:00:02.19]              32  Surrounding pairs in 'html' need its syntax tree, which Visual Studio does not provide yet.
-[xUnit.net 00:00:02.19]              29  The 'private.fieldAccess' scope needs the language's syntax tree, which Visual Studio does not provide for 'typescript' yet.
-[xUnit.net 00:00:02.19]              28  The 'boundedNonWhitespaceSequence' scope needs the language's syntax tree, which Visual Studio does not provide for 'plaintext' yet.
-[xUnit.net 00:00:02.19]              27  The 'type' scope needs the language's syntax tree, which Visual Studio does not provide for 'rust' yet.
-[xUnit.net 00:00:02.19]              26  Surrounding pairs in 'yaml' need its syntax tree, which Visual Studio does not provide yet.
-[xUnit.net 00:00:02.19]              24  Surrounding pairs in 'clojure' need its syntax tree, which Visual Studio does not provide yet.
-[xUnit.net 00:00:02.19]              24  The 'branch' scope needs the language's syntax tree, which Visual Studio does not provide for 'go' yet.
-[xUnit.net 00:00:02.19]              24  The 'private.fieldAccess' scope needs the language's syntax tree, which Visual Studio does not provide for 'python' yet.
-[xUnit.net 00:00:02.19]         Most common reasons a fixture is out of scope:
-[xUnit.net 00:00:02.19]             113  initial state field 'hatTokenMap'
-[xUnit.net 00:00:02.19]              82  fixture field 'ide'
-[xUnit.net 00:00:02.19]              43  snippet insertion is performed by the Visual Studio host
-[xUnit.net 00:00:02.19]              32  fixture field 'marksToCheck'
-[xUnit.net 00:00:02.19]              21  initial state field 'thatMark'
-[xUnit.net 00:00:02.19]               8  fixture field 'focusedElementType'
-[xUnit.net 00:00:02.19]               7  initial state field 'clipboard'
-[xUnit.net 00:00:02.19]               6  initial state field 'instanceReferenceMark'
-[xUnit.net 00:00:02.19]               6  YamlDotNet cannot read the file: While scanning a literal block scalar, found extra spaces in first line.
-[xUnit.net 00:00:02.19]               3  final state field 'instanceReferenceMark'
-[xUnit.net 00:00:02.19]         
-[xUnit.net 00:00:02.19]   Finished:    CursorlessVisualStudio.Tests
-  CursorlessVisualStudio.Tests test net11.0 failed with 5 error(s) (2.9s)
-    C:\Users\MPhil\source\repos\VoiceLauncherBlazor\CursorlessVisualStudio.Tests\Cursorless\CursorlessEditingActionTests.cs(190): error TESTERROR: 
-      TestProjectxUnit.Cursorless.CursorlessEditingActionTests.Replace_ReplacesTheTargetAndSelectsTheFormattedText(replacement: "valley", expected: "vall
-      ey") (5ms): Error Message: Assert.Equal() Failure: Values differ
-      Expected: 0:0->0:6
-      Actual:   0:0->0:0
-      Stack Trace:
-         at TestProjectxUnit.Cursorless.CursorlessEditingActionTests.Replace_ReplacesTheTargetAndSelectsTheFormattedText(String replacement, String expec
-      ted) in C:\Users\MPhil\source\repos\VoiceLauncherBlazor\CursorlessVisualStudio.Tests\Cursorless\CursorlessEditingActionTests.cs:line 190
-         at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
-         at System.Reflection.MethodBaseInvoker.InvokeDirectByRefWithFewArgs(Object obj, Span`1 copyOfArgs, BindingFlags invokeAttr)
-    C:\Users\MPhil\source\repos\VoiceLauncherBlazor\CursorlessVisualStudio.Tests\Cursorless\CursorlessEditingActionTests.cs(190): error TESTERROR: 
-      TestProjectxUnit.Cursorless.CursorlessEditingActionTests.Replace_ReplacesTheTargetAndSelectsTheFormattedText(replacement: "MOUNTAIN", expected: "MO
-      UNTAIN") (< 1ms): Error Message: Assert.Equal() Failure: Values differ
-      Expected: 0:0->0:8
-      Actual:   0:0->0:0
-      Stack Trace:
-         at TestProjectxUnit.Cursorless.CursorlessEditingActionTests.Replace_ReplacesTheTargetAndSelectsTheFormattedText(String replacement, String expec
-      ted) in C:\Users\MPhil\source\repos\VoiceLauncherBlazor\CursorlessVisualStudio.Tests\Cursorless\CursorlessEditingActionTests.cs:line 190
-         at InvokeStub_CursorlessEditingActionTests.Replace_ReplacesTheTargetAndSelectsTheFormattedText(Object, Span`1)
-         at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo cu
-      lture)
-    C:\Users\MPhil\source\repos\VoiceLauncherBlazor\CursorlessVisualStudio.Tests\Cursorless\CursorlessEditingActionTests.cs(190): error TESTERROR: 
-      TestProjectxUnit.Cursorless.CursorlessEditingActionTests.Replace_ReplacesTheTargetAndSelectsTheFormattedText(replacement: "Proper Case", expected: 
-      "Proper Case") (< 1ms): Error Message: Assert.Equal() Failure: Values differ
-      Expected: 0:0->0:11
-      Actual:   0:0->0:0
-      Stack Trace:
-         at TestProjectxUnit.Cursorless.CursorlessEditingActionTests.Replace_ReplacesTheTargetAndSelectsTheFormattedText(String replacement, String expec
-      ted) in C:\Users\MPhil\source\repos\VoiceLauncherBlazor\CursorlessVisualStudio.Tests\Cursorless\CursorlessEditingActionTests.cs:line 190
-         at InvokeStub_CursorlessEditingActionTests.Replace_ReplacesTheTargetAndSelectsTheFormattedText(Object, Span`1)
-         at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo cu
-      lture)
-    C:\Users\MPhil\source\repos\VoiceLauncherBlazor\CursorlessVisualStudio.Tests\Cursorless\CursorlessEditingActionTests.cs(91): error TESTERROR: 
-      TestProjectxUnit.Cursorless.CursorlessEditingActionTests.Pour_InsertsEditableLineAfterTheTargetLine (2ms): Error Message: Assert.Equal() Failure: V
-      alues differ
-      Expected: 1:0->1:0
-      Actual:   0:0->0:0
-      Stack Trace:
-         at TestProjectxUnit.Cursorless.CursorlessEditingActionTests.Pour_InsertsEditableLineAfterTheTargetLine() in C:\Users\MPhil\source\repos\VoiceLau
-      ncherBlazor\CursorlessVisualStudio.Tests\Cursorless\CursorlessEditingActionTests.cs:line 91
-         at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
-         at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+[xUnit.net 00:00:02.30]       
+[xUnit.net 00:00:02.30]       Stack Trace:
+[xUnit.net 00:00:02.30]         C:\Users\MPhil\source\repos\VoiceLauncherBlazor\CursorlessVisualStudio.Tests\Cursorless\CursorlessFixtureConformanceTests.cs(93,0): at TestProjectxUnit.Cursorless.CursorlessFixtureConformanceTests.Check(String repository, List`1 results, String baselineFile, String title)
+[xUnit.net 00:00:02.30]         C:\Users\MPhil\source\repos\VoiceLauncherBlazor\CursorlessVisualStudio.Tests\Cursorless\CursorlessFixtureConformanceTests.cs(33,0): at TestProjectxUnit.Cursorless.CursorlessFixtureConformanceTests.RecordedFixtures_SupportedFixturesPassAndBaselineHolds()
+[xUnit.net 00:00:02.30]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+[xUnit.net 00:00:02.30]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+[xUnit.net 00:00:02.30]       Output:
+[xUnit.net 00:00:02.30]         Cursorless fixtures: 3016
+[xUnit.net 00:00:02.30]           Passed: 610
+[xUnit.net 00:00:02.30]           Failed: 4
+[xUnit.net 00:00:02.30]           NotSupported: 2069
+[xUnit.net 00:00:02.30]           OutOfScope: 333
+[xUnit.net 00:00:02.30]           Passing but not yet in the baseline: 66
+[xUnit.net 00:00:02.30]         Most common reasons a fixture is not supported:
+[xUnit.net 00:00:02.30]             145  Surrounding pairs in 'typescript' need its syntax tree, which Visual Studio does not provide yet.
+[xUnit.net 00:00:02.30]              54  Surrounding pairs in 'python' need its syntax tree, which Visual Studio does not provide yet.
+[xUnit.net 00:00:02.30]              50  The 'namedFunction' scope needs the language's syntax tree, which Visual Studio does not provide for 'typescript' yet.
+[xUnit.net 00:00:02.30]              47  The 'type' scope needs the language's syntax tree, which Visual Studio does not provide for 'typescript' yet.
+[xUnit.net 00:00:02.30]              46  The 'functionCall' scope needs the language's syntax tree, which Visual Studio does not provide for 'ruby' yet.
+[xUnit.net 00:00:02.30]              43  'every' or 'instance' over a range is not supported in Visual Studio yet.
+[xUnit.net 00:00:02.30]              33  The 'argumentOrParameter' scope needs the language's syntax tree, which Visual Studio does not provide for 'typescript' yet.
+[xUnit.net 00:00:02.30]              32  Surrounding pairs in 'html' need its syntax tree, which Visual Studio does not provide yet.
+[xUnit.net 00:00:02.30]              29  The 'private.fieldAccess' scope needs the language's syntax tree, which Visual Studio does not provide for 'typescript' yet.
+[xUnit.net 00:00:02.30]              28  The 'boundedNonWhitespaceSequence' scope needs the language's syntax tree, which Visual Studio does not provide for 'plaintext' yet.
+[xUnit.net 00:00:02.30]              27  The 'type' scope needs the language's syntax tree, which Visual Studio does not provide for 'rust' yet.
+[xUnit.net 00:00:02.30]              26  Surrounding pairs in 'yaml' need its syntax tree, which Visual Studio does not provide yet.
+[xUnit.net 00:00:02.30]              24  Surrounding pairs in 'clojure' need its syntax tree, which Visual Studio does not provide yet.
+[xUnit.net 00:00:02.30]              24  The 'branch' scope needs the language's syntax tree, which Visual Studio does not provide for 'go' yet.
+[xUnit.net 00:00:02.30]              24  The 'private.fieldAccess' scope needs the language's syntax tree, which Visual Studio does not provide for 'python' yet.
+[xUnit.net 00:00:02.30]         Most common reasons a fixture is out of scope:
+[xUnit.net 00:00:02.30]             113  initial state field 'hatTokenMap'
+[xUnit.net 00:00:02.30]              82  fixture field 'ide'
+[xUnit.net 00:00:02.30]              43  snippet insertion is performed by the Visual Studio host
+[xUnit.net 00:00:02.30]              32  fixture field 'marksToCheck'
+[xUnit.net 00:00:02.30]              21  initial state field 'thatMark'
+[xUnit.net 00:00:02.30]               8  fixture field 'focusedElementType'
+[xUnit.net 00:00:02.30]               7  initial state field 'clipboard'
+[xUnit.net 00:00:02.30]               6  initial state field 'instanceReferenceMark'
+[xUnit.net 00:00:02.30]               6  YamlDotNet cannot read the file: While scanning a literal block scalar, found extra spaces in first line.
+[xUnit.net 00:00:02.30]               3  final state field 'instanceReferenceMark'
+[xUnit.net 00:00:02.30]         
+[xUnit.net 00:00:02.30]   Finished:    CursorlessVisualStudio.Tests
+  CursorlessVisualStudio.Tests test net11.0 failed with 1 error(s) (3.2s)
     C:\Users\MPhil\source\repos\VoiceLauncherBlazor\CursorlessVisualStudio.Tests\Cursorless\CursorlessFixtureConformanceTests.cs(93): error TESTERROR: 
-      TestProjectxUnit.Cursorless.CursorlessFixtureConformanceTests.RecordedFixtures_SupportedFixturesPassAndBaselineHolds (1s 394ms): Error Message: FAI
-      LED actions/drinkBlock.yml
-      Selections differ.
-      Expected: [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":0}}]
-      Actual:   [{"anchor":{"line":0,"character":40},"active":{"line":0,"character":40}}]
-      
-      FAILED actions/drinkDrumAndSpunAndTrap.yml
-      Selections differ.
-      Expected: [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":0}},{"anchor":{"line":3,"character":0},"active":{"line":3,"character":
-      0}}]
-      Actual:   [{"anchor":{"line":2,"character":7},"active":{"line":2,"character":7}}]
-      
-      FAILED actions/drinkHarpAndLookAndTrap.yml
-      Selections differ.
-      Expected: [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":0}}]
-      Actual:   [{"anchor":{"line":1,"character":0},"active":{"line":1,"character":0}}]
-      
-      FAILED actions/drinkLine.yml
-      Selections differ.
-      Expected: [{"anchor":{"line":1,"character":4},"active":{"line":1,"character":4}}]
-      Actual:   [{"anchor":{"line":1,"character":11},"active":{"line":1,"character":11}}]
-      
-      FAILED actions/drinkThis.yml
-      Selections differ.
-      Expected: [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":0}}]
-      Actual:   [{"anchor":{"line":0,"character":2},"active":{"line":0,"character":2}},{"anchor":{"line":0,"character":4},"active":{"line":0,"character":
-      4}},{"anchor":{"line":0,"character":8},"active":{"line":0,"character":8}}]
-      
-      FAILED actions/drinkVest.yml
-      Selections differ.
-      Expected: [{"anchor":{"line":1,"character":0},"active":{"line":1,"character":0}}]
-      Actual:   [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":0}}]
-      
-      FAILED actions/drinkVest2.yml
-      Selections differ.
-      Expected: [{"anchor":{"line":1,"character":4},"active":{"line":1,"character":4}}]
-      Actual:   [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":0}}]
-      
-      FAILED actions/pourBlock.yml
-      Selections differ.
-      Expected: [{"anchor":{"line":2,"character":0},"active":{"line":2,"character":0}}]
-      Actual:   [{"anchor":{"line":0,"character":40},"active":{"line":0,"character":40}}]
-      
-      FAILED actions/pourBlockHarpAndLineWhale.yml
-      Selections differ.
-      Expected: [{"anchor":{"line":2,"character":4},"active":{"line":2,"character":4}},{"anchor":{"line":5,"character":4},"active":{"line":5,"character":
-      4}}]
-      Actual:   [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":0}}]
-      
-      FAILED actions/pourLine2.yml
-      Selections differ.
-      Expected: [{"anchor":{"line":2,"character":4},"active":{"line":2,"character":4}}]
-      Actual:   [{"anchor":{"line":1,"character":4},"active":{"line":1,"character":4}}]
-      
-      FAILED actions/pourLineHarpAndBlockWhale.yml
-      Selections differ.
-      Expected: [{"anchor":{"line":1,"character":4},"active":{"line":1,"character":4}},{"anchor":{"line":6,"character":4},"active":{"line":6,"character":
-      4}}]
-      Actual:   [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":0}}]
-      
-      FAILED actions/pourThis.yml
-      Selections differ.
-      Expected: [{"anchor":{"line":1,"character":0},"active":{"line":1,"character":0}}]
-      Actual:   [{"anchor":{"line":0,"character":2},"active":{"line":0,"character":2}},{"anchor":{"line":0,"character":4},"active":{"line":0,"character":
-      4}},{"anchor":{"line":0,"character":8},"active":{"line":0,"character":8}}]
-      
-      FAILED actions/pourVest.yml
-      Selections differ.
-      Expected: [{"anchor":{"line":2,"character":0},"active":{"line":2,"character":0}}]
-      Actual:   [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":0}}]
-      
-      FAILED actions/pourVest2.yml
-      Selections differ.
-      Expected: [{"anchor":{"line":2,"character":4},"active":{"line":2,"character":4}}]
-      Actual:   [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":0}}]
-      
-      FAILED actions/roundWrapThis.yml
+      TestProjectxUnit.Cursorless.CursorlessFixtureConformanceTests.RecordedFixtures_SupportedFixturesPassAndBaselineHolds (1s 444ms): Error Message: FAI
+      LED actions/roundWrapThis.yml
       Selections differ.
       Expected: [{"anchor":{"line":0,"character":1},"active":{"line":0,"character":1}}]
       Actual:   [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":0}}]
@@ -372,66 +92,6 @@ Actual:   [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":0}}
       Expected: [{"anchor":{"line":0,"character":4},"active":{"line":0,"character":4}}]
       Actual:   [{"anchor":{"line":0,"character":3},"active":{"line":0,"character":3}}]
       
-      FAILED implicitExpansion/pourAir.yml
-      Selections differ.
-      Expected: [{"anchor":{"line":1,"character":0},"active":{"line":1,"character":0}}]
-      Actual:   [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":0}}]
-      
-      FAILED implicitExpansion/pourNearPastWhale.yml
-      Selections differ.
-      Expected: [{"anchor":{"line":2,"character":0},"active":{"line":2,"character":0}}]
-      Actual:   [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":0}}]
-      
-      FAILED implicitExpansion/pourThis.yml
-      Selections differ.
-      Expected: [{"anchor":{"line":1,"character":0},"active":{"line":1,"character":0}}]
-      Actual:   [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":0}}]
-      
-      FAILED implicitExpansion/pourThis2.yml
-      Selections differ.
-      Expected: [{"anchor":{"line":1,"character":0},"active":{"line":1,"character":0}}]
-      Actual:   [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":3}}]
-      
-      FAILED itemTextual/drinkItem.yml
-      Selections differ.
-      Expected: [{"anchor":{"line":3,"character":4},"active":{"line":3,"character":4}}]
-      Actual:   [{"anchor":{"line":3,"character":7},"active":{"line":3,"character":7}}]
-      
-      FAILED itemTextual/drinkItem2.yml
-      Selections differ.
-      Expected: [{"anchor":{"line":3,"character":4},"active":{"line":3,"character":4}}]
-      Actual:   [{"anchor":{"line":3,"character":7},"active":{"line":3,"character":7}}]
-      
-      FAILED lineEndings/pourBlockCRLF.yml
-      Selections differ.
-      Expected: [{"anchor":{"line":3,"character":4},"active":{"line":3,"character":4}}]
-      Actual:   [{"anchor":{"line":1,"character":4},"active":{"line":1,"character":4}}]
-      
-      FAILED lineEndings/pourItemCRLF.yml
-      Selections differ.
-      Expected: [{"anchor":{"line":2,"character":4},"active":{"line":2,"character":4}}]
-      Actual:   [{"anchor":{"line":1,"character":4},"active":{"line":1,"character":4}}]
-      
-      FAILED scopes/paragraph/pourBlock.yml
-      Selections differ.
-      Expected: [{"anchor":{"line":3,"character":4},"active":{"line":3,"character":4}}]
-      Actual:   [{"anchor":{"line":1,"character":4},"active":{"line":1,"character":9}}]
-      
-      FAILED selectionTypes/drinkToken.yml
-      Selections differ.
-      Expected: [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":0}}]
-      Actual:   [{"anchor":{"line":0,"character":2},"active":{"line":0,"character":2}}]
-      
-      FAILED subtoken/pourWord.yml
-      Selections differ.
-      Expected: [{"anchor":{"line":0,"character":4},"active":{"line":0,"character":4}}]
-      Actual:   [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":0}}]
-      
-      FAILED subtoken/pourWordAir.yml
-      Selections differ.
-      Expected: [{"anchor":{"line":0,"character":8},"active":{"line":0,"character":8}}]
-      Actual:   [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":0}}]
-      
       
       Stack Trace:
          at TestProjectxUnit.Cursorless.CursorlessFixtureConformanceTests.Check(String repository, List`1 results, String baselineFile, String title) in 
@@ -442,11 +102,11 @@ Actual:   [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":0}}
          at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
         Standard Output Messages:
        Cursorless fixtures: 3016
-         Passed: 584
-         Failed: 30
+         Passed: 610
+         Failed: 4
          NotSupported: 2069
          OutOfScope: 333
-         Passing but not yet in the baseline: 40
+         Passing but not yet in the baseline: 66
        Most common reasons a fixture is not supported:
            145  Surrounding pairs in 'typescript' need its syntax tree, which Visual Studio does not provide yet.
             54  Surrounding pairs in 'python' need its syntax tree, which Visual Studio does not provide yet.
@@ -475,5 +135,5 @@ Actual:   [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":0}}
              6  YamlDotNet cannot read the file: While scanning a literal block scalar, found extra spaces in first line.
              3  final state field 'instanceReferenceMark'
 
-Test summary: total: 139, failed: 5, succeeded: 134, skipped: 0, duration: 2.9s
-Build failed with 5 error(s) in 3.9s
+Test summary: total: 139, failed: 1, succeeded: 138, skipped: 0, duration: 3.2s
+Build failed with 1 error(s) in 4.2s
