@@ -232,20 +232,24 @@ namespace CursorlessVisualStudio.Core.Engine
             return new CommandResult(newDocument, cursors, edits, that);
         }
 
-        public static CommandResult InsertEmptyLine(EditorState state, IReadOnlyList<Target> targets, bool before)
+        public static CommandResult InsertEmptyLine(EditorState state, IReadOnlyList<Target> lineTargets,
+            IReadOnlyList<Target> originalTargets, bool before)
         {
             var mode = before ? "before" : "after";
-            // Multiple hats on one line should create only one blank line.
-            var marks = targets.GroupBy(target => target.ContentRange.Start.Line)
+            // Cursorless uses the containing line as the insertion destination, but
+            // keeps "that" on the original hat target. Multiple hats on one line
+            // create only one blank line.
+            var grouped = lineTargets.Select((target, index) => new { Target = target, Original = originalTargets[index] })
+                .GroupBy(item => item.Target.ContentRange.Start.Line)
                 .Select(group => group.First()).ToList();
-            var destinationEdits = marks.Select(target =>
-                new Destination(state.Document, target, mode).ConstructChangeEdit(string.Empty)).ToList();
+            var destinationEdits = grouped.Select(item =>
+                new Destination(state.Document, item.Target, mode).ConstructChangeEdit(string.Empty, skipIndentation: true)).ToList();
             var edits = destinationEdits.Select(item => EditApplier.Normalize(state.Document, item.Edit)).ToList();
-            var targetRanges = new TrackedRanges(marks.Select(target => target.ContentRange), open: false);
+            var targetRanges = new TrackedRanges(grouped.Select(item => item.Original.ContentRange), open: false);
             var selections = new TrackedRanges(state.Selections.Select(selection => selection.Range), open: false);
             var newDocument = EditApplier.Apply(state.Document, edits, targetRanges, selections);
             var that = targetRanges.Ranges.Select((range, index) =>
-                Target.Untyped(range, marks[index].IsReversed, hasExplicitRange: true)).ToList();
+                Target.Untyped(range, grouped[index].Original.IsReversed, hasExplicitRange: true)).ToList();
             // Unlike drink/pour, drop/float leave the current editor selection in place.
             return new CommandResult(newDocument, CursorlessEngine.Reselect(state.Selections, selections), edits, that);
         }
