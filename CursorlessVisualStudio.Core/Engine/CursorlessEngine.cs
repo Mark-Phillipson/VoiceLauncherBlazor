@@ -38,7 +38,8 @@ namespace CursorlessVisualStudio.Core.Engine
             Position? scrollPosition = null, string? scrollAlignment = null,
             IReadOnlyList<Range>? toggleLineCommentRanges = null,
             IReadOnlyList<Range>? toggleBlockCommentRanges = null,
-            SnippetInsertionRequest? snippetInsertion = null)
+            SnippetInsertionRequest? snippetInsertion = null,
+            IReadOnlyList<int>? toggleLineBreakpointLines = null)
         {
             Document = document;
             Selections = selections;
@@ -50,6 +51,7 @@ namespace CursorlessVisualStudio.Core.Engine
             ToggleLineCommentRanges = toggleLineCommentRanges;
             ToggleBlockCommentRanges = toggleBlockCommentRanges;
             SnippetInsertion = snippetInsertion;
+            ToggleLineBreakpointLines = toggleLineBreakpointLines;
         }
 
         public TextDocument Document { get; }
@@ -65,6 +67,8 @@ namespace CursorlessVisualStudio.Core.Engine
         public IReadOnlyList<Range>? ToggleBlockCommentRanges { get; }
         /// <summary>A community Cursorless snippet to insert through the host editor's native snippet engine.</summary>
         public SnippetInsertionRequest? SnippetInsertion { get; }
+        /// <summary>Line numbers on which the host IDE should toggle native line breakpoints.</summary>
+        public IReadOnlyList<int>? ToggleLineBreakpointLines { get; }
     }
 
     public sealed class CursorlessCommandException : Exception
@@ -79,10 +83,10 @@ namespace CursorlessVisualStudio.Core.Engine
 
         public static readonly IReadOnlyCollection<string> SupportedActions = new[]
         {
-            "setSelection", "setSelectionBefore", "setSelectionAfter", "clearAndSetSelection", "remove",
+            "setSelection", "setSelectionBefore", "setSelectionAfter", "addSelection", "addSelectionBefore", "addSelectionAfter", "deselect", "clearAndSetSelection", "remove", "breakLine",
             "replaceWithTarget", "moveToTarget", "swapTargets", "scrollToTop", "scrollToCenter", "scrollToBottom",
-            "editNewLineBefore", "editNewLineAfter", "insertCopyBefore", "insertCopyAfter", "wrapWithPairedDelimiter",
-            "indentLine", "outdentLine", "toggleLineComment", "toggleBlockComment", "joinLines", "insertSnippet"
+            "editNewLineBefore", "editNewLineAfter", "insertEmptyLineBefore", "insertEmptyLineAfter", "insertCopyBefore", "insertCopyAfter", "wrapWithPairedDelimiter",
+            "indentLine", "outdentLine", "toggleLineComment", "toggleBlockComment", "toggleLineBreakpoint", "increment", "decrement", "joinLines", "insertSnippet", "replace", "executeCommand"
         };
 
         public static CommandResult Execute(JObject command, EditorState state, IHatLookup hats)
@@ -101,8 +105,84 @@ namespace CursorlessVisualStudio.Core.Engine
                 throw new NotSupportedException($"The Cursorless action '{name}' is not supported in Visual Studio yet.");
             var context = new TargetContext(state, hats);
 
+            if (name == "toggleLineBreakpoint")
+            {
+                CheckOptions(action, "target");
+                var breakpointTargets = context.Targets(Required(action, "target"), defaultToLine: true);
+                var lines = breakpointTargets.Select(target => target.ContentRange.Start.Line).Distinct().OrderBy(line => line).ToList();
+                return new CommandResult(state.Document, state.Selections, Array.Empty<TextEdit>(), breakpointTargets,
+                    toggleLineBreakpointLines: lines);
+            }
+
             switch (name)
             {
+                case "addSelection":
+                case "addSelectionBefore":
+                case "addSelectionAfter":
+                {
+                    CheckOptions(action, "target");
+                    var appendTargets = context.Targets(Required(action, "target"));
+                    var selectionsToAdd = appendTargets.Select(target => name switch
+                    {
+                        "addSelectionBefore" => new Selection(target.ContentRange.Start, target.ContentRange.Start),
+                        "addSelectionAfter" => new Selection(target.ContentRange.End, target.ContentRange.End),
+                        _ => target.ContentSelection
+                    });
+                    var selections = state.Selections.Concat(selectionsToAdd).ToList();
+                    return new CommandResult(state.Document, selections, Array.Empty<TextEdit>(), appendTargets);
+                }
+                case "executeCommand":
+                {
+                    CheckOptions(action, "commandId", "options", "target");
+                    var commandId = Text(action["commandId"])
+                        ?? throw new FormatException("The executeCommand action has no commandId.");
+                    var options = action["options"] == null
+                        ? new JObject()
+                        : action["options"] as JObject
+                            ?? throw new FormatException("The executeCommand options must be an object.");
+                    foreach (var option in options.Properties())
+                        if (option.Name != "restoreSelection")
+                            throw new NotSupportedException($"The '{option.Name}' option of executeCommand is not supported in Visual Studio yet.");
+                    if (options["restoreSelection"] != null && options["restoreSelection"]!.Type != JTokenType.Boolean)
+                        throw new FormatException("The restoreSelection option must be a boolean.");
+                    var restoreSelection = options["restoreSelection"]?.Value<bool>() ?? true;
+                    var casing = commandId switch
+                    {
+                        "editor.action.transformToLowercase" => TextCase.Lower,
+                        "editor.action.transformToUppercase" => TextCase.Upper,
+                        "editor.action.transformToTitlecase" => TextCase.Title,
+                        _ => throw new NotSupportedException($"The Cursorless executeCommand '{commandId}' is not supported in Visual Studio yet.")
+                    };
+                    var casingTargets = context.Targets(Required(action, "target"));
+                    return CursorlessEditingActions.TransformCase(state, casingTargets, casing, restoreSelection);
+                }
+                case "replace":
+                {
+                    CheckOptions(action, "replaceWith", "destination");
+                    var replacementDestinations = context.Destinations(Required(action, "destination"));
+                    var replacement = action["replaceWith"];
+                    IReadOnlyList<string> replacementTexts;
+                    if (replacement is JArray replacementValues)
+                    {
+                        var values = replacementValues.Select(value => value.Type == JTokenType.String
+                            ? value.ToString()
+                            : throw new FormatException("Every replaceWith value must be a string.")).ToList();
+                        replacementTexts = values.Count == 1
+                            ? Enumerable.Repeat(values[0], replacementDestinations.Count).ToList()
+                            : values;
+                    }
+                    else if (replacement is JObject numberRange
+                        && numberRange["start"]?.Type == JTokenType.Integer)
+                    {
+                        var first = numberRange["start"]!.Value<long>();
+                        replacementTexts = Enumerable.Range(0, replacementDestinations.Count)
+                            .Select(index => checked(first + index).ToString(System.Globalization.CultureInfo.InvariantCulture))
+                            .ToList();
+                    }
+                    else
+                        throw new FormatException("The replace action has no valid replaceWith values.");
+                    return CursorlessEditingActions.Replace(state, replacementDestinations, replacementTexts);
+                }
                 case "insertSnippet":
                 {
                     CheckOptions(action, "snippetDescription", "destination");
@@ -122,8 +202,17 @@ namespace CursorlessVisualStudio.Core.Engine
                 case "outdentLine":
                 {
                     CheckOptions(action, "target");
-                    var indentationTargets = context.Targets(Required(action, "target"), defaultToLine: true);
-                    return CursorlessEditingActions.IndentLines(state, indentationTargets, name == "indentLine");
+                    var target = Required(action, "target");
+                    var (indentationTargets, originalTargets) = context.TargetsWithDefaultLine(target);
+                    return CursorlessEditingActions.IndentLines(state, indentationTargets, name == "indentLine",
+                        originalTargets);
+                }
+                case "increment":
+                case "decrement":
+                {
+                    CheckOptions(action, "target");
+                    var numberTargets = context.Targets(Required(action, "target"));
+                    return CursorlessEditingActions.IncrementDecrement(state, numberTargets, name == "increment");
                 }
                 case "joinLines":
                 {
@@ -149,8 +238,19 @@ namespace CursorlessVisualStudio.Core.Engine
                 case "editNewLineAfter":
                 {
                     CheckOptions(action, "target");
-                    var editingTargets = context.Targets(Required(action, "target"), defaultToLine: true);
-                    return CursorlessEditingActions.EditNewLine(state, editingTargets, name == "editNewLineBefore");
+                    var target = Required(action, "target");
+                    var (editingTargets, originalTargets) = context.TargetsWithDefaultLine(target);
+                    return CursorlessEditingActions.EditNewLine(state, editingTargets, originalTargets,
+                        name == "editNewLineBefore");
+                }
+                case "insertEmptyLineBefore":
+                case "insertEmptyLineAfter":
+                {
+                    CheckOptions(action, "target");
+                    var target = Required(action, "target");
+                    var (emptyLineTargets, originalTargets) = context.TargetsWithDefaultLine(target);
+                    return CursorlessEditingActions.InsertEmptyLine(state, emptyLineTargets, originalTargets,
+                        name == "insertEmptyLineBefore");
                 }
                 case "insertCopyBefore":
                 case "insertCopyAfter":
@@ -195,6 +295,8 @@ namespace CursorlessVisualStudio.Core.Engine
                 case "setSelection": return SetSelection(state, targets, target => target.ContentSelection);
                 case "setSelectionBefore": return SetSelection(state, targets, target => new Selection(target.ContentRange.Start, target.ContentRange.Start));
                 case "setSelectionAfter": return SetSelection(state, targets, target => new Selection(target.ContentRange.End, target.ContentRange.End));
+                case "deselect": return Deselect(state, targets);
+                case "breakLine": return CursorlessEditingActions.BreakLine(state, targets);
                 case "remove": return Remove(state, targets);
                 case "clearAndSetSelection": return Clear(state, targets);
                 default:
@@ -219,6 +321,28 @@ namespace CursorlessVisualStudio.Core.Engine
             new CommandResult(state.Document, state.Selections, Array.Empty<TextEdit>(), targets,
                 scrollPosition: targets[0].ContentRange.Start, scrollAlignment: alignment);
 
+        private static CommandResult Deselect(EditorState state, IReadOnlyList<Target> targets)
+        {
+            // Match Cursorless: deselect any selection that has a non-empty intersection
+            // with a target. Empty caret selections are removed only when the target is
+            // also empty at that position.
+            var selections = state.Selections
+                .Where(selection => !targets.Any(target =>
+                {
+                    var intersection = target.ContentRange.Intersection(selection.Range);
+                    return intersection.HasValue &&
+                        (!intersection.Value.IsEmpty || selection.IsEmpty);
+                }))
+                .ToList();
+
+            if (selections.Count == 0)
+                throw new CursorlessCommandException(
+                    "SelectionRequiredError",
+                    "Can't deselect every selection. At least one is required");
+
+            return new CommandResult(state.Document, selections, Array.Empty<TextEdit>(), targets);
+        }
+
         private static CommandResult Remove(EditorState state, IReadOnlyList<Target> targets)
         {
             var document = state.Document;
@@ -227,13 +351,14 @@ namespace CursorlessVisualStudio.Core.Engine
             var editRanges = new TrackedRanges(edits.Select(edit => edit.Range), open: false);
             var selections = new TrackedRanges(state.Selections.Select(selection => selection.Range), open: false);
             var newDocument = EditApplier.Apply(document, edits, editRanges, selections);
-            var that = unified.Select((target, index) => Target.Untyped(editRanges.Ranges[index], target.IsReversed, hasExplicitRange: true)).ToList();
+            var that = unified.Select((target, index) =>
+                Target.RawSelection(editRanges.Ranges[index], target.IsReversed)).ToList();
             return new CommandResult(newDocument, Reselect(state.Selections, selections), edits, that);
         }
 
         private static CommandResult Clear(EditorState state, IReadOnlyList<Target> targets)
         {
-            var plain = targets.Select(target => Target.Plain(target.ContentRange, target.IsReversed)).ToList();
+            var plain = targets.Select(target => Target.RawSelection(target.ContentRange, target.IsReversed)).ToList();
             var removed = Remove(state, plain);
             var selections = removed.ThatTargets!.Select(target => target.ContentSelection).ToList();
             return new CommandResult(removed.Document, selections, removed.Edits, removed.ThatTargets);
@@ -269,8 +394,15 @@ namespace CursorlessVisualStudio.Core.Engine
             return results;
         }
 
-        private static Target Merge(TextDocument document, List<Target> group) =>
-            group.Count == 1 ? group[0] : Ranges.FromAnchorToActive(document, group[0], group[group.Count - 1], false, false);
+        private static Target Merge(TextDocument document, List<Target> group)
+        {
+            if (group.Count == 1) return group[0];
+
+            var merged = Ranges.FromAnchorToActive(document, group[0], group[group.Count - 1], false, false);
+            return group.All(target => target.Kind == TargetKind.RawSelection)
+                ? Target.RawSelection(merged.ContentRange, merged.IsReversed)
+                : merged;
+        }
 
         private static string? Text(JToken? token) => token?.Type == JTokenType.String ? (string?)token : null;
     }
@@ -294,10 +426,22 @@ namespace CursorlessVisualStudio.Core.Engine
             var full = Inference.Infer(partial, previous);
             if (defaultToLine) AddDefaultLineScope(full);
             previous.Add(partial);
-            var targets = pipeline.Process(full);
-            return AllowDuplicateTargets ? targets
-                : targets.GroupBy(target => target.EqualityKey).Select(group => group.First()).ToList();
+            return Distinct(pipeline.Process(full));
         }
+
+        public (IReadOnlyList<Target> EditingTargets, IReadOnlyList<Target> OriginalTargets)
+            TargetsWithDefaultLine(JObject partial)
+        {
+            var full = Inference.Infer(partial, previous);
+            var originalTargets = Distinct(pipeline.ProcessOriginal((JObject)full.DeepClone()));
+            AddDefaultLineScope(full);
+            previous.Add(partial);
+            return (Distinct(pipeline.Process(full)), originalTargets);
+        }
+
+        private IReadOnlyList<Target> Distinct(IReadOnlyList<Target> targets) =>
+            AllowDuplicateTargets ? targets
+                : targets.GroupBy(target => target.EqualityKey).Select(group => group.First()).ToList();
 
         private static void AddDefaultLineScope(JObject target)
         {
@@ -309,8 +453,12 @@ namespace CursorlessVisualStudio.Core.Engine
                     if (modifiers == null || modifiers.Count == 0)
                         target["modifiers"] = new JArray(new JObject
                         {
-                            ["type"] = "containingScope",
-                            ["scopeType"] = new JObject { ["type"] = "line" }
+                            ["type"] = "modifyIfUntyped",
+                            ["modifier"] = new JObject
+                            {
+                                ["type"] = "containingScope",
+                                ["scopeType"] = new JObject { ["type"] = "line" }
+                            }
                         });
                     break;
                 }

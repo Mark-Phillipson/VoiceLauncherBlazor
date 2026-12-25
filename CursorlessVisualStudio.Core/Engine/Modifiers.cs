@@ -18,6 +18,15 @@ namespace CursorlessVisualStudio.Core.Engine
             var type = Text(modifier["type"]);
             switch (type)
             {
+                case "modifyIfUntyped":
+                {
+                    var nested = modifier["modifier"] as JObject
+                        ?? throw new FormatException("The modifyIfUntyped modifier has no nested modifier.");
+                    var inner = Create(nested, document, languageId, captures);
+                    return (target, multiple) => target.HasExplicitScopeType
+                        ? (IReadOnlyList<Target>)new[] { target }
+                        : inner(target, multiple);
+                }
                 case "containingScope":
                 {
                     var handler = Handler(modifier, languageId, captures);

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using CursorlessVisualStudio.Core.Engine;
 using Newtonsoft.Json.Linq;
 using Xunit;
@@ -30,6 +31,49 @@ namespace TestProjectxUnit.Cursorless
             var result = Run("joinLines", "one\n\ntwo", Span(0, 0, 0, 3));
             Assert.Equal("one\ntwo", result.Document.Text);
         }
+        [Theory]
+        [InlineData("increment", "5", "6")]
+        [InlineData("decrement", "5", "4")]
+        [InlineData("increment", "0.5", "0.6")]
+        [InlineData("decrement", "0.5", "0.4")]
+        [InlineData("increment", "-0.5", "-0.4")]
+        [InlineData("decrement", "-0.5", "-0.6")]
+        [InlineData("increment", "009", "010")]
+        [InlineData("decrement", "009", "008")]
+        [InlineData("increment", "1_01_001", "1_01_002")]
+        [InlineData("increment", "007.999", "008.999")]
+        public void IncrementDecrement_UpdatesNumbersAndPreservesFormatting(string action, string text, string expected)
+        {
+            var result = Run(action, text, Span(0, 0, 0, text.Length),
+                new Selection(new Position(0, 0), new Position(0, 0)));
+
+            Assert.Equal(expected, result.Document.Text);
+            Assert.Equal(new Selection(new Position(0, 0), new Position(0, 0)), Assert.Single(result.Selections));
+            Assert.Equal(expected.Length, Assert.Single(result.ThatTargets!).ContentRange.End.Character);
+        }
+
+        [Fact]
+        public void Increment_MultipleNumbersInTarget_UpdatesEveryNumberAndReturnsEachNumberAsThat()
+        {
+            var text = "version 1.2.3";
+            var result = Run("increment", text, Span(0, 0, 0, text.Length));
+
+            Assert.Equal("version 1.3.4", result.Document.Text);
+            Assert.Equal(new[] { Span(0, 8, 0, 11), Span(0, 12, 0, 13) },
+                result.ThatTargets!.Select(target => target.ContentRange));
+        }
+
+        [Fact]
+        public void Increment_TargetWithoutNumbers_DoesNotChangeDocumentOrSelection()
+        {
+            var selection = new Selection(new Position(0, 1), new Position(0, 3));
+            var result = Run("increment", "hello", Span(0, 0, 0, 5), selection);
+
+            Assert.Equal("hello", result.Document.Text);
+            Assert.Equal(selection, Assert.Single(result.Selections));
+            Assert.Empty(result.Edits);
+        }
+
         [Fact]
         public void BlockComment_PassesTheTargetTextRangeToTheHostEditor()
         {
@@ -80,6 +124,7 @@ namespace TestProjectxUnit.Cursorless
             var result = Run("editNewLineBefore", "// hello", Span(0, 3, 0, 8));
             Assert.Equal("\n// hello", result.Document.Text);
             Assert.Equal(new Selection(new Position(0, 0), new Position(0, 0)), Assert.Single(result.Selections));
+            Assert.Equal(Span(1, 3, 1, 8), Assert.Single(result.ThatTargets!).ContentRange);
         }
 
         [Fact]
@@ -88,17 +133,37 @@ namespace TestProjectxUnit.Cursorless
             var result = Run("editNewLineAfter", "// hello", Span(0, 3, 0, 8));
             Assert.Equal("// hello\n", result.Document.Text);
             Assert.Equal(new Selection(new Position(1, 0), new Position(1, 0)), Assert.Single(result.Selections));
+            Assert.Equal(Span(0, 3, 0, 8), Assert.Single(result.ThatTargets!).ContentRange);
+        }
+
+        [Theory]
+        [InlineData("insertEmptyLineBefore", "\n// hello", 1)]
+        [InlineData("insertEmptyLineAfter", "// hello\n", 0)]
+        public void DropOrFloat_InsertsBlankLineAndKeepsTheSelectionOnTheOriginal(
+            string action, string expectedText, int expectedTargetLine)
+        {
+            var originalSelection = new Selection(new Position(0, 0), new Position(0, 0));
+            var result = Run(action, "// hello", Span(0, 3, 0, 8), originalSelection);
+
+            Assert.Equal(expectedText, result.Document.Text);
+            var expectedSelection = new Selection(new Position(expectedTargetLine, 0),
+                new Position(expectedTargetLine, 0));
+            Assert.Equal(expectedSelection, Assert.Single(result.Selections));
+            Assert.Equal(Span(expectedTargetLine, 3, expectedTargetLine, 8),
+                Assert.Single(result.ThatTargets!).ContentRange);
         }
 
         [Fact]
-        public void Clone_CopiesTheContainingLineAndPlacesCursorAtTheCopy()
+        public void Clone_CopiesTheContainingLineAndKeepsSelectionOnTheOriginal()
         {
             var result = Run("insertCopyAfter", "// hello", Span(0, 3, 0, 8));
             Assert.Equal("// hello\n// hello", result.Document.Text);
-            Assert.Equal(new Selection(new Position(1, 0), new Position(1, 8)), Assert.Single(result.Selections));
+            Assert.Equal(new Selection(new Position(1, 0), new Position(1, 0)), Assert.Single(result.Selections));
             var that = Assert.Single(result.ThatTargets!);
             Assert.Equal(Span(1, 0, 1, 8), that.ContentRange);
             Assert.Equal("UntypedTarget", that.TypeName);
+            var source = Assert.Single(result.SourceTargets!);
+            Assert.Equal(Span(0, 0, 0, 8), source.ContentRange);
         }
 
         [Fact]
@@ -106,6 +171,7 @@ namespace TestProjectxUnit.Cursorless
         {
             var result = Run("indentLine", "    hello", Span(0, 4, 0, 9));
             Assert.Equal("        hello", result.Document.Text);
+            Assert.Equal(Span(0, 8, 0, 13), Assert.Single(result.ThatTargets!).ContentRange);
         }
 
         [Fact]
@@ -113,6 +179,7 @@ namespace TestProjectxUnit.Cursorless
         {
             var result = Run("outdentLine", "        hello", Span(0, 8, 0, 13));
             Assert.Equal("    hello", result.Document.Text);
+            Assert.Equal(Span(0, 4, 0, 9), Assert.Single(result.ThatTargets!).ContentRange);
         }
 
         [Fact]
@@ -132,6 +199,58 @@ namespace TestProjectxUnit.Cursorless
             Assert.Equal("// (hello)", result.Document.Text);
             Assert.Equal(originalSelection, Assert.Single(result.Selections));
             Assert.Equal(Span(0, 3, 0, 10), Assert.Single(result.ThatTargets!).ContentRange);
+        }
+
+        [Fact]
+        public void Clear_ReturnsTheClearedRangeAsARawSelectionTarget()
+        {
+            var result = Run("clearAndSetSelection", "hello world", Span(0, 0, 0, 5));
+
+            Assert.Equal(" world", result.Document.Text);
+            var that = Assert.Single(result.ThatTargets!);
+            Assert.Equal("RawSelectionTarget", that.TypeName);
+            Assert.Equal(Span(0, 0, 0, 0), that.ContentRange);
+        }
+
+        [Theory]
+        [InlineData("Proper Case", "Proper Case")]
+        [InlineData("MOUNTAIN", "MOUNTAIN")]
+        [InlineData("valley", "valley")]
+        public void Replace_ReplacesTheTargetAndKeepsTheEditorSelection(string replacement, string expected)
+        {
+            var command = new JObject
+            {
+                ["version"] = 7,
+                ["action"] = new JObject
+                {
+                    ["name"] = "replace",
+                    ["replaceWith"] = new JArray(replacement),
+                    ["destination"] = new JObject
+                    {
+                        ["type"] = "primitive",
+                        ["insertionMode"] = "to",
+                        ["target"] = new JObject
+                        {
+                            ["type"] = "primitive",
+                            ["mark"] = new JObject
+                            {
+                                ["type"] = "decoratedSymbol",
+                                ["symbolColor"] = "default",
+                                ["character"] = "h"
+                            }
+                        }
+                    }
+                }
+            };
+            var state = new EditorState(new TextDocument("hello world"),
+                new[] { new Selection(new Position(0, 0), new Position(0, 0)) });
+            var result = CursorlessEngine.Execute(command, state,
+                new Hats(new Dictionary<string, Range> { ["default.h"] = Span(0, 0, 0, 5) }));
+
+            Assert.Equal(expected + " world", result.Document.Text);
+            Assert.Equal(new Selection(new Position(0, 0), new Position(0, 0)),
+                Assert.Single(result.Selections));
+            Assert.Equal(Span(0, 0, 0, expected.Length), Assert.Single(result.ThatTargets!).ContentRange);
         }
 
         private static CommandResult Run(string action, string text, Range hat, Selection? selection = null,
