@@ -1,6 +1,6 @@
 # Cursorless Visual Studio prototype
 
-Issue [#71](https://github.com/Mark-Phillipson/VoiceLauncherBlazor/issues/71). An independent, in-process VSIX for **Visual Studio 2026 on Windows**. It draws hats, runs a supported subset of Cursorless voice commands through Talon—including selection, editing, formatting, number, and breakpoint commands—and also provides a keyboard-accessible selection dialog.
+Issue [#71](https://github.com/Mark-Phillipson/VoiceLauncherBlazor/issues/71). An independent, in-process VSIX for **Visual Studio on Windows**, tested with Visual Studio 2026. It draws hats, runs a supported subset of Cursorless voice commands through Talon—including selection, editing, formatting, number, and breakpoint commands—and also provides a keyboard-accessible selection dialog.
 
 ## Current release — 0.10.0
 
