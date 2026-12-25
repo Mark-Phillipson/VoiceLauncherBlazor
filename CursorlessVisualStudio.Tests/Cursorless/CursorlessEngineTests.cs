@@ -251,6 +251,54 @@ namespace TestProjectxUnit.Cursorless
             Assert.Equal(alignment, result.ScrollAlignment);
         }
 
+        [Theory]
+        [InlineData("editor.action.transformToLowercase", "HELLO World", "hello world")]
+        [InlineData("editor.action.transformToUppercase", "Hello world", "HELLO WORLD")]
+        [InlineData("editor.action.transformToTitlecase", "hELLO, wORLD", "Hello, World")]
+        public void ExecuteCommand_TransformsTheResolvedTarget(string commandId, string source, string expected)
+        {
+            var document = new TextDocument(source);
+            var command = new JObject
+            {
+                ["version"] = 7,
+                ["action"] = new JObject
+                {
+                    ["name"] = "executeCommand",
+                    ["commandId"] = commandId,
+                    ["target"] = Hat("default", "h")
+                }
+            };
+            var result = CursorlessEngine.Execute(command,
+                new EditorState(document, new[] { new Selection(new Position(0, 0), new Position(0, 0)) }),
+                new Hats { ["default.h"] = Span(0, 0, 0, source.Length) });
+
+            Assert.Equal(expected, result.Document.Text);
+            Assert.Equal(expected, result.Document.GetText(Assert.Single(result.Selections).Range));
+            Assert.Single(result.Edits);
+        }
+
+        [Fact]
+        public void ExecuteCommand_RefusesUnrelatedCommands()
+        {
+            var command = new JObject
+            {
+                ["version"] = 7,
+                ["action"] = new JObject
+                {
+                    ["name"] = "executeCommand",
+                    ["commandId"] = "workbench.action.files.save",
+                    ["target"] = Hat("default", "a")
+                }
+            };
+            var state = new EditorState(new TextDocument("a"),
+                new[] { new Selection(new Position(0, 0), new Position(0, 0)) });
+
+            var exception = Assert.Throws<NotSupportedException>(() =>
+                CursorlessEngine.Execute(command, state, new Hats { ["default.a"] = Span(0, 0, 0, 1) }));
+
+            Assert.Contains("workbench.action.files.save", exception.Message);
+        }
+
         private static JObject Relative(string scopeType, int offset, int length, string direction) => new()
         {
             ["type"] = "relativeScope",
