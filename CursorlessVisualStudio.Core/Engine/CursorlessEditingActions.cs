@@ -97,10 +97,7 @@ namespace CursorlessVisualStudio.Core.Engine
                     throw new NotSupportedException($"The numeric literal '{text}' is outside the supported decimal range.");
                 // Small ordinary decimals change by one tenth. Numbers with an explicit
                 // leading-zero format retain Cursorless' whole-number increment behaviour.
-                var integerComponent = decimal.Truncate(original);
-                var difference = HasLeadingZeros(withoutUnderscores) || Math.Abs(integerComponent) > 1m
-                    ? 1m
-                    : 0.1m;
+                var difference = Math.Abs(original) < 1m ? 0.1m : 1m;
                 var value = original + (increment ? difference : -difference);
                 var decimalPlaces = withoutUnderscores.Split('.')[1].Length;
                 updated = FormatDecimal(value, withoutUnderscores, decimalPlaces);
