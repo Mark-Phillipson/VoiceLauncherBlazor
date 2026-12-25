@@ -293,10 +293,23 @@ namespace CursorlessVisualStudio.Core.Engine
 
         private static CommandResult Deselect(EditorState state, IReadOnlyList<Target> targets)
         {
-            var targetRanges = targets.Select(target => target.ContentRange).ToList();
+            // Match Cursorless: deselect any selection that has a non-empty intersection
+            // with a target. Empty caret selections are removed only when the target is
+            // also empty at that position.
             var selections = state.Selections
-                .Where(selection => !targetRanges.Any(range => range.Equals(selection.Range)))
+                .Where(selection => !targets.Any(target =>
+                {
+                    var intersection = target.ContentRange.Intersection(selection.Range);
+                    return intersection.HasValue &&
+                        (!intersection.Value.IsEmpty || selection.IsEmpty);
+                }))
                 .ToList();
+
+            if (selections.Count == 0)
+                throw new CursorlessCommandException(
+                    "SelectionRequiredError",
+                    "Can't deselect every selection. At least one is required");
+
             return new CommandResult(state.Document, selections, Array.Empty<TextEdit>(), targets);
         }
 
