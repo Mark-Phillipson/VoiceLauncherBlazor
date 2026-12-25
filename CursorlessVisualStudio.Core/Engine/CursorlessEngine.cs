@@ -82,7 +82,7 @@ namespace CursorlessVisualStudio.Core.Engine
             "setSelection", "setSelectionBefore", "setSelectionAfter", "clearAndSetSelection", "remove",
             "replaceWithTarget", "moveToTarget", "swapTargets", "scrollToTop", "scrollToCenter", "scrollToBottom",
             "editNewLineBefore", "editNewLineAfter", "insertCopyBefore", "insertCopyAfter", "wrapWithPairedDelimiter",
-            "indentLine", "outdentLine", "toggleLineComment", "toggleBlockComment", "joinLines", "insertSnippet", "replace"
+            "indentLine", "outdentLine", "toggleLineComment", "toggleBlockComment", "joinLines", "insertSnippet", "replace", "executeCommand"
         };
 
         public static CommandResult Execute(JObject command, EditorState state, IHatLookup hats)
@@ -103,6 +103,25 @@ namespace CursorlessVisualStudio.Core.Engine
 
             switch (name)
             {
+                case "executeCommand":
+                {
+                    CheckOptions(action, "commandId", "options", "target");
+                    var commandId = Text(action["commandId"])
+                        ?? throw new FormatException("The executeCommand action has no commandId.");
+                    if (action["options"] is JArray options && options.Count != 0)
+                        throw new NotSupportedException("Arguments to executeCommand are not supported in Visual Studio yet.");
+                    if (action["options"] != null && !(action["options"] is JArray))
+                        throw new FormatException("The executeCommand options must be an array.");
+                    var casing = commandId switch
+                    {
+                        "editor.action.transformToLowercase" => TextCase.Lower,
+                        "editor.action.transformToUppercase" => TextCase.Upper,
+                        "editor.action.transformToTitlecase" => TextCase.Title,
+                        _ => throw new NotSupportedException($"The Cursorless executeCommand '{commandId}' is not supported in Visual Studio yet.")
+                    };
+                    var casingTargets = context.Targets(Required(action, "target"));
+                    return CursorlessEditingActions.TransformCase(state, casingTargets, casing);
+                }
                 case "replace":
                 {
                     CheckOptions(action, "replaceWith", "destination");
