@@ -181,12 +181,14 @@ namespace CursorlessVisualStudio.Core.Engine
             var destinationEdits = targets.Select(target =>
                 new Destination(state.Document, target, mode).ConstructChangeEdit(string.Empty)).ToList();
             var edits = destinationEdits.Select(item => EditApplier.Normalize(state.Document, item.Edit)).ToList();
+            // The action creates a new empty line/scope, but Cursorless keeps "that" on
+            // the original target. Track those target ranges through the insertion edits.
+            var targetRanges = new TrackedRanges(targets.Select(target => target.ContentRange), open: false);
             var insertedRanges = new TrackedRanges(destinationEdits.Select(item => item.Edit.Range), open: true);
-            var newDocument = EditApplier.Apply(state.Document, edits, insertedRanges);
-            var actualRanges = destinationEdits.Select((item, index) =>
-                item.UpdateRange(insertedRanges.Ranges[index], newDocument)).ToList();
-            var cursors = actualRanges.Select(range => new Selection(range.Start, range.Start)).ToList();
-            var that = actualRanges.Select(range => Target.Untyped(range, false, hasExplicitRange: true)).ToList();
+            var newDocument = EditApplier.Apply(state.Document, edits, targetRanges, insertedRanges);
+            var cursors = insertedRanges.Ranges.Select(range => new Selection(range.Start, range.Start)).ToList();
+            var that = targetRanges.Ranges.Select((range, index) =>
+                Target.Untyped(range, targets[index].IsReversed, hasExplicitRange: true)).ToList();
             return new CommandResult(newDocument, cursors, edits, that);
         }
 
