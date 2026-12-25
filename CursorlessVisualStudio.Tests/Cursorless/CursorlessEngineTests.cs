@@ -34,6 +34,7 @@ namespace TestProjectxUnit.Cursorless
 
             Assert.Equal("int value;\r\nreturn;\r\n", result.Document.Text);
             Assert.Equal(new Selection(new Position(1, 7), new Position(1, 7)), Assert.Single(result.Selections));
+            Assert.Equal("RawSelectionTarget", Assert.Single(result.ThatTargets!).TypeName);
             var edit = Assert.Single(result.Edits);
             Assert.Equal(Span(1, 6, 1, 12), edit.Range);
         }
