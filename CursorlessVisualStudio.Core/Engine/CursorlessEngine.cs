@@ -79,7 +79,7 @@ namespace CursorlessVisualStudio.Core.Engine
 
         public static readonly IReadOnlyCollection<string> SupportedActions = new[]
         {
-            "setSelection", "setSelectionBefore", "setSelectionAfter", "clearAndSetSelection", "remove",
+            "setSelection", "setSelectionBefore", "setSelectionAfter", "addSelection", "clearAndSetSelection", "remove",
             "replaceWithTarget", "moveToTarget", "swapTargets", "scrollToTop", "scrollToCenter", "scrollToBottom",
             "editNewLineBefore", "editNewLineAfter", "insertCopyBefore", "insertCopyAfter", "wrapWithPairedDelimiter",
             "indentLine", "outdentLine", "toggleLineComment", "toggleBlockComment", "joinLines", "insertSnippet", "replace", "executeCommand"
@@ -103,6 +103,13 @@ namespace CursorlessVisualStudio.Core.Engine
 
             switch (name)
             {
+                case "addSelection":
+                {
+                    CheckOptions(action, "target");
+                    var appendTargets = context.Targets(Required(action, "target"));
+                    var selections = state.Selections.Concat(appendTargets.Select(target => target.ContentSelection)).ToList();
+                    return new CommandResult(state.Document, selections, Array.Empty<TextEdit>(), appendTargets);
+                }
                 case "executeCommand":
                 {
                     CheckOptions(action, "commandId", "options", "target");
