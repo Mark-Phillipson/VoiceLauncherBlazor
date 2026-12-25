@@ -92,6 +92,21 @@ namespace TestProjectxUnit.Cursorless
             Assert.Equal(Span(0, 3, 0, 8), Assert.Single(result.ThatTargets!).ContentRange);
         }
 
+        [Theory]
+        [InlineData("insertEmptyLineBefore", "\\n// hello", 1)]
+        [InlineData("insertEmptyLineAfter", "// hello\\n", 0)]
+        public void DropOrFloat_InsertsBlankLineAndKeepsTheSelectionOnTheOriginal(
+            string action, string expectedText, int expectedTargetLine)
+        {
+            var originalSelection = new Selection(new Position(0, 0), new Position(0, 0));
+            var result = Run(action, "// hello", Span(0, 3, 0, 8), originalSelection);
+
+            Assert.Equal(expectedText, result.Document.Text);
+            Assert.Equal(originalSelection, Assert.Single(result.Selections));
+            Assert.Equal(Span(expectedTargetLine, 3, expectedTargetLine, 8),
+                Assert.Single(result.ThatTargets!).ContentRange);
+        }
+
         [Fact]
         public void Clone_CopiesTheContainingLineAndKeepsSelectionOnTheOriginal()
         {
