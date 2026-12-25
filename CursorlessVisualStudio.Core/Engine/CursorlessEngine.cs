@@ -86,7 +86,7 @@ namespace CursorlessVisualStudio.Core.Engine
             "setSelection", "setSelectionBefore", "setSelectionAfter", "addSelection", "addSelectionBefore", "addSelectionAfter", "deselect", "clearAndSetSelection", "remove", "breakLine",
             "replaceWithTarget", "moveToTarget", "swapTargets", "scrollToTop", "scrollToCenter", "scrollToBottom",
             "editNewLineBefore", "editNewLineAfter", "insertEmptyLineBefore", "insertEmptyLineAfter", "insertCopyBefore", "insertCopyAfter", "wrapWithPairedDelimiter",
-            "indentLine", "outdentLine", "toggleLineComment", "toggleBlockComment", "toggleLineBreakpoint", "joinLines", "insertSnippet", "replace", "executeCommand"
+            "indentLine", "outdentLine", "toggleLineComment", "toggleBlockComment", "toggleLineBreakpoint", "increment", "decrement", "joinLines", "insertSnippet", "replace", "executeCommand"
         };
 
         public static CommandResult Execute(JObject command, EditorState state, IHatLookup hats)
@@ -206,6 +206,13 @@ namespace CursorlessVisualStudio.Core.Engine
                     var (indentationTargets, originalTargets) = context.TargetsWithDefaultLine(target);
                     return CursorlessEditingActions.IndentLines(state, indentationTargets, name == "indentLine",
                         originalTargets);
+                }
+                case "increment":
+                case "decrement":
+                {
+                    CheckOptions(action, "target");
+                    var numberTargets = context.Targets(Required(action, "target"));
+                    return CursorlessEditingActions.IncrementDecrement(state, numberTargets, name == "increment");
                 }
                 case "joinLines":
                 {
