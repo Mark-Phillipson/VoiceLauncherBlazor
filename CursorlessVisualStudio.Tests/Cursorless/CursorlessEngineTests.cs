@@ -141,6 +141,21 @@ namespace TestProjectxUnit.Cursorless
         }
 
         [Fact]
+        public void BreakPoint_TogglesTheContainingLineAndPreservesSelectionAndDocument()
+        {
+            var document = new TextDocument("first line\\r\\nsecond target line\\r\\nthird line");
+            var selection = new Selection(new Position(0, 2), new Position(0, 5));
+            var result = Run("toggleLineBreakpoint", Hat("default", "t"), document,
+                new Hats { ["default.t"] = Span(1, 7, 1, 13) }, selection);
+
+            Assert.Equal(document.Text, result.Document.Text);
+            Assert.Empty(result.Edits);
+            Assert.Equal(selection, Assert.Single(result.Selections));
+            Assert.Equal(new[] { 1 }, result.ToggleLineBreakpointLines);
+            Assert.Equal(Span(1, 0, 1, 19), Assert.Single(result.ThatTargets!).ContentRange);
+        }
+
+        [Fact]
         public void Chuck_LastTokenOnCrlfLine_KeepsTheLineBreak()
         {
             var document = new TextDocument("int value;\r\nreturn value;\r\n");
