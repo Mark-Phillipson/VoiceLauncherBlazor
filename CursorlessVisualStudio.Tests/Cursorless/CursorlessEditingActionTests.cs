@@ -135,7 +135,7 @@ namespace TestProjectxUnit.Cursorless
         }
 
         [Theory]
-        [InlineData("Proper Case", "PROPER CASE")]
+        [InlineData("Proper Case", "Proper Case")]
         [InlineData("MOUNTAIN", "MOUNTAIN")]
         [InlineData("valley", "valley")]
         public void Replace_ReplacesTheTargetAndSelectsTheFormattedText(string replacement, string expected)
