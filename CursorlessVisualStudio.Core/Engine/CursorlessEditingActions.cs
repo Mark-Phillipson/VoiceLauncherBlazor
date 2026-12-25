@@ -103,6 +103,36 @@ namespace CursorlessVisualStudio.Core.Engine
         private static Range LineRun(TextDocument document, int first, int last) =>
             new Range(new Position(first, 0), new Position(last, document.LineText(last).Length));
 
+        public static CommandResult BreakLine(EditorState state, IReadOnlyList<Target> targets)
+        {
+            var edits = new List<TextEdit>();
+            foreach (var target in targets)
+            {
+                var position = target.ContentRange.Start;
+                var lineText = state.Document.LineText(position.Line);
+                var indentationLength = lineText.Length - lineText.TrimStart().Length;
+                var indentation = lineText.Substring(0, indentationLength);
+                var prefix = lineText.Substring(0, position.Character);
+                var trailingWhitespace = Regex.Match(prefix, @"\s+$");
+                var replacementRange = trailingWhitespace.Success
+                    ? new Range(new Position(position.Line, trailingWhitespace.Index), position)
+                    : Range.Empty(position);
+                edits.Add(new TextEdit(replacementRange, state.Document.Eol + indentation,
+                    isReplace: !replacementRange.IsEmpty));
+            }
+
+            if (edits.Count == 0)
+                return new CommandResult(state.Document, state.Selections, edits, targets);
+
+            var normalized = edits.Select(edit => EditApplier.Normalize(state.Document, edit)).ToList();
+            var targetRanges = new TrackedRanges(targets.Select(target => target.ContentRange), open: false);
+            var selections = new TrackedRanges(state.Selections.Select(selection => selection.Range), open: false);
+            var newDocument = EditApplier.Apply(state.Document, normalized, targetRanges, selections);
+            var that = targetRanges.Ranges.Select((range, index) =>
+                Target.Untyped(range, targets[index].IsReversed, hasExplicitRange: true)).ToList();
+            return new CommandResult(newDocument, CursorlessEngine.Reselect(state.Selections, selections), normalized, that);
+        }
+
         public static CommandResult JoinLines(EditorState state, IReadOnlyList<Target> targets)
         {
             var edits = new List<TextEdit>();
