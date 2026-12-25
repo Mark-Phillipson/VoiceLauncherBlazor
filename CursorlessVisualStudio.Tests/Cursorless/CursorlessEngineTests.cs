@@ -140,6 +140,7 @@ namespace TestProjectxUnit.Cursorless
             Assert.Equal(Span(1, 4, 1, 8), Assert.Single(result.ThatTargets!).ContentRange);
         }
 
+        [Fact]
         public void Chuck_LastTokenOnCrlfLine_KeepsTheLineBreak()
         {
             var document = new TextDocument("int value;\r\nreturn value;\r\n");
