@@ -135,10 +135,10 @@ namespace CursorlessVisualStudio.Core.Engine
                 .PadLeft(GetIntegerPartLength(original), '0');
         }
 
-        private static bool HasLeadingZeros(string text) => Regex.IsMatch(text, @"^-?0\\d", RegexOptions.CultureInvariant);
+        private static bool HasLeadingZeros(string text) => Regex.IsMatch(text, @"^-?0\d", RegexOptions.CultureInvariant);
 
         private static int GetIntegerPartLength(string text) =>
-            Regex.Match(text, @"^-?(\\d+)", RegexOptions.CultureInvariant).Groups[1].Length;
+            Regex.Match(text, @"^-?(\d+)", RegexOptions.CultureInvariant).Groups[1].Length;
 
         private static string ReapplyNumericGrouping(string original, string updated)
         {
