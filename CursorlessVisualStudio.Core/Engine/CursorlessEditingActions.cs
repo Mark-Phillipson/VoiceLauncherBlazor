@@ -65,7 +65,7 @@ namespace CursorlessVisualStudio.Core.Engine
             {
                 var targetText = state.Document.GetText(target.ContentRange);
                 var targetOffset = state.Document.OffsetAt(target.ContentRange.Start);
-                foreach (Match match in IncrementNumber.Matches(targetText)))
+                foreach (Match match in IncrementNumber.Matches(targetText))
                 {
                     var start = state.Document.PositionAt(targetOffset + match.Index);
                     var end = state.Document.PositionAt(targetOffset + match.Index + match.Length);
