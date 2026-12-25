@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using CursorlessVisualStudio.Core.Engine;
 using Newtonsoft.Json.Linq;
 using Xunit;
@@ -30,6 +31,49 @@ namespace TestProjectxUnit.Cursorless
             var result = Run("joinLines", "one\n\ntwo", Span(0, 0, 0, 3));
             Assert.Equal("one\ntwo", result.Document.Text);
         }
+        [Theory]
+        [InlineData("increment", "5", "6")]
+        [InlineData("decrement", "5", "4")]
+        [InlineData("increment", "0.5", "0.6")]
+        [InlineData("decrement", "0.5", "0.4")]
+        [InlineData("increment", "-0.5", "-0.4")]
+        [InlineData("decrement", "-0.5", "-0.6")]
+        [InlineData("increment", "009", "010")]
+        [InlineData("decrement", "009", "008")]
+        [InlineData("increment", "1_01_001", "1_01_002")]
+        [InlineData("increment", "007.999", "008.999")]
+        public void IncrementDecrement_UpdatesNumbersAndPreservesFormatting(string action, string text, string expected)
+        {
+            var result = Run(action, text, Span(0, 0, 0, text.Length),
+                new Selection(new Position(0, 0), new Position(0, 0)));
+
+            Assert.Equal(expected, result.Document.Text);
+            Assert.Equal(new Selection(new Position(0, 0), new Position(0, 0)), Assert.Single(result.Selections));
+            Assert.Equal(expected.Length, Assert.Single(result.ThatTargets!).ContentRange.End.Character);
+        }
+
+        [Fact]
+        public void Increment_MultipleNumbersInTarget_UpdatesEveryNumberAndReturnsEachNumberAsThat()
+        {
+            var text = "version 1.2.3";
+            var result = Run("increment", text, Span(0, 0, 0, text.Length));
+
+            Assert.Equal("version 1.3.4", result.Document.Text);
+            Assert.Equal(new[] { Span(0, 8, 0, 11), Span(0, 12, 0, 13) },
+                result.ThatTargets!.Select(target => target.ContentRange));
+        }
+
+        [Fact]
+        public void Increment_TargetWithoutNumbers_DoesNotChangeDocumentOrSelection()
+        {
+            var selection = new Selection(new Position(0, 1), new Position(0, 3));
+            var result = Run("increment", "hello", Span(0, 0, 0, 5), selection);
+
+            Assert.Equal("hello", result.Document.Text);
+            Assert.Equal(selection, Assert.Single(result.Selections));
+            Assert.Empty(result.Edits);
+        }
+
         [Fact]
         public void BlockComment_PassesTheTargetTextRangeToTheHostEditor()
         {
