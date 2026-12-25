@@ -273,8 +273,31 @@ namespace TestProjectxUnit.Cursorless
                 new Hats { ["default.h"] = Span(0, 0, 0, source.Length) });
 
             Assert.Equal(expected, result.Document.Text);
-            Assert.Equal(expected, result.Document.GetText(Assert.Single(result.Selections).Range));
+            Assert.Equal(new Selection(new Position(0, 0), new Position(0, 0)), Assert.Single(result.Selections));
+            Assert.Equal(expected, result.Document.GetText(Assert.Single(result.ThatTargets!).ContentRange));
             Assert.Single(result.Edits);
+        }
+
+        [Fact]
+        public void ExecuteCommand_CanKeepTheTransformedTargetSelectedWhenRequested()
+        {
+            var command = new JObject
+            {
+                ["version"] = 7,
+                ["action"] = new JObject
+                {
+                    ["name"] = "executeCommand",
+                    ["commandId"] = "editor.action.transformToUppercase",
+                    ["options"] = new JObject { ["restoreSelection"] = false },
+                    ["target"] = Hat("default", "h")
+                }
+            };
+            var result = CursorlessEngine.Execute(command,
+                new EditorState(new TextDocument("hello"), new[] { new Selection(new Position(0, 0), new Position(0, 0)) }),
+                new Hats { ["default.h"] = Span(0, 0, 0, 5) });
+
+            Assert.Equal("HELLO", result.Document.Text);
+            Assert.Equal(new Selection(new Position(0, 0), new Position(0, 5)), Assert.Single(result.Selections));
         }
 
         [Fact]
