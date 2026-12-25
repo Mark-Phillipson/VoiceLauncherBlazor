@@ -144,30 +144,35 @@ namespace CursorlessVisualStudio.Core.Engine
         {
             var originalParts = original.Split('.');
             var updatedParts = updated.Split('.');
-            var integer = ApplyGrouping(originalParts[0], updatedParts[0]);
+            var integer = ApplyGrouping(originalParts[0], updatedParts[0], fromLeft: false);
             if (updatedParts.Length == 1) return integer;
-            var fraction = ApplyGrouping(originalParts.Length > 1 ? originalParts[1] : string.Empty, updatedParts[1]);
+            var fraction = ApplyGrouping(originalParts.Length > 1 ? originalParts[1] : string.Empty, updatedParts[1], fromLeft: true);
             return integer + "." + fraction;
         }
 
-        private static string ApplyGrouping(string originalPart, string updatedPart)
+        private static string ApplyGrouping(string originalPart, string updatedPart, bool fromLeft)
         {
             var sign = updatedPart.StartsWith("-", StringComparison.Ordinal) ? "-" : string.Empty;
             var digits = sign.Length == 0 ? updatedPart : updatedPart.Substring(1);
             var originalGroups = originalPart.TrimStart('-').Split('_');
             if (originalGroups.Length <= 1 || digits.Length == 0) return sign + digits;
 
-            var widthsFromRight = originalGroups.Reverse().Select(group => group.Length).ToList();
+            var widths = (fromLeft ? originalGroups : originalGroups.Reverse()).Select(group => group.Length).ToList();
             var groups = new List<string>();
-            var end = digits.Length;
-            foreach (var width in widthsFromRight)
+            var offset = 0;
+            foreach (var width in widths)
             {
-                if (end <= 0) break;
-                var take = Math.Min(width, end);
-                groups.Insert(0, digits.Substring(end - take, take));
-                end -= take;
+                if (offset >= digits.Length) break;
+                var take = Math.Min(width, digits.Length - offset);
+                groups.Add(digits.Substring(offset, take));
+                offset += take;
             }
-            if (end > 0) groups.Insert(0, digits.Substring(0, end));
+            if (offset < digits.Length)
+            {
+                var remainder = digits.Substring(offset);
+                if (fromLeft) groups.Add(remainder);
+                else groups.Insert(0, remainder);
+            }
             return sign + string.Join("_", groups);
         }
 
