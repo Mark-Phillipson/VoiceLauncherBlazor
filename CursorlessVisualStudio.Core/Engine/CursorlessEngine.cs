@@ -185,8 +185,10 @@ namespace CursorlessVisualStudio.Core.Engine
                 case "editNewLineAfter":
                 {
                     CheckOptions(action, "target");
-                    var editingTargets = context.Targets(Required(action, "target"), defaultToLine: true);
-                    return CursorlessEditingActions.EditNewLine(state, editingTargets, name == "editNewLineBefore");
+                    var target = Required(action, "target");
+                    var (editingTargets, originalTargets) = context.TargetsWithDefaultLine(target);
+                    return CursorlessEditingActions.EditNewLine(state, editingTargets, originalTargets,
+                        name == "editNewLineBefore");
                 }
                 case "insertCopyBefore":
                 case "insertCopyAfter":
@@ -338,10 +340,22 @@ namespace CursorlessVisualStudio.Core.Engine
             var full = Inference.Infer(partial, previous);
             if (defaultToLine) AddDefaultLineScope(full);
             previous.Add(partial);
-            var targets = pipeline.Process(full);
-            return AllowDuplicateTargets ? targets
-                : targets.GroupBy(target => target.EqualityKey).Select(group => group.First()).ToList();
+            return Distinct(pipeline.Process(full));
         }
+
+        public (IReadOnlyList<Target> EditingTargets, IReadOnlyList<Target> OriginalTargets)
+            TargetsWithDefaultLine(JObject partial)
+        {
+            var full = Inference.Infer(partial, previous);
+            var originalTargets = Distinct(pipeline.Process((JObject)full.DeepClone()));
+            AddDefaultLineScope(full);
+            previous.Add(partial);
+            return (Distinct(pipeline.Process(full)), originalTargets);
+        }
+
+        private IReadOnlyList<Target> Distinct(IReadOnlyList<Target> targets) =>
+            AllowDuplicateTargets ? targets
+                : targets.GroupBy(target => target.EqualityKey).Select(group => group.First()).ToList();
 
         private static void AddDefaultLineScope(JObject target)
         {
