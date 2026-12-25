@@ -1,287 +1,287 @@
 dotnet test .\CursorlessVisualStudio.Tests\CursorlessVisualStudio.Tests.csproj --configuration Debug --filter FullyQualifiedName~Cursorless
 --filter FullyQualifiedName~Cursorless
-Restore complete (0.1s)
-  CursorlessVisualStudio.Core netstandard2.0 succeeded (0.8s) → CursorlessVisualStudio.Core\bin\Debug\netstandard2.0\CursorlessVisualStudio.Core.dll
-  CursorlessVisualStudio.Tests net11.0 succeeded (1.1s) → CursorlessVisualStudio.Tests\bin\Debug\net11.0\CursorlessVisualStudio.Tests.dll
+Restore complete (0.0s)
+  CursorlessVisualStudio.Core netstandard2.0 succeeded (0.4s) → CursorlessVisualStudio.Core\bin\Debug\netstandard2.0\CursorlessVisualStudio.Core.dll
+  CursorlessVisualStudio.Tests net11.0 succeeded (0.7s) → CursorlessVisualStudio.Tests\bin\Debug\net11.0\CursorlessVisualStudio.Tests.dll
 [xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v4.0.1+0f7d528729 (64-bit .NET 11.0.1)
-[xUnit.net 00:00:00.49]   Discovering: CursorlessVisualStudio.Tests
-[xUnit.net 00:00:00.53]   Discovered:  CursorlessVisualStudio.Tests
-[xUnit.net 00:00:00.57]   Starting:    CursorlessVisualStudio.Tests
-[xUnit.net 00:00:02.21]     TestProjectxUnit.Cursorless.CursorlessFixtureConformanceTests.RecordedFixtures_SupportedFixturesPassAndBaselineHolds [FAIL]
-[xUnit.net 00:00:02.21]       FAILED actions/chuckVest.yml
+[xUnit.net 00:00:00.51]   Discovering: CursorlessVisualStudio.Tests
+[xUnit.net 00:00:00.55]   Discovered:  CursorlessVisualStudio.Tests
+[xUnit.net 00:00:00.59]   Starting:    CursorlessVisualStudio.Tests
+[xUnit.net 00:00:02.24]     TestProjectxUnit.Cursorless.CursorlessFixtureConformanceTests.RecordedFixtures_SupportedFixturesPassAndBaselineHolds [FAIL]
+[xUnit.net 00:00:02.24]       FAILED actions/chuckVest.yml
 thatMark differs.
 Expected: [{"type":"RawSelectionTarget","contentRange":{"start":{"line":1,"character":6},"end":{"line":1,"character":6}},"isReversed":false,"hasExplicitRange":true}]
 Actual:   [{"type":"UntypedTarget","contentRange":{"start":{"line":1,"character":6},"end":{"line":1,"character":6}},"isReversed":false,"hasExplicitRange":true}]
 
-[xUnit.net 00:00:02.21]       FAILED actions/cloneHarp.yml
+[xUnit.net 00:00:02.24]       FAILED actions/cloneHarp.yml
 Selections differ.
 Expected: [{"anchor":{"line":1,"character":5},"active":{"line":1,"character":5}}]
 Actual:   [{"anchor":{"line":1,"character":0},"active":{"line":1,"character":5}}]
 
-[xUnit.net 00:00:02.21]       FAILED actions/cloneHarp2.yml
+[xUnit.net 00:00:02.24]       FAILED actions/cloneHarp2.yml
 Selections differ.
 Expected: [{"anchor":{"line":1,"character":0},"active":{"line":1,"character":0}}]
 Actual:   [{"anchor":{"line":1,"character":0},"active":{"line":1,"character":5}}]
 
-[xUnit.net 00:00:02.21]       FAILED actions/cloneToken3.yml
+[xUnit.net 00:00:02.24]       FAILED actions/cloneToken3.yml
 Selections differ.
 Expected: [{"anchor":{"line":0,"character":11},"active":{"line":0,"character":11}}]
 Actual:   [{"anchor":{"line":0,"character":6},"active":{"line":0,"character":11}}]
 
-[xUnit.net 00:00:02.21]       FAILED actions/cloneToken4.yml
+[xUnit.net 00:00:02.24]       FAILED actions/cloneToken4.yml
 Selections differ.
 Expected: [{"anchor":{"line":0,"character":6},"active":{"line":0,"character":6}}]
 Actual:   [{"anchor":{"line":0,"character":6},"active":{"line":0,"character":11}}]
 
-[xUnit.net 00:00:02.21]       FAILED actions/cloneUpHarp.yml
+[xUnit.net 00:00:02.24]       FAILED actions/cloneUpHarp.yml
 Selections differ.
 Expected: [{"anchor":{"line":0,"character":5},"active":{"line":0,"character":5}}]
 Actual:   [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":5}}]
 
-[xUnit.net 00:00:02.21]       FAILED actions/cloneUpHarp2.yml
+[xUnit.net 00:00:02.24]       FAILED actions/cloneUpHarp2.yml
 Selections differ.
 Expected: [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":0}}]
 Actual:   [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":5}}]
 
-[xUnit.net 00:00:02.21]       FAILED actions/cloneUpToken3.yml
+[xUnit.net 00:00:02.24]       FAILED actions/cloneUpToken3.yml
 Selections differ.
 Expected: [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":0}}]
 Actual:   [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":5}}]
 
-[xUnit.net 00:00:02.21]       FAILED actions/cloneUpToken4.yml
+[xUnit.net 00:00:02.24]       FAILED actions/cloneUpToken4.yml
 Selections differ.
 Expected: [{"anchor":{"line":0,"character":5},"active":{"line":0,"character":5}}]
 Actual:   [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":5}}]
 
-[xUnit.net 00:00:02.21]       FAILED actions/cloneUpVest.yml
+[xUnit.net 00:00:02.24]       FAILED actions/cloneUpVest.yml
 Selections differ.
 Expected: [{"anchor":{"line":0,"character":15},"active":{"line":0,"character":15}}]
 Actual:   [{"anchor":{"line":0,"character":4},"active":{"line":0,"character":32}}]
 
-[xUnit.net 00:00:02.21]       FAILED actions/cloneVest.yml
+[xUnit.net 00:00:02.24]       FAILED actions/cloneVest.yml
 Selections differ.
 Expected: [{"anchor":{"line":1,"character":15},"active":{"line":1,"character":15}}]
 Actual:   [{"anchor":{"line":1,"character":4},"active":{"line":1,"character":32}}]
 
-[xUnit.net 00:00:02.21]       FAILED actions/dedentVest.yml
+[xUnit.net 00:00:02.24]       FAILED actions/dedentVest.yml
 thatMark differs.
 Expected: [{"type":"UntypedTarget","contentRange":{"start":{"line":1,"character":6},"end":{"line":1,"character":11}},"isReversed":false,"hasExplicitRange":true}]
 Actual:   [{"type":"UntypedTarget","contentRange":{"start":{"line":1,"character":0},"end":{"line":1,"character":28}},"isReversed":false,"hasExplicitRange":true}]
 
-[xUnit.net 00:00:02.21]       FAILED actions/drinkBlock.yml
+[xUnit.net 00:00:02.24]       FAILED actions/drinkBlock.yml
 thatMark differs.
 Expected: [{"type":"UntypedTarget","contentRange":{"start":{"line":2,"character":0},"end":{"line":2,"character":61}},"isReversed":false,"hasExplicitRange":true}]
 Actual:   [{"type":"UntypedTarget","contentRange":{"start":{"line":0,"character":0},"end":{"line":0,"character":0}},"isReversed":false,"hasExplicitRange":true}]
 
-[xUnit.net 00:00:02.21]       FAILED actions/drinkDrumAndSpunAndTrap.yml
+[xUnit.net 00:00:02.24]       FAILED actions/drinkDrumAndSpunAndTrap.yml
 thatMark differs.
 Expected: [{"type":"UntypedTarget","contentRange":{"start":{"line":1,"character":6},"end":{"line":1,"character":11}},"isReversed":false,"hasExplicitRange":true},{"type":"UntypedTarget","contentRange":{"start":{"line":4,"character":0},"end":{"line":4,"character":7}},"isReversed":false,"hasExplicitRange":true}]
 Actual:   [{"type":"UntypedTarget","contentRange":{"start":{"line":0,"character":0},"end":{"line":0,"character":0}},"isReversed":false,"hasExplicitRange":true},{"type":"UntypedTarget","contentRange":{"start":{"line":3,"character":0},"end":{"line":3,"character":0}},"isReversed":false,"hasExplicitRange":true}]
 
-[xUnit.net 00:00:02.21]       FAILED actions/drinkHarpAndLookAndTrap.yml
+[xUnit.net 00:00:02.24]       FAILED actions/drinkHarpAndLookAndTrap.yml
 thatMark differs.
 Expected: [{"type":"UntypedTarget","contentRange":{"start":{"line":1,"character":0},"end":{"line":1,"character":5}},"isReversed":false,"hasExplicitRange":true}]
 Actual:   [{"type":"UntypedTarget","contentRange":{"start":{"line":0,"character":0},"end":{"line":0,"character":0}},"isReversed":false,"hasExplicitRange":true}]
 
-[xUnit.net 00:00:02.21]       FAILED actions/drinkLine.yml
+[xUnit.net 00:00:02.24]       FAILED actions/drinkLine.yml
 thatMark differs.
 Expected: [{"type":"UntypedTarget","contentRange":{"start":{"line":2,"character":4},"end":{"line":2,"character":18}},"isReversed":false,"hasExplicitRange":true}]
 Actual:   [{"type":"UntypedTarget","contentRange":{"start":{"line":1,"character":4},"end":{"line":1,"character":4}},"isReversed":false,"hasExplicitRange":true}]
 
-[xUnit.net 00:00:02.21]       FAILED actions/drinkLine2.yml
+[xUnit.net 00:00:02.24]       FAILED actions/drinkLine2.yml
 thatMark differs.
 Expected: [{"type":"UntypedTarget","contentRange":{"start":{"line":2,"character":0},"end":{"line":2,"character":4}},"isReversed":false,"hasExplicitRange":true}]
 Actual:   [{"type":"UntypedTarget","contentRange":{"start":{"line":1,"character":4},"end":{"line":1,"character":4}},"isReversed":false,"hasExplicitRange":true}]
 
-[xUnit.net 00:00:02.21]       FAILED actions/drinkThis.yml
+[xUnit.net 00:00:02.24]       FAILED actions/drinkThis.yml
 thatMark differs.
 Expected: [{"type":"UntypedTarget","contentRange":{"start":{"line":1,"character":2},"end":{"line":1,"character":2}},"isReversed":false,"hasExplicitRange":true}]
 Actual:   [{"type":"UntypedTarget","contentRange":{"start":{"line":0,"character":0},"end":{"line":0,"character":0}},"isReversed":false,"hasExplicitRange":true}]
 
-[xUnit.net 00:00:02.21]       FAILED actions/drinkVest.yml
+[xUnit.net 00:00:02.24]       FAILED actions/drinkVest.yml
 thatMark differs.
 Expected: [{"type":"UntypedTarget","contentRange":{"start":{"line":2,"character":6},"end":{"line":2,"character":11}},"isReversed":false,"hasExplicitRange":true}]
 Actual:   [{"type":"UntypedTarget","contentRange":{"start":{"line":1,"character":0},"end":{"line":1,"character":0}},"isReversed":false,"hasExplicitRange":true}]
 
-[xUnit.net 00:00:02.21]       FAILED actions/drinkVest2.yml
+[xUnit.net 00:00:02.24]       FAILED actions/drinkVest2.yml
 thatMark differs.
 Expected: [{"type":"UntypedTarget","contentRange":{"start":{"line":2,"character":10},"end":{"line":2,"character":15}},"isReversed":false,"hasExplicitRange":true}]
 Actual:   [{"type":"UntypedTarget","contentRange":{"start":{"line":1,"character":4},"end":{"line":1,"character":4}},"isReversed":false,"hasExplicitRange":true}]
 
-[xUnit.net 00:00:02.21]       FAILED actions/indentVest.yml
+[xUnit.net 00:00:02.24]       FAILED actions/indentVest.yml
 thatMark differs.
 Expected: [{"type":"UntypedTarget","contentRange":{"start":{"line":1,"character":10},"end":{"line":1,"character":15}},"isReversed":false,"hasExplicitRange":true}]
 Actual:   [{"type":"UntypedTarget","contentRange":{"start":{"line":1,"character":4},"end":{"line":1,"character":32}},"isReversed":false,"hasExplicitRange":true}]
 
-[xUnit.net 00:00:02.21]       FAILED actions/phonesSpy.yml
+[xUnit.net 00:00:02.24]       FAILED actions/phonesSpy.yml
 Selections differ.
 Expected: [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":0}}]
 Actual:   [{"anchor":{"line":1,"character":15},"active":{"line":1,"character":18}}]
 
-[xUnit.net 00:00:02.21]       FAILED actions/placeHelloAfterAir.yml
+[xUnit.net 00:00:02.24]       FAILED actions/placeHelloAfterAir.yml
 Selections differ.
 Expected: [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":0}}]
 Actual:   [{"anchor":{"line":0,"character":4},"active":{"line":0,"character":9}}]
 
-[xUnit.net 00:00:02.21]       FAILED actions/placeHelloToFine.yml
+[xUnit.net 00:00:02.24]       FAILED actions/placeHelloToFine.yml
 Selections differ.
 Expected: [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":0}}]
 Actual:   [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":5}}]
 
-[xUnit.net 00:00:02.21]       FAILED actions/pourBlock.yml
+[xUnit.net 00:00:02.24]       FAILED actions/pourBlock.yml
 thatMark differs.
 Expected: [{"type":"UntypedTarget","contentRange":{"start":{"line":0,"character":0},"end":{"line":0,"character":61}},"isReversed":false,"hasExplicitRange":true}]
 Actual:   [{"type":"UntypedTarget","contentRange":{"start":{"line":2,"character":0},"end":{"line":2,"character":0}},"isReversed":false,"hasExplicitRange":true}]
 
-[xUnit.net 00:00:02.21]       FAILED actions/pourBlockHarpAndLineWhale.yml
+[xUnit.net 00:00:02.24]       FAILED actions/pourBlockHarpAndLineWhale.yml
 thatMark differs.
 Expected: [{"type":"UntypedTarget","contentRange":{"start":{"line":0,"character":4},"end":{"line":0,"character":9}},"isReversed":false,"hasExplicitRange":true},{"type":"UntypedTarget","contentRange":{"start":{"line":4,"character":4},"end":{"line":4,"character":9}},"isReversed":false,"hasExplicitRange":true}]
 Actual:   [{"type":"UntypedTarget","contentRange":{"start":{"line":2,"character":4},"end":{"line":2,"character":4}},"isReversed":false,"hasExplicitRange":true},{"type":"UntypedTarget","contentRange":{"start":{"line":5,"character":4},"end":{"line":5,"character":4}},"isReversed":false,"hasExplicitRange":true}]
 
-[xUnit.net 00:00:02.21]       FAILED actions/pourHarpAndLookAndTrap.yml
+[xUnit.net 00:00:02.24]       FAILED actions/pourHarpAndLookAndTrap.yml
 thatMark differs.
 Expected: [{"type":"UntypedTarget","contentRange":{"start":{"line":0,"character":0},"end":{"line":0,"character":5}},"isReversed":false,"hasExplicitRange":true}]
 Actual:   [{"type":"UntypedTarget","contentRange":{"start":{"line":1,"character":0},"end":{"line":1,"character":0}},"isReversed":false,"hasExplicitRange":true}]
 
-[xUnit.net 00:00:02.21]       FAILED actions/pourLine2.yml
+[xUnit.net 00:00:02.24]       FAILED actions/pourLine2.yml
 thatMark differs.
 Expected: [{"type":"UntypedTarget","contentRange":{"start":{"line":1,"character":0},"end":{"line":1,"character":4}},"isReversed":false,"hasExplicitRange":true}]
 Actual:   [{"type":"UntypedTarget","contentRange":{"start":{"line":2,"character":4},"end":{"line":2,"character":4}},"isReversed":false,"hasExplicitRange":true}]
 
-[xUnit.net 00:00:02.21]       FAILED actions/pourLineHarpAndBlockWhale.yml
+[xUnit.net 00:00:02.24]       FAILED actions/pourLineHarpAndBlockWhale.yml
 thatMark differs.
 Expected: [{"type":"UntypedTarget","contentRange":{"start":{"line":0,"character":4},"end":{"line":0,"character":9}},"isReversed":false,"hasExplicitRange":true},{"type":"UntypedTarget","contentRange":{"start":{"line":3,"character":4},"end":{"line":4,"character":7}},"isReversed":false,"hasExplicitRange":true}]
 Actual:   [{"type":"UntypedTarget","contentRange":{"start":{"line":1,"character":4},"end":{"line":1,"character":4}},"isReversed":false,"hasExplicitRange":true},{"type":"UntypedTarget","contentRange":{"start":{"line":6,"character":4},"end":{"line":6,"character":4}},"isReversed":false,"hasExplicitRange":true}]
 
-[xUnit.net 00:00:02.21]       FAILED actions/pourThis.yml
+[xUnit.net 00:00:02.24]       FAILED actions/pourThis.yml
 thatMark differs.
 Expected: [{"type":"UntypedTarget","contentRange":{"start":{"line":0,"character":2},"end":{"line":0,"character":2}},"isReversed":false,"hasExplicitRange":true}]
 Actual:   [{"type":"UntypedTarget","contentRange":{"start":{"line":1,"character":0},"end":{"line":1,"character":0}},"isReversed":false,"hasExplicitRange":true}]
 
-[xUnit.net 00:00:02.21]       FAILED actions/pourVest.yml
+[xUnit.net 00:00:02.24]       FAILED actions/pourVest.yml
 thatMark differs.
 Expected: [{"type":"UntypedTarget","contentRange":{"start":{"line":1,"character":6},"end":{"line":1,"character":11}},"isReversed":false,"hasExplicitRange":true}]
 Actual:   [{"type":"UntypedTarget","contentRange":{"start":{"line":2,"character":0},"end":{"line":2,"character":0}},"isReversed":false,"hasExplicitRange":true}]
 
-[xUnit.net 00:00:02.21]       FAILED actions/pourVest2.yml
+[xUnit.net 00:00:02.24]       FAILED actions/pourVest2.yml
 thatMark differs.
 Expected: [{"type":"UntypedTarget","contentRange":{"start":{"line":1,"character":10},"end":{"line":1,"character":15}},"isReversed":false,"hasExplicitRange":true}]
 Actual:   [{"type":"UntypedTarget","contentRange":{"start":{"line":2,"character":4},"end":{"line":2,"character":4}},"isReversed":false,"hasExplicitRange":true}]
 
-[xUnit.net 00:00:02.21]       FAILED actions/reformatHarpAsSnake2.yml
+[xUnit.net 00:00:02.24]       FAILED actions/reformatHarpAsSnake2.yml
 Selections differ.
 Expected: [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":0}}]
 Actual:   [{"anchor":{"line":1,"character":15},"active":{"line":1,"character":26}}]
 
-[xUnit.net 00:00:02.21]       FAILED actions/replaceAirAndBatAndCapWithCount.yml
+[xUnit.net 00:00:02.24]       FAILED actions/replaceAirAndBatAndCapWithCount.yml
 FormatException: The replace action has no replaceWith values.
 
-[xUnit.net 00:00:02.21]       FAILED actions/replaceVestWithWhatever.yml
+[xUnit.net 00:00:02.24]       FAILED actions/replaceVestWithWhatever.yml
 Selections differ.
 Expected: [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":0}}]
 Actual:   [{"anchor":{"line":1,"character":6},"active":{"line":1,"character":14}}]
 
-[xUnit.net 00:00:02.21]       FAILED actions/roundWrapThis.yml
+[xUnit.net 00:00:02.24]       FAILED actions/roundWrapThis.yml
 Selections differ.
 Expected: [{"anchor":{"line":0,"character":1},"active":{"line":0,"character":1}}]
 Actual:   [{"anchor":{"line":0,"character":2},"active":{"line":0,"character":2}}]
 
-[xUnit.net 00:00:02.21]       FAILED actions/roundWrapVest.yml
+[xUnit.net 00:00:02.24]       FAILED actions/roundWrapVest.yml
 Selections differ.
 Expected: [{"anchor":{"line":1,"character":12},"active":{"line":1,"character":12}}]
 Actual:   [{"anchor":{"line":1,"character":13},"active":{"line":1,"character":13}}]
 
-[xUnit.net 00:00:02.21]       FAILED actions/roundWrapVest2.yml
+[xUnit.net 00:00:02.24]       FAILED actions/roundWrapVest2.yml
 sourceMark differs.
 Expected: [{"type":"UntypedTarget","contentRange":{"start":{"line":1,"character":7},"end":{"line":1,"character":12}},"isReversed":false,"hasExplicitRange":true}]
 Actual:   null
 
-[xUnit.net 00:00:02.21]       FAILED actions/voidWrapAir.yml
+[xUnit.net 00:00:02.24]       FAILED actions/voidWrapAir.yml
 Selections differ.
 Expected: [{"anchor":{"line":0,"character":4},"active":{"line":0,"character":4}}]
 Actual:   [{"anchor":{"line":0,"character":5},"active":{"line":0,"character":5}}]
 
-[xUnit.net 00:00:02.21]       FAILED implicitExpansion/cloneAir.yml
+[xUnit.net 00:00:02.24]       FAILED implicitExpansion/cloneAir.yml
 Selections differ.
 Expected: [{"anchor":{"line":1,"character":0},"active":{"line":1,"character":0}}]
 Actual:   [{"anchor":{"line":1,"character":0},"active":{"line":1,"character":7}}]
 
-[xUnit.net 00:00:02.21]       FAILED implicitExpansion/cloneNearPastWhale.yml
+[xUnit.net 00:00:02.24]       FAILED implicitExpansion/cloneNearPastWhale.yml
 Selections differ.
 Expected: [{"anchor":{"line":2,"character":0},"active":{"line":2,"character":0}}]
 Actual:   [{"anchor":{"line":2,"character":0},"active":{"line":3,"character":8}}]
 
-[xUnit.net 00:00:02.21]       FAILED implicitExpansion/cloneThis.yml
+[xUnit.net 00:00:02.24]       FAILED implicitExpansion/cloneThis.yml
 Selections differ.
 Expected: [{"anchor":{"line":1,"character":0},"active":{"line":1,"character":0}}]
 Actual:   [{"anchor":{"line":1,"character":0},"active":{"line":1,"character":7}}]
 
-[xUnit.net 00:00:02.21]       FAILED implicitExpansion/cloneThis2.yml
+[xUnit.net 00:00:02.24]       FAILED implicitExpansion/cloneThis2.yml
 Selections differ.
 Expected: [{"anchor":{"line":1,"character":0},"active":{"line":1,"character":3}}]
 Actual:   [{"anchor":{"line":1,"character":0},"active":{"line":1,"character":7}}]
 
-[xUnit.net 00:00:02.21]       FAILED itemTextual/cloneTwoItems.yml
+[xUnit.net 00:00:02.24]       FAILED itemTextual/cloneTwoItems.yml
 Selections differ.
 Expected: [{"anchor":{"line":0,"character":11},"active":{"line":0,"character":11}}]
 Actual:   [{"anchor":{"line":0,"character":11},"active":{"line":0,"character":19}}]
 
-[xUnit.net 00:00:02.21]       FAILED positions/replaceAfterVestWithHallo.yml
+[xUnit.net 00:00:02.24]       FAILED positions/replaceAfterVestWithHallo.yml
 Selections differ.
 Expected: [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":0}}]
 Actual:   [{"anchor":{"line":1,"character":12},"active":{"line":1,"character":17}}]
 
-[xUnit.net 00:00:02.21]       FAILED positions/replaceBeforeVestWithHello.yml
+[xUnit.net 00:00:02.24]       FAILED positions/replaceBeforeVestWithHello.yml
 Selections differ.
 Expected: [{"anchor":{"line":0,"character":0},"active":{"line":0,"character":0}}]
 Actual:   [{"anchor":{"line":1,"character":6},"active":{"line":1,"character":11}}]
 
-[xUnit.net 00:00:02.21]       REGRESSED actions/chuckVest.yml: in the baseline but no longer passes (Failed).
-[xUnit.net 00:00:02.21]       
-[xUnit.net 00:00:02.21]       Stack Trace:
-[xUnit.net 00:00:02.21]         C:\Users\MPhil\source\repos\VoiceLauncherBlazor\CursorlessVisualStudio.Tests\Cursorless\CursorlessFixtureConformanceTests.cs(93,0): at TestProjectxUnit.Cursorless.CursorlessFixtureConformanceTests.Check(String repository, List`1 results, String baselineFile, String title)
-[xUnit.net 00:00:02.21]         C:\Users\MPhil\source\repos\VoiceLauncherBlazor\CursorlessVisualStudio.Tests\Cursorless\CursorlessFixtureConformanceTests.cs(33,0): at TestProjectxUnit.Cursorless.CursorlessFixtureConformanceTests.RecordedFixtures_SupportedFixturesPassAndBaselineHolds()
-[xUnit.net 00:00:02.21]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
-[xUnit.net 00:00:02.21]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
-[xUnit.net 00:00:02.21]       Output:
-[xUnit.net 00:00:02.21]         Cursorless fixtures: 3016
-[xUnit.net 00:00:02.21]           Passed: 568
-[xUnit.net 00:00:02.21]           Failed: 46
-[xUnit.net 00:00:02.21]           NotSupported: 2069
-[xUnit.net 00:00:02.21]           OutOfScope: 333
-[xUnit.net 00:00:02.21]           Passing but not yet in the baseline: 25
-[xUnit.net 00:00:02.21]         Most common reasons a fixture is not supported:
-[xUnit.net 00:00:02.21]             145  Surrounding pairs in 'typescript' need its syntax tree, which Visual Studio does not provide yet.
-[xUnit.net 00:00:02.21]              54  Surrounding pairs in 'python' need its syntax tree, which Visual Studio does not provide yet.
-[xUnit.net 00:00:02.21]              50  The 'namedFunction' scope needs the language's syntax tree, which Visual Studio does not provide for 'typescript' yet.
-[xUnit.net 00:00:02.21]              47  The 'type' scope needs the language's syntax tree, which Visual Studio does not provide for 'typescript' yet.
-[xUnit.net 00:00:02.21]              46  The 'functionCall' scope needs the language's syntax tree, which Visual Studio does not provide for 'ruby' yet.
-[xUnit.net 00:00:02.21]              43  'every' or 'instance' over a range is not supported in Visual Studio yet.
-[xUnit.net 00:00:02.21]              33  The 'argumentOrParameter' scope needs the language's syntax tree, which Visual Studio does not provide for 'typescript' yet.
-[xUnit.net 00:00:02.21]              32  Surrounding pairs in 'html' need its syntax tree, which Visual Studio does not provide yet.
-[xUnit.net 00:00:02.21]              29  The 'private.fieldAccess' scope needs the language's syntax tree, which Visual Studio does not provide for 'typescript' yet.
-[xUnit.net 00:00:02.21]              28  The 'boundedNonWhitespaceSequence' scope needs the language's syntax tree, which Visual Studio does not provide for 'plaintext' yet.
-[xUnit.net 00:00:02.21]              27  The 'type' scope needs the language's syntax tree, which Visual Studio does not provide for 'rust' yet.
-[xUnit.net 00:00:02.21]              26  Surrounding pairs in 'yaml' need its syntax tree, which Visual Studio does not provide yet.
-[xUnit.net 00:00:02.21]              24  Surrounding pairs in 'clojure' need its syntax tree, which Visual Studio does not provide yet.
-[xUnit.net 00:00:02.21]              24  The 'branch' scope needs the language's syntax tree, which Visual Studio does not provide for 'go' yet.
-[xUnit.net 00:00:02.21]              24  The 'private.fieldAccess' scope needs the language's syntax tree, which Visual Studio does not provide for 'python' yet.
-[xUnit.net 00:00:02.21]         Most common reasons a fixture is out of scope:
-[xUnit.net 00:00:02.21]             113  initial state field 'hatTokenMap'
-[xUnit.net 00:00:02.21]              82  fixture field 'ide'
-[xUnit.net 00:00:02.21]              43  snippet insertion is performed by the Visual Studio host
-[xUnit.net 00:00:02.21]              32  fixture field 'marksToCheck'
-[xUnit.net 00:00:02.21]              21  initial state field 'thatMark'
-[xUnit.net 00:00:02.21]               8  fixture field 'focusedElementType'
-[xUnit.net 00:00:02.21]               7  initial state field 'clipboard'
-[xUnit.net 00:00:02.21]               6  initial state field 'instanceReferenceMark'
-[xUnit.net 00:00:02.21]               6  YamlDotNet cannot read the file: While scanning a literal block scalar, found extra spaces in first line.
-[xUnit.net 00:00:02.21]               3  final state field 'instanceReferenceMark'
-[xUnit.net 00:00:02.21]         
-[xUnit.net 00:00:02.22]   Finished:    CursorlessVisualStudio.Tests
+[xUnit.net 00:00:02.24]       REGRESSED actions/chuckVest.yml: in the baseline but no longer passes (Failed).
+[xUnit.net 00:00:02.24]       
+[xUnit.net 00:00:02.24]       Stack Trace:
+[xUnit.net 00:00:02.24]         C:\Users\MPhil\source\repos\VoiceLauncherBlazor\CursorlessVisualStudio.Tests\Cursorless\CursorlessFixtureConformanceTests.cs(93,0): at TestProjectxUnit.Cursorless.CursorlessFixtureConformanceTests.Check(String repository, List`1 results, String baselineFile, String title)
+[xUnit.net 00:00:02.24]         C:\Users\MPhil\source\repos\VoiceLauncherBlazor\CursorlessVisualStudio.Tests\Cursorless\CursorlessFixtureConformanceTests.cs(33,0): at TestProjectxUnit.Cursorless.CursorlessFixtureConformanceTests.RecordedFixtures_SupportedFixturesPassAndBaselineHolds()
+[xUnit.net 00:00:02.24]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+[xUnit.net 00:00:02.24]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+[xUnit.net 00:00:02.24]       Output:
+[xUnit.net 00:00:02.24]         Cursorless fixtures: 3016
+[xUnit.net 00:00:02.24]           Passed: 568
+[xUnit.net 00:00:02.24]           Failed: 46
+[xUnit.net 00:00:02.24]           NotSupported: 2069
+[xUnit.net 00:00:02.24]           OutOfScope: 333
+[xUnit.net 00:00:02.24]           Passing but not yet in the baseline: 25
+[xUnit.net 00:00:02.24]         Most common reasons a fixture is not supported:
+[xUnit.net 00:00:02.24]             145  Surrounding pairs in 'typescript' need its syntax tree, which Visual Studio does not provide yet.
+[xUnit.net 00:00:02.24]              54  Surrounding pairs in 'python' need its syntax tree, which Visual Studio does not provide yet.
+[xUnit.net 00:00:02.24]              50  The 'namedFunction' scope needs the language's syntax tree, which Visual Studio does not provide for 'typescript' yet.
+[xUnit.net 00:00:02.24]              47  The 'type' scope needs the language's syntax tree, which Visual Studio does not provide for 'typescript' yet.
+[xUnit.net 00:00:02.24]              46  The 'functionCall' scope needs the language's syntax tree, which Visual Studio does not provide for 'ruby' yet.
+[xUnit.net 00:00:02.24]              43  'every' or 'instance' over a range is not supported in Visual Studio yet.
+[xUnit.net 00:00:02.24]              33  The 'argumentOrParameter' scope needs the language's syntax tree, which Visual Studio does not provide for 'typescript' yet.
+[xUnit.net 00:00:02.24]              32  Surrounding pairs in 'html' need its syntax tree, which Visual Studio does not provide yet.
+[xUnit.net 00:00:02.24]              29  The 'private.fieldAccess' scope needs the language's syntax tree, which Visual Studio does not provide for 'typescript' yet.
+[xUnit.net 00:00:02.24]              28  The 'boundedNonWhitespaceSequence' scope needs the language's syntax tree, which Visual Studio does not provide for 'plaintext' yet.
+[xUnit.net 00:00:02.24]              27  The 'type' scope needs the language's syntax tree, which Visual Studio does not provide for 'rust' yet.
+[xUnit.net 00:00:02.24]              26  Surrounding pairs in 'yaml' need its syntax tree, which Visual Studio does not provide yet.
+[xUnit.net 00:00:02.24]              24  Surrounding pairs in 'clojure' need its syntax tree, which Visual Studio does not provide yet.
+[xUnit.net 00:00:02.24]              24  The 'branch' scope needs the language's syntax tree, which Visual Studio does not provide for 'go' yet.
+[xUnit.net 00:00:02.24]              24  The 'private.fieldAccess' scope needs the language's syntax tree, which Visual Studio does not provide for 'python' yet.
+[xUnit.net 00:00:02.24]         Most common reasons a fixture is out of scope:
+[xUnit.net 00:00:02.24]             113  initial state field 'hatTokenMap'
+[xUnit.net 00:00:02.24]              82  fixture field 'ide'
+[xUnit.net 00:00:02.24]              43  snippet insertion is performed by the Visual Studio host
+[xUnit.net 00:00:02.24]              32  fixture field 'marksToCheck'
+[xUnit.net 00:00:02.24]              21  initial state field 'thatMark'
+[xUnit.net 00:00:02.24]               8  fixture field 'focusedElementType'
+[xUnit.net 00:00:02.24]               7  initial state field 'clipboard'
+[xUnit.net 00:00:02.24]               6  initial state field 'instanceReferenceMark'
+[xUnit.net 00:00:02.24]               6  YamlDotNet cannot read the file: While scanning a literal block scalar, found extra spaces in first line.
+[xUnit.net 00:00:02.24]               3  final state field 'instanceReferenceMark'
+[xUnit.net 00:00:02.24]         
+[xUnit.net 00:00:02.24]   Finished:    CursorlessVisualStudio.Tests
   CursorlessVisualStudio.Tests test net11.0 failed with 1 error(s) (3.0s)
     C:\Users\MPhil\source\repos\VoiceLauncherBlazor\CursorlessVisualStudio.Tests\Cursorless\CursorlessFixtureConformanceTests.cs(93): error TESTERROR: 
-      TestProjectxUnit.Cursorless.CursorlessFixtureConformanceTests.RecordedFixtures_SupportedFixturesPassAndBaselineHolds (1s 411ms): Error Message: FAI
+      TestProjectxUnit.Cursorless.CursorlessFixtureConformanceTests.RecordedFixtures_SupportedFixturesPassAndBaselineHolds (1s 419ms): Error Message: FAI
       LED actions/chuckVest.yml
       thatMark differs.
       Expected: [{"type":"RawSelectionTarget","contentRange":{"start":{"line":1,"character":6},"end":{"line":1,"character":6}},"isReversed":false,"hasExp
@@ -600,4 +600,4 @@ Actual:   [{"anchor":{"line":1,"character":6},"active":{"line":1,"character":11}
              3  final state field 'instanceReferenceMark'
 
 Test summary: total: 139, failed: 1, succeeded: 138, skipped: 0, duration: 3.0s
-Build failed with 1 error(s) in 5.1s
+Build failed with 1 error(s) in 4.3s
