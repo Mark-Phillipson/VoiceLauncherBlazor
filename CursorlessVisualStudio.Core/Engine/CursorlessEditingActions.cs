@@ -200,26 +200,23 @@ namespace CursorlessVisualStudio.Core.Engine
 
         public static CommandResult Clone(EditorState state, IReadOnlyList<Target> targets, bool before)
         {
-            var mode = before ? "before" : "after";
+            // Cursorless keeps the user's selection on the original target. To make
+            // "clone after" leave the original in place, the duplicate is inserted
+            // before it (and vice versa for "clone before").
+            var insertionMode = before ? "after" : "before";
             var destinationEdits = targets.Select(target =>
-                new Destination(state.Document, target, mode).ConstructChangeEdit(state.Document.GetText(target.ContentRange))).ToList();
+                new Destination(state.Document, target, insertionMode).ConstructChangeEdit(state.Document.GetText(target.ContentRange))).ToList();
             var edits = destinationEdits.Select(item => EditApplier.Normalize(state.Document, item.Edit)).ToList();
             var insertedRanges = new TrackedRanges(destinationEdits.Select(item => item.Edit.Range), open: true);
             var originalRanges = new TrackedRanges(targets.Select(target => target.ContentRange), open: false);
-            var newDocument = EditApplier.Apply(state.Document, edits, insertedRanges, originalRanges);
+            var selections = new TrackedRanges(state.Selections.Select(selection => selection.Range), open: false);
+            var newDocument = EditApplier.Apply(state.Document, edits, insertedRanges, originalRanges, selections);
 
-            var actualRanges = destinationEdits.Select((item, index) =>
-                item.UpdateRange(insertedRanges.Ranges[index], newDocument)).ToList();
-            var cursors = actualRanges.Select((range, index) =>
-                {
-                    // Cursorless leaves the caret at the active end of the copied target,
-                    // rather than selecting the newly inserted copy.
-                    var caret = targets[index].IsReversed ? range.Start : range.End;
-                    return new Selection(caret, caret);
-                }).ToList();
-            var copies = actualRanges.Select(range => Target.Untyped(range, false, hasExplicitRange: true)).ToList();
-            var originals = originalRanges.Ranges.Select((range, index) => Target.Untyped(range, targets[index].IsReversed, hasExplicitRange: true)).ToList();
-            return new CommandResult(newDocument, cursors, edits, copies, originals);
+            var copies = destinationEdits.Select((item, index) =>
+                Target.Untyped(item.UpdateRange(insertedRanges.Ranges[index], newDocument), false, hasExplicitRange: true)).ToList();
+            var originals = originalRanges.Ranges.Select((range, index) =>
+                Target.Untyped(range, targets[index].IsReversed, hasExplicitRange: true)).ToList();
+            return new CommandResult(newDocument, CursorlessEngine.Reselect(state.Selections, selections), edits, originals, copies);
         }
 
         public static CommandResult Replace(EditorState state, IReadOnlyList<Destination> destinations,
