@@ -53,6 +53,7 @@ $env:ConnectionStrings__DefaultConnection = 'Data Source=C:\path\to\voicelaunche
 ## Features
 
 - **Voice Commands Management**: Maintain database tables for speech recognition, enabling voice-triggered IntelliSense and commands in Visual Studio and VS Code.
+- **Hybrid Support**: Includes a Blazor Hybrid WinForms project for desktop integration (Windows only).
 
 ## Talon Voice command launch (Windows)
 
@@ -86,7 +87,6 @@ class Actions:
 - **To-Do Section**: Basic task management.
 - **Accessibility**: Optimized for hands-free use with Talon Voice and Cursorless.
 - **Cursorless Visual Studio**: A separate Windows VSIX prototype adds Cursorless-style hats and Talon-driven editing commands to Visual Studio. See [CursorlessVisualStudio/README.md](CursorlessVisualStudio/README.md) for supported commands, setup, build, tests, and Marketplace packaging. It has its own `CursorlessVisualStudio/CursorlessVisualStudio.slnx` and is excluded from the main application solution.
-- **Hybrid Support**: Includes a Blazor Hybrid WinForms project for desktop integration (Windows Only).
  
 ## Screenshots
 
