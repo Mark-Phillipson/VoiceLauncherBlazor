@@ -81,7 +81,7 @@ namespace CursorlessVisualStudio.Core.Engine
         {
             "setSelection", "setSelectionBefore", "setSelectionAfter", "addSelection", "addSelectionBefore", "addSelectionAfter", "deselect", "clearAndSetSelection", "remove", "breakLine",
             "replaceWithTarget", "moveToTarget", "swapTargets", "scrollToTop", "scrollToCenter", "scrollToBottom",
-            "editNewLineBefore", "editNewLineAfter", "insertCopyBefore", "insertCopyAfter", "wrapWithPairedDelimiter",
+            "editNewLineBefore", "editNewLineAfter", "insertEmptyLineBefore", "insertEmptyLineAfter", "insertCopyBefore", "insertCopyAfter", "wrapWithPairedDelimiter",
             "indentLine", "outdentLine", "toggleLineComment", "toggleBlockComment", "joinLines", "insertSnippet", "replace", "executeCommand"
         };
 
@@ -222,6 +222,14 @@ namespace CursorlessVisualStudio.Core.Engine
                     var (editingTargets, originalTargets) = context.TargetsWithDefaultLine(target);
                     return CursorlessEditingActions.EditNewLine(state, editingTargets, originalTargets,
                         name == "editNewLineBefore");
+                }
+                case "insertEmptyLineBefore":
+                case "insertEmptyLineAfter":
+                {
+                    CheckOptions(action, "target");
+                    var emptyLineTargets = context.Targets(Required(action, "target"), defaultToLine: true);
+                    return CursorlessEditingActions.InsertEmptyLine(state, emptyLineTargets,
+                        name == "insertEmptyLineBefore");
                 }
                 case "insertCopyBefore":
                 case "insertCopyAfter":
