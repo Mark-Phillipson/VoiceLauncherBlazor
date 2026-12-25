@@ -234,16 +234,16 @@ namespace CursorlessVisualStudio.Core.Engine
             var edits = changes.Select(change => EditApplier.Normalize(state.Document, change.Edit)).ToList();
             var insertedRanges = new TrackedRanges(changes.Select(change => change.Edit.Range), open: true);
             var sourceRanges = new TrackedRanges(destinations.Select(destination => destination.Target.ContentRange), open: false);
-            var selections = new TrackedRanges(state.Selections.Select(selection => selection.Range), open: false);
-            var newDocument = EditApplier.Apply(state.Document, edits, insertedRanges, sourceRanges, selections);
+            var newDocument = EditApplier.Apply(state.Document, edits, insertedRanges, sourceRanges);
 
             var actualRanges = changes.Select((change, index) =>
                 change.UpdateRange(insertedRanges.Ranges[index], newDocument)).ToList();
             var that = actualRanges.Select(range => Target.Untyped(range, false, hasExplicitRange: true)).ToList();
             var sources = sourceRanges.Ranges.Select((range, index) =>
-                Target.Untyped(range, destinations[index].Target.IsReversed, hasExplicitRange: true)).ToList();
-            return new CommandResult(newDocument, CursorlessEngine.Reselect(state.Selections, selections),
-                edits, that, sources);
+                Target.Untyped(range, destinations[index].Target.IsReversed,
+                    hasExplicitRange: destinations[index].Target.HasExplicitRange)).ToList();
+            return new CommandResult(newDocument, actualRanges.Select(range =>
+                new Selection(range.Start, range.End)).ToList(), edits, that, sources);
         }
 
         public static CommandResult Wrap(EditorState state, IReadOnlyList<Target> targets, string left, string right)
