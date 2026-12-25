@@ -227,8 +227,9 @@ namespace CursorlessVisualStudio.Core.Engine
                 case "insertEmptyLineAfter":
                 {
                     CheckOptions(action, "target");
-                    var emptyLineTargets = context.Targets(Required(action, "target"), defaultToLine: true);
-                    return CursorlessEditingActions.InsertEmptyLine(state, emptyLineTargets,
+                    var target = Required(action, "target");
+                    var (emptyLineTargets, originalTargets) = context.TargetsWithDefaultLine(target);
+                    return CursorlessEditingActions.InsertEmptyLine(state, emptyLineTargets, originalTargets,
                         name == "insertEmptyLineBefore");
                 }
                 case "insertCopyBefore":
