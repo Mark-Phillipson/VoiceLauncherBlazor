@@ -65,12 +65,34 @@ namespace CursorlessVisualStudio.Core.Engine
             {
                 var targetText = state.Document.GetText(target.ContentRange);
                 var targetOffset = state.Document.OffsetAt(target.ContentRange.Start);
+                var versionMatches = Regex.Matches(targetText,
+                    @"-?\d+(?:_?\d+)*(?:\.\d+(?:_?\d+)* ){2,}".Replace(" ", string.Empty),
+                    RegexOptions.CultureInvariant);
+                var versionRanges = new List<Range>();
+                foreach (Match version in versionMatches)
+                {
+                    foreach (Match component in Regex.Matches(version.Value, @"-?\d+(?:_?\d+)*",
+                        RegexOptions.CultureInvariant))
+                    {
+                        var componentIndex = version.Index + component.Index;
+                        var start = state.Document.PositionAt(targetOffset + componentIndex);
+                        var end = state.Document.PositionAt(targetOffset + componentIndex + component.Length);
+                        var range = new Range(start, end);
+                        versionRanges.Add(range);
+                        numberRanges.Add(range);
+                        edits.Add(new TextEdit(range, UpdateNumber(component.Value, increment)));
+                    }
+                }
+
                 foreach (Match match in IncrementNumber.Matches(targetText))
                 {
                     var start = state.Document.PositionAt(targetOffset + match.Index);
                     var end = state.Document.PositionAt(targetOffset + match.Index + match.Length);
-                    numberRanges.Add(new Range(start, end));
-                    edits.Add(new TextEdit(new Range(start, end), UpdateNumber(match.Value, increment)));
+                    var range = new Range(start, end);
+                    if (versionRanges.Any(versionRange => versionRange.Start <= range.Start && versionRange.End >= range.End))
+                        continue;
+                    numberRanges.Add(range);
+                    edits.Add(new TextEdit(range, UpdateNumber(match.Value, increment)));
                 }
             }
 
