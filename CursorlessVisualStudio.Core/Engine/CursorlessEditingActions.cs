@@ -229,14 +229,17 @@ namespace CursorlessVisualStudio.Core.Engine
                 destination.ConstructChangeEdit(replacementTexts[index])).ToList();
             var edits = changes.Select(change => EditApplier.Normalize(state.Document, change.Edit)).ToList();
             var insertedRanges = new TrackedRanges(changes.Select(change => change.Edit.Range), open: true);
+            var sourceRanges = new TrackedRanges(destinations.Select(destination => destination.Target.ContentRange), open: false);
             var selections = new TrackedRanges(state.Selections.Select(selection => selection.Range), open: false);
-            var newDocument = EditApplier.Apply(state.Document, edits, insertedRanges, selections);
+            var newDocument = EditApplier.Apply(state.Document, edits, insertedRanges, sourceRanges, selections);
 
             var actualRanges = changes.Select((change, index) =>
                 change.UpdateRange(insertedRanges.Ranges[index], newDocument)).ToList();
             var that = actualRanges.Select(range => Target.Untyped(range, false, hasExplicitRange: true)).ToList();
-            var newSelections = actualRanges.Select(range => new Selection(range.Start, range.End)).ToList();
-            return new CommandResult(newDocument, newSelections, edits, that);
+            var sources = sourceRanges.Ranges.Select((range, index) =>
+                Target.Untyped(range, destinations[index].Target.IsReversed, hasExplicitRange: true)).ToList();
+            return new CommandResult(newDocument, CursorlessEngine.Reselect(state.Selections, selections),
+                edits, that, sources);
         }
 
         public static CommandResult Wrap(EditorState state, IReadOnlyList<Target> targets, string left, string right)
