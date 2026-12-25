@@ -66,7 +66,7 @@ namespace CursorlessVisualStudio.Core.Engine
                 var targetText = state.Document.GetText(target.ContentRange);
                 var targetOffset = state.Document.OffsetAt(target.ContentRange.Start);
                 var matches = IncrementNumber.Matches(targetText);
-                var isDottedVersion = Regex.IsMatch(targetText, @"\\d+(?:\\.\\d+){2,}", RegexOptions.CultureInvariant);
+                var isDottedVersion = Regex.IsMatch(targetText, @"\d+(?:\.\d+){2,}", RegexOptions.CultureInvariant);
                 foreach (Match match in matches)
                 {
                     var start = state.Document.PositionAt(targetOffset + match.Index);
