@@ -192,6 +192,12 @@
         await InvokeAsync(StateHasChanged);
     }
 
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            await _filterInput.FocusAsync();
+    }
+
     private async Task LoadLocationsAsync()
     {
         _locations.Clear();
