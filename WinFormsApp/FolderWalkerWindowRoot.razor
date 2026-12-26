@@ -443,7 +443,7 @@
                 }
             }
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or DirectoryNotFoundException)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             _error = $"Folders could not be listed: {exception.Message}";
         }
