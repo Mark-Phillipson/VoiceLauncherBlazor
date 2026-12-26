@@ -226,7 +226,6 @@
     private int _currentPage;
     private bool _isDriveSearchRunning;
     private bool _driveSearchPerformed;
-    private bool _driveSearchLimitReached;
     private string? _driveSearchRoot;
     private CancellationTokenSource? _driveSearchCancellation;
     private int PageCount => Math.Max(1, (int)Math.Ceiling(_entries.Count / (double)PageSize));
@@ -421,7 +420,6 @@
         _filter = value ?? string.Empty;
         _currentPage = 0;
         _driveSearchPerformed = false;
-        _driveSearchLimitReached = false;
         _driveSearchRoot = null;
         RefreshEntries();
         return Task.CompletedTask;
@@ -446,7 +444,6 @@
         var searchFilter = _filter;
         _driveSearchRoot = driveRoot;
         _driveSearchPerformed = false;
-        _driveSearchLimitReached = false;
         _isDriveSearchRunning = true;
         _entries.Clear();
         _currentPage = 0;
@@ -465,7 +462,6 @@
 
             _entries.Clear();
             _entries.AddRange(result.Folders.Select(folder => new FolderEntry(folder.Name, folder.Path, true)));
-            _driveSearchLimitReached = result.ResultLimitReached || result.DirectoryLimitReached;
             _driveSearchPerformed = true;
 
             if (_driveSearchLimitReached)
@@ -643,7 +639,6 @@
     {
         CancelDriveSearch();
         _driveSearchPerformed = false;
-        _driveSearchLimitReached = false;
         _driveSearchRoot = null;
         _showLocations = true;
         _currentPath = null;
@@ -686,7 +681,6 @@
     {
         CancelDriveSearch();
         _driveSearchPerformed = false;
-        _driveSearchLimitReached = false;
         _driveSearchRoot = null;
         _entries.Clear();
         _currentPage = Math.Max(0, _currentPage);
