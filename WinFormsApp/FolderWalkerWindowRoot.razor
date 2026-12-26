@@ -15,6 +15,7 @@
     .folder-access-key { display: inline-block; flex: 0 0 auto; min-width: 1.8rem; margin-right: .65rem; padding: .15rem .35rem; border: 1px solid var(--bs-secondary); border-radius: .25rem; text-align: center; font-weight: 700; }
     .folder-path { overflow-wrap: anywhere; color: var(--bs-secondary-color); }
     .folder-control-key { margin-left: .35rem; font-size: .75em; }
+    .folder-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin-top: 1rem; }
 </style>
 
 <div class="container-fluid p-3 folder-walker">
@@ -106,9 +107,9 @@
                 else
                 {
                     <div class="folder-entry-grid">
-                        @for (var i = 0; i < _entries.Count; i++)
+                        @for (var i = 0; i < VisibleEntries.Count; i++)
                         {
-                            var entry = _entries[i];
+                            var entry = VisibleEntries[i];
                             var key = AccessKeys[i];
                             <button @key="entry.Path" type="button"
                                     class="btn btn-outline-secondary folder-entry @(entry.IsNested ? "nested" : "direct")"
@@ -125,6 +126,13 @@
                                 </span>
                             </button>
                         }
+                    </div>
+                    <div class="folder-pagination">
+                        <span class="small text-secondary">Page @(_currentPage + 1) of @PageCount · Showing @(_currentPage * PageSize + 1)–@Math.Min((_currentPage + 1) * PageSize, _entries.Count) of @_entries.Count folders</span>
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-outline-secondary" accesskey="[" aria-keyshortcuts="Alt+Shift+[" @onclick="PreviousPage" disabled="@(_currentPage == 0)">Previous page</button>
+                            <button type="button" class="btn btn-outline-secondary" accesskey="]" aria-keyshortcuts="Alt+Shift+]" @onclick="NextPage" disabled="@(_currentPage >= PageCount - 1)">Next page</button>
+                        </div>
                     </div>
                 }
             </div>
@@ -176,6 +184,10 @@
     ];
     private readonly List<FolderLocation> _locations = [];
     private readonly List<FolderEntry> _entries = [];
+    private const int PageSize = 20;
+    private int _currentPage;
+    private int PageCount => Math.Max(1, (int)Math.Ceiling(_entries.Count / (double)PageSize));
+    private IReadOnlyList<FolderEntry> VisibleEntries => _entries.Skip(_currentPage * PageSize).Take(PageSize).ToList();
     private readonly List<string> _ignoredPaths = [];
     private readonly CancellationTokenSource _lifetime = new();
     private ElementReference _filterInput;
@@ -347,6 +359,7 @@
     private void OnFilterChanged(ChangeEventArgs args)
     {
         _filter = args.Value?.ToString() ?? string.Empty;
+        _currentPage = 0;
         RefreshEntries();
     }
 
@@ -355,6 +368,7 @@
         if (args.Key == "Escape")
         {
             _filter = string.Empty;
+            _currentPage = 0;
             RefreshEntries();
         }
         else if (args.Key == "Backspace" && string.IsNullOrEmpty(_filter) && CanGoUp)
@@ -415,6 +429,7 @@
         _showLocations = true;
         _currentPath = null;
         _filter = string.Empty;
+        _currentPage = 0;
         _status = null;
         _error = null;
     }
@@ -436,6 +451,7 @@
             _currentPath = fullPath;
             _showLocations = false;
             _filter = string.Empty;
+            _currentPage = 0;
             _error = null;
             _status = null;
             RefreshEntries();
@@ -449,29 +465,28 @@
     private void RefreshEntries()
     {
         _entries.Clear();
+        _currentPage = Math.Max(0, _currentPage);
         if (_showLocations || string.IsNullOrWhiteSpace(_currentPath)) return;
         try
         {
             var direct = ReadChildFolders(_currentPath)
                 .Where(x => x.Name.Contains(_filter, StringComparison.OrdinalIgnoreCase))
                 .ToList();
-            foreach (var folder in direct.Take(20))
+            foreach (var folder in direct)
                 _entries.Add(new FolderEntry(folder.Name, folder.Path, false));
 
-            if (_entries.Count < 20)
+            foreach (var parent in direct)
             {
-                foreach (var parent in direct)
+                foreach (var child in ReadChildFolders(parent.Path))
                 {
-                    foreach (var child in ReadChildFolders(parent.Path))
-                    {
-                        if (!child.Name.Contains(_filter, StringComparison.OrdinalIgnoreCase)) continue;
-                        if (_entries.Any(x => string.Equals(x.Path, child.Path, StringComparison.OrdinalIgnoreCase))) continue;
-                        _entries.Add(new FolderEntry(child.Name, child.Path, true));
-                        if (_entries.Count == 20) break;
-                    }
-                    if (_entries.Count == 20) break;
+                    if (!child.Name.Contains(_filter, StringComparison.OrdinalIgnoreCase)) continue;
+                    if (_entries.Any(x => string.Equals(x.Path, child.Path, StringComparison.OrdinalIgnoreCase))) continue;
+                    _entries.Add(new FolderEntry(child.Name, child.Path, true));
                 }
             }
+
+            if (_currentPage >= PageCount)
+                _currentPage = PageCount - 1;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
