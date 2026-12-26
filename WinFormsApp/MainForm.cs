@@ -247,7 +247,7 @@ namespace WinFormsApp
             }
 
             AddWindowMenuItem("Folder Walker", ShowFolderWalkerWindow);
-            AddWindowMenuItem("Speech File Search", ShowSpeechFileSearchWindow);
+            AddWindowMenuItem("Speech File Search", () => ShowSpeechFileSearchWindow());
             AddWindowMenuItem("Global Search", ShowGlobalWindow);
             AddWindowMenuItem("Display Search", () => ShowDisplayWindow());
             AddWindowMenuItem("Talon Search", () => ShowTalonWindow());
@@ -282,7 +282,7 @@ namespace WinFormsApp
             launchToolbar.Controls.AddRange(new Control[]
             {
                 CreateToolButton("&Folder Walker", "Search and select folders on a drive", "folder", "F", ShowFolderWalkerWindow),
-                CreateToolButton("&Speech File Search", "Search files by voice or text", "speech-search", "S", ShowSpeechFileSearchWindow),
+                CreateToolButton("&Speech File Search", "Search files by voice or text", "speech-search", "S", () => ShowSpeechFileSearchWindow()),
                 CreateToolButton("&Global Search", "Open Global Search", "global-search", "G", ShowGlobalWindow),
                 CreateToolButton("&Display Search", "Open Display Value Search", "display", "D", () => ShowDisplayWindow()),
                 CreateToolButton("&Talon Search", "Search Talon voice commands", "talon", "T", () => ShowTalonWindow()),
