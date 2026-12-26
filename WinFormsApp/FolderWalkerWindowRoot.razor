@@ -12,6 +12,7 @@
     .folder-entry { display: flex; align-items: flex-start; width: 100%; min-height: 0; height: 100%; padding: .55rem .7rem; text-align: left; white-space: normal; }\n    .folder-entry > span:last-child { min-width: 0; overflow-wrap: anywhere; }\n    .folder-entry .fw-semibold { overflow-wrap: anywhere; word-break: break-word; }
     .folder-entry.nested { border-left: 4px solid var(--bs-info); background: var(--bs-tertiary-bg); }
     .folder-entry.direct { border-left: 4px solid var(--bs-success); }
+    .file-entry { border-left: 4px solid var(--bs-primary); background: var(--bs-primary-bg-subtle); }
     .folder-access-key { display: inline-block; flex: 0 0 auto; min-width: 1.8rem; margin-right: .65rem; padding: .15rem .35rem; border: 1px solid var(--bs-secondary); border-radius: .25rem; text-align: center; font-weight: 700; }
     .folder-path { overflow-wrap: anywhere; color: var(--bs-secondary-color); }
     .folder-control-key { margin-left: .35rem; font-size: .75em; }
@@ -112,11 +113,48 @@
     {
         <section class="card">
             <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-                <div class="fw-semibold">Folders</div>
-                <div class="small text-secondary">Green = current level · Blue = one level below</div>
+                <div class="fw-semibold">@(_showFiles ? "Files" : "Folders")</div>
+                <div class="small text-secondary">@(_showFiles ? "Blue = files · Select a file to open it" : "Green = current level · Blue = one level below")</div>
             </div>
             <div class="card-body">
-                @if (_entries.Count == 0)
+                @if (_showFiles)
+                {
+                    @if (_files.Count == 0)
+                    {
+                        <p class="text-secondary mb-0">No matching files were found in this folder.</p>
+                    }
+                    else
+                    {
+                        <div class="folder-entry-grid">
+                            @for (var i = 0; i < VisibleFiles.Count; i++)
+                            {
+                                var file = VisibleFiles[i];
+                                var key = AccessKeys[i];
+                                <button @key="file.Path" type="button"
+                                        class="btn btn-outline-primary folder-entry file-entry"
+                                        accesskey="@key" aria-keyshortcuts="@($"Alt+Shift+{key}")"
+                                        title="@file.Path" @onclick="() => LaunchFile(file.Path)">
+                                    <span class="folder-access-key">@key</span>
+                                    <span class="flex-grow-1 min-w-0">
+                                        <span class="fw-semibold">@file.Name</span>
+                                        <span class="d-block small folder-path">@file.Path</span>
+                                    </span>
+                                </button>
+                            }
+                        </div>
+                        <div class="folder-pagination">
+                            <span class="small text-secondary">Page @(_filePage + 1) of @FilePageCount · Showing @(_filePage * PageSize + 1)–@Math.Min((_filePage + 1) * PageSize, _files.Count) of @_files.Count files</span>
+                            <div class="d-flex gap-2">
+                                <button type="button" class="btn btn-outline-secondary" accesskey="[" aria-keyshortcuts="Alt+Shift+[" @onclick="PreviousFilePage" disabled="@(_filePage == 0)">Previous page <kbd class="folder-control-key">[</kbd></button>
+                                <button type="button" class="btn btn-outline-secondary" accesskey="]" aria-keyshortcuts="Alt+Shift+]" @onclick="NextFilePage" disabled="@(_filePage >= FilePageCount - 1)">Next page <kbd class="folder-control-key">]</kbd></button>
+                            </div>
+                        </div>
+                    }
+                    <button type="button" class="btn btn-outline-secondary mt-3" accesskey="9" aria-keyshortcuts="Alt+Shift+9" @onclick="ShowFolders">
+                        Back to folders <kbd class="folder-control-key">9</kbd>
+                    </button>
+                }
+                else if (_entries.Count == 0)
                 {
                     @if (_isDriveSearchRunning)
                     {
@@ -138,6 +176,12 @@
                     else
                     {
                         <p class="text-secondary mb-0">No matching folders at this level.</p>
+                    }
+                    @if (!_isDriveSearchRunning)
+                    {
+                        <button type="button" class="btn btn-outline-primary mt-3" accesskey="8" aria-keyshortcuts="Alt+Shift+8" @onclick="ShowFiles">
+                            Show files in this folder <kbd class="folder-control-key">8</kbd>
+                        </button>
                     }
                 }
                 else
@@ -221,6 +265,9 @@
     private readonly List<FolderLocation> _locations = [];
     private readonly List<FolderEntry> _entries = [];
     private const int PageSize = 24;
+    private readonly List<FileEntry> _files = [];
+    private int _filePage;
+    private bool _showFiles;
     private const int MaxDriveSearchResults = 1000;
     private const int MaxDriveSearchDirectories = 50000;
     private int _currentPage;
@@ -230,6 +277,8 @@
     private CancellationTokenSource? _driveSearchCancellation;
     private int PageCount => Math.Max(1, (int)Math.Ceiling(_entries.Count / (double)PageSize));
     private IReadOnlyList<FolderEntry> VisibleEntries => _entries.Skip(_currentPage * PageSize).Take(PageSize).ToList();
+    private int FilePageCount => Math.Max(1, (int)Math.Ceiling(_files.Count / (double)PageSize));
+    private IReadOnlyList<FileEntry> VisibleFiles => _files.Skip(_filePage * PageSize).Take(PageSize).ToList();
     private readonly List<string> _ignoredPaths = [];
     private readonly CancellationTokenSource _lifetime = new();
     private SelectionModal? _actionSelectionModal;
@@ -419,9 +468,11 @@
         CancelDriveSearch();
         _filter = value ?? string.Empty;
         _currentPage = 0;
+        _filePage = 0;
         _driveSearchPerformed = false;
         _driveSearchRoot = null;
-        RefreshEntries();
+        if (_showFiles) RefreshFiles();
+        else RefreshEntries();
         return Task.CompletedTask;
     }
 
@@ -624,6 +675,75 @@
 
     private Task ManageStartingLocations() => StartingLocationsRequested.InvokeAsync();
 
+    private void PreviousFilePage()
+    {
+        if (_filePage > 0) _filePage--;
+    }
+
+    private void NextFilePage()
+    {
+        if (_filePage < FilePageCount - 1) _filePage++;
+    }
+
+    private void ShowFiles()
+    {
+        if (string.IsNullOrWhiteSpace(_currentPath)) return;
+        _showFiles = true;
+        _filePage = 0;
+        _error = null;
+        _status = null;
+        RefreshFiles();
+    }
+
+    private void ShowFolders()
+    {
+        _showFiles = false;
+        _currentPage = 0;
+        _error = null;
+        RefreshEntries();
+    }
+
+    private void RefreshFiles()
+    {
+        _files.Clear();
+        _filePage = 0;
+        if (string.IsNullOrWhiteSpace(_currentPath)) return;
+
+        try
+        {
+            foreach (var path in Directory.EnumerateFiles(_currentPath))
+            {
+                var name = Path.GetFileName(path);
+                if (name.Contains(_filter, StringComparison.OrdinalIgnoreCase))
+                    _files.Add(new FileEntry(name, path));
+            }
+
+            _files.Sort((a, b) => StringComparer.OrdinalIgnoreCase.Compare(a.Name, b.Name));
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            _error = $"Files could not be listed: {exception.Message}";
+        }
+    }
+
+    private void LaunchFile(string path)
+    {
+        try
+        {
+            if (!File.Exists(path))
+                throw new FileNotFoundException("The file no longer exists.", path);
+
+            var start = new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true };
+            System.Diagnostics.Process.Start(start);
+            _error = null;
+            _status = $"Opened {Path.GetFileName(path)} using its default Windows application.";
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException or System.ComponentModel.Win32Exception or System.Security.SecurityException)
+        {
+            _error = $"The file could not be opened: {exception.Message}";
+        }
+    }
+
     private void PreviousPage()
     {
         if (_currentPage <= 0) return;
@@ -820,4 +940,5 @@
 
     private sealed record FolderLocation(string Name, string Path);
     private sealed record FolderEntry(string Name, string Path, bool IsNested);
+    private sealed record FileEntry(string Name, string Path);
 }
