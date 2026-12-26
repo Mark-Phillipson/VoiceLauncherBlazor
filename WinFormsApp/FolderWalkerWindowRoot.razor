@@ -43,6 +43,7 @@
                 </div>
                 <button class="btn btn-outline-secondary" type="button" accesskey="3" aria-keyshortcuts="Alt+Shift+3" @onclick="GoUp" disabled="@(!CanGoUp)">Up one level <kbd class="folder-control-key">3</kbd></button>
                 <button class="btn btn-outline-secondary" type="button" accesskey="4" aria-keyshortcuts="Alt+Shift+4" @onclick="ManageStartingLocations">Manage starting locations <kbd class="folder-control-key">4</kbd></button>
+                <button class="btn btn-outline-primary" type="button" accesskey="5" aria-keyshortcuts="Alt+Shift+5" @onclick="GoToLocations">Starting folders <kbd class="folder-control-key">5</kbd></button>
             </div>
             @if (!string.IsNullOrWhiteSpace(_currentPath))
             {
