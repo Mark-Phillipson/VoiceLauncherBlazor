@@ -53,7 +53,6 @@ namespace RazorClassLibrary.Pages
       public List<CustomIntelliSenseDTO>? CustomIntelliSenseDTO { get; set; }
       public List<CustomIntelliSenseDTO>? FilteredCustomIntelliSenseDTO { get; set; }
       protected CustomIntelliSenseAddEdit? CustomIntelliSenseAddEdit { get; set; }
-      ElementReference SearchInput;
 #pragma warning disable 414, 649
       private bool _loadFailed = false;
       private string? searchTerm = null;
