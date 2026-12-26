@@ -247,7 +247,7 @@ namespace WinFormsApp
             }
 
             AddWindowMenuItem("Folder Walker", ShowFolderWalkerWindow);
-            AddWindowMenuItem("Speech File Search", ShowSpeechFileSearchWindow);
+            AddWindowMenuItem("Speech File Search", () => ShowSpeechFileSearchWindow());
             AddWindowMenuItem("Global Search", ShowGlobalWindow);
             AddWindowMenuItem("Display Search", () => ShowDisplayWindow());
             AddWindowMenuItem("Talon Search", () => ShowTalonWindow());
@@ -282,7 +282,7 @@ namespace WinFormsApp
             launchToolbar.Controls.AddRange(new Control[]
             {
                 CreateToolButton("&Folder Walker", "Search and select folders on a drive", "folder", "F", ShowFolderWalkerWindow),
-                CreateToolButton("&Speech File Search", "Search files by voice or text", "speech-search", "S", ShowSpeechFileSearchWindow),
+                CreateToolButton("&Speech File Search", "Search files by voice or text", "speech-search", "S", () => ShowSpeechFileSearchWindow()),
                 CreateToolButton("&Global Search", "Open Global Search", "global-search", "G", ShowGlobalWindow),
                 CreateToolButton("&Display Search", "Open Display Value Search", "display", "D", () => ShowDisplayWindow()),
                 CreateToolButton("&Talon Search", "Search Talon voice commands", "talon", "T", () => ShowTalonWindow()),
@@ -719,6 +719,8 @@ namespace WinFormsApp
             }
 
             var window = new FolderWalkerWindowForm();
+            window.SearchFilesRequested += (_, args) => ShowSpeechFileSearchWindow(args.FolderPath);
+            window.StartingLocationsRequested += (_, _) => ShowSnippetsWindow("SearchIntelliSense|Not Applicable|Folders");
             _folderWalkerWindow = window;
             window.FormClosed += (_, _) =>
             {
@@ -732,25 +734,33 @@ namespace WinFormsApp
             AppendLog("Folder Walker window opened");
         }
 
-        public void ShowSpeechFileSearchWindow()
+        public void ShowSpeechFileSearchWindow(string? initialSearchRoot = null)
         {
             if (IsDisposed || Disposing)
                 return;
 
             if (_speechFileSearchWindow != null && !_speechFileSearchWindow.IsDisposed)
             {
-                if (_speechFileSearchWindow.WindowState == FormWindowState.Minimized)
-                    _speechFileSearchWindow.WindowState = FormWindowState.Normal;
+                if (!string.IsNullOrWhiteSpace(initialSearchRoot))
+                {
+                    _speechFileSearchWindow.Close();
+                    _speechFileSearchWindow = null;
+                }
+                else
+                {
+                    if (_speechFileSearchWindow.WindowState == FormWindowState.Minimized)
+                        _speechFileSearchWindow.WindowState = FormWindowState.Normal;
 
-                if (!_speechFileSearchWindow.Visible)
-                    _speechFileSearchWindow.Show();
+                    if (!_speechFileSearchWindow.Visible)
+                        _speechFileSearchWindow.Show();
 
-                _speechFileSearchWindow.BringToFront();
-                _speechFileSearchWindow.Activate();
-                return;
+                    _speechFileSearchWindow.BringToFront();
+                    _speechFileSearchWindow.Activate();
+                    return;
+                }
             }
 
-            var window = new SpeechFileSearchWindowForm();
+            var window = new SpeechFileSearchWindowForm(initialSearchRoot);
             _speechFileSearchWindow = window;
             window.FormClosed += (_, _) =>
             {

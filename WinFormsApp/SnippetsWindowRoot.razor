@@ -10,6 +10,13 @@
 
 <CascadingBlazoredModal>
     <BlazoredToasts Position="ToastPosition.BottomRight" Timeout="5" ShowProgressBar="true" />
+    @if (IsFolderSourceView)
+    {
+        <div class="alert alert-info mx-3 mt-3 mb-0" role="note">
+            <strong>Folder Walker starting locations</strong>
+            <div>These snippets are the source of the additional starting locations shown in Folder Walker. Add or edit a folder path here; Folder Walker reads snippets with language <strong>Not Applicable</strong> and category <strong>Folders</strong>.</div>
+        </div>
+    }
     <CustomIntelliSenseTable
         CategoryId="@CategoryId"
         LanguageId="@LanguageId"
@@ -33,6 +40,7 @@
 
     private int LanguageId { get; set; }
     private int CategoryId { get; set; }
+    private bool IsFolderSourceView { get; set; }
 
     protected override async Task OnInitializedAsync()
     {
@@ -49,6 +57,9 @@
 
         var languageName = arguments[searchIndex + 1];
         var categoryName = arguments[searchIndex + 2];
+        IsFolderSourceView =
+            languageName.Equals("Not Applicable", StringComparison.OrdinalIgnoreCase) &&
+            categoryName.Equals("Folders", StringComparison.OrdinalIgnoreCase);
 
         var language = await LanguageService.GetLanguageAsync(languageName);
         var category = await CategoryService.GetCategoryAsync(categoryName, "IntelliSense Command");

@@ -1,758 +1,822 @@
 @using Microsoft.AspNetCore.Components.Web
+@using VoiceLauncher.Services
+@using RazorClassLibrary.Components
+@using RazorClassLibrary.Models
 @implements IDisposable
-@inject FolderWalkerService FolderWalker
+@inject ICustomIntelliSenseDataService SnippetService
 
 <style>
-    .folder-walker-result-list {
-        --folder-shortcut-width: 112px;
-    }
-
-    .folder-result-shortcut,
-    .folder-result-shortcut-placeholder {
-        width: var(--folder-shortcut-width);
-    }
-
-    .folder-result-item {
-        background-color: #212529;
-        color: #f8f9fa;
-        border-color: #495057;
-    }
-
-    .folder-result-item:hover,
-    .folder-result-item:focus-visible {
-        background-color: #343a40;
-        color: #fff;
-    }
-
-    .folder-result-item.active {
-        background-color: #0d6efd;
-        border-color: #0d6efd;
-        color: #fff;
-    }
-
-    .folder-result-path {
-        color: #adb5bd !important;
-    }
-
-    .folder-match {
-        color: #212529;
-        background-color: #ffc107;
-        border-radius: .15rem;
-        padding: 0 .08rem;
-    }
-
-    .folder-walker-shortcut {
-        display: inline-block;
-        min-width: 1.5rem;
-        margin-left: .25rem;
-        padding: .1rem .35rem;
-        color: #f8f9fa;
-        background-color: #343a40;
-        border: 1px solid #6c757d;
-        border-radius: .25rem;
-        font-family: inherit;
-        font-size: .85em;
-        line-height: 1.25;
-        text-align: center;
-        vertical-align: baseline;
-    }
+    .folder-walker { color: var(--bs-body-color); }
+    .folder-location-button { min-height: 3.25rem; height: 100%; text-align: left; }
+    .folder-entry-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: .5rem; }
+    .folder-entry { display: flex; align-items: flex-start; width: 100%; min-height: 0; height: 100%; padding: .55rem .7rem; text-align: left; white-space: normal; }
+    .folder-entry.nested { border-left: 4px solid var(--bs-info); background: var(--bs-tertiary-bg); }
+    .folder-entry.direct { border-left: 4px solid var(--bs-success); }
+    .folder-access-key { display: inline-block; flex: 0 0 auto; min-width: 1.8rem; margin-right: .65rem; padding: .15rem .35rem; border: 1px solid var(--bs-secondary); border-radius: .25rem; text-align: center; font-weight: 700; }
+    .folder-path { overflow-wrap: anywhere; color: var(--bs-secondary-color); }
+    .folder-control-key { margin-left: .35rem; font-size: .75em; }
+    .folder-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin-top: 1rem; }
 </style>
 
-<div class="container-fluid p-4">
-    <header class="mb-4">
+<div class="container-fluid p-3 folder-walker">
+    <header class="mb-3">
         <h1 class="h3 mb-1">Folder Walker</h1>
-        <p class="text-secondary mb-0">Find folders by name or by matching words across their paths, then choose one to use.</p>
+        <p class="text-secondary mb-0">Choose a starting location, then navigate folders using the displayed voice access keys.</p>
     </header>
 
-    <div class="card border-0 shadow-sm mb-4">
-        <div class="card-body p-4">
-            <div class="row g-3 align-items-end">
-                <div class="col-12 col-md-4">
-                    <label class="form-label fw-semibold" for="drive-select">Drive <kbd class="folder-walker-shortcut">D</kbd></label>
-                    <div class="input-group">
-                        <select id="drive-select" class="form-select" accesskey="D" aria-keyshortcuts="Alt+Shift+D" value="@_selectedRoot" @onchange="OnDriveChanged">
-                            @foreach (var drive in _drives)
-                            {
-                                <option value="@drive.RootPath" disabled="@(!drive.IsReady)">@drive.DisplayName</option>
-                            }
-                        </select>
-                        <button type="button"
-                                class="btn btn-outline-secondary"
-                                title="Refresh available drives"
-                                aria-label="Refresh available drives"
-                                accesskey="R"
-                                aria-keyshortcuts="Alt+Shift+R"
-                                @onclick="RefreshDrives">
-                            Refresh <kbd class="folder-walker-shortcut">R</kbd>
-                        </button>
-                    </div>
+    <section class="card mb-3">
+        <div class="card-body">
+            <div class="d-flex flex-wrap align-items-end gap-3">
+                <div class="flex-grow-1" style="min-width: 15rem;">
+                    <label class="form-label fw-semibold" for="folder-filter">Filter folders <kbd class="folder-control-key">1</kbd></label>
+                    <DebounceInput Id="folder-filter" Accesskey="1" Value="@_filter"
+                                   DebounceMilliseconds="300" AutoFocus="true" Placeholder="Type part of a folder name…"
+                                   AriaLabel="Filter folders" CssClass="form-control"
+                                   OnDebounced="OnFilterDebounced" />
                 </div>
-                <div class="col-12 col-md-6">
-                    <label class="form-label fw-semibold" for="folder-search">Folder name or path contains <kbd class="folder-walker-shortcut">T</kbd></label>
-                    <input id="folder-search"
-                           accesskey="T"
-                           aria-keyshortcuts="Alt+Shift+T"
-                           @ref="_searchInput"
-                           class="form-control"
-                           placeholder="For example, Documents or Users Desktop"
-                           value="@_searchText"
-                           @oninput="OnSearchTextChanged"
-                           @onkeydown="HandleSearchKeyDown" />
+                <div style="min-width: 14rem;">
+                    <label class="form-label fw-semibold" for="folder-action">Folder action <kbd class="folder-control-key">2</kbd></label>
+                    <button id="folder-action" type="button" accesskey="2" aria-keyshortcuts="Alt+Shift+2"
+                            class="form-control text-start" title="Alt+Shift+2: Select folder action"
+                            @onclick="ShowActionFilterAsync">
+                        @CurrentActionLabel
+                    </button>
                 </div>
-                <div class="col-12 col-md-2 d-grid">
-                    @if (_isSearching)
+                <button class="btn btn-outline-secondary" type="button" accesskey="3" aria-keyshortcuts="Alt+Shift+3" @onclick="GoUp" disabled="@(!CanGoUp)">Up one level <kbd class="folder-control-key">3</kbd></button>
+                <button class="btn btn-outline-secondary" type="button" accesskey="4" aria-keyshortcuts="Alt+Shift+4" @onclick="ManageStartingLocations">Manage starting locations <kbd class="folder-control-key">4</kbd></button>
+                <button class="btn btn-outline-primary" type="button" accesskey="5" aria-keyshortcuts="Alt+Shift+5" @onclick="GoToLocations">Starting folders <kbd class="folder-control-key">5</kbd></button>
+            </div>
+            @if (!string.IsNullOrWhiteSpace(_currentPath))
+            {
+                <div class="mt-3 small">
+                    <span class="text-secondary">Current location:</span>
+                    <strong class="folder-path">@_currentPath</strong>
+                </div>
+            }
+        </div>
+    </section>
+
+    @if (!string.IsNullOrWhiteSpace(_error))
+    {
+        <div class="alert alert-danger" role="alert">@_error</div>
+    }
+    @if (!string.IsNullOrWhiteSpace(_status))
+    {
+        <div class="alert alert-info py-2" role="status">@_status</div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_emptyFolderPromptPath))
+    {
+        <section class="alert alert-warning" role="alert">
+            <h2 class="h6">This folder has no subfolders</h2>
+            <p class="mb-2">Would you like to open it in File Explorer or search for files in this folder?</p>
+            <p class="small folder-path mb-3">@_emptyFolderPromptPath</p>
+            <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-primary" accesskey="6" aria-keyshortcuts="Alt+Shift+6" @onclick="OpenPromptFolderInExplorer">Open in File Explorer <kbd class="folder-control-key">6</kbd></button>
+                <button type="button" class="btn btn-primary" accesskey="7" aria-keyshortcuts="Alt+Shift+7" @onclick="SearchPromptFolder">Search files here <kbd class="folder-control-key">7</kbd></button>
+                <button type="button" class="btn btn-outline-secondary" @onclick="DismissEmptyFolderPrompt">Cancel</button>
+            </div>
+        </section>
+    }
+
+    @if (_showLocations)
+    {
+        <section class="card mb-3">
+            <div class="card-header fw-semibold">Starting locations</div>
+            <div class="card-body">
+                <div class="row g-2">
+                    @for (var i = 0; i < Math.Min(_locations.Count, AccessKeys.Length); i++)
                     {
-                        <button class="btn btn-outline-secondary" accesskey="X" aria-keyshortcuts="Alt+Shift+X" @onclick="() => CancelSearch()">Cancel <kbd class="folder-walker-shortcut">X</kbd></button>
+                        var location = _locations[i];
+                        var key = AccessKeys[i % AccessKeys.Length];
+                        <div class="col-12 col-md-6 col-xl-4">
+                            <button type="button" class="btn btn-outline-primary w-100 folder-location-button"
+                                    accesskey="@key" aria-keyshortcuts="@($"Alt+Shift+{key}")"
+                                    @onclick="() => ActivateFolder(location.Path)">
+                                <span class="folder-access-key">@key</span>
+                                <span class="fw-semibold">@location.Name</span>
+                                <span class="d-block small folder-path ms-5">@location.Path</span>
+                            </button>
+                        </div>
+                    }
+                </div>
+                @if (_locations.Count == 0)
+                {
+                    <p class="text-secondary mb-0">No valid starting locations were found. Add a folder snippet or restore the default location.</p>
+                }
+            </div>
+        </section>
+    }
+
+    @if (!_showLocations)
+    {
+        <section class="card">
+            <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div class="fw-semibold">Folders</div>
+                <div class="small text-secondary">Green = current level · Blue = one level below</div>
+            </div>
+            <div class="card-body">
+                @if (_entries.Count == 0)
+                {
+                    @if (_isDriveSearchRunning)
+                    {
+                        <p class="text-secondary mb-0" role="status">Searching @_driveSearchRoot for folders matching "@_filter"…</p>
+                    }
+                    else if (_driveSearchPerformed)
+                    {
+                        <p class="text-secondary mb-0">No folders matching "@_filter" were found across @_driveSearchRoot.</p>
+                    }
+                    else if (!string.IsNullOrWhiteSpace(_filter) && !string.IsNullOrWhiteSpace(_currentPath))
+                    {
+                        <p class="text-secondary">No matching folders at this level.</p>
+                        <p>Would you like to search the whole drive instead?</p>
+                        <button type="button" class="btn btn-outline-primary" accesskey="8" aria-keyshortcuts="Alt+Shift+8"
+                                @onclick="SearchWholeDriveAsync" disabled="@_isDriveSearchRunning">
+                            Search whole drive <kbd class="folder-control-key">8</kbd>
+                        </button>
                     }
                     else
                     {
-                        <button class="btn btn-primary"
-                                accesskey="S"
-                                aria-keyshortcuts="Alt+Shift+S"
-                                @onclick="() => SearchAsync()"
-                                disabled="@(!CanSearch)">
-                            Search <kbd class="folder-walker-shortcut">S</kbd>
-                        </button>
+                        <p class="text-secondary mb-0">No matching folders at this level.</p>
                     }
-                </div>
-            </div>
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mt-3">
-                <div>
-                    @if (!string.IsNullOrWhiteSpace(_indexStatusMessage))
-                    {
-                        <div class="small fw-semibold" role="status">@_indexStatusMessage</div>
-                    }
-                    <div class="small text-secondary">The drive index is saved locally. Refresh it after folder changes.</div>
-                </div>
-                <button class="btn btn-outline-secondary"
-                        type="button"
-                        accesskey="I"
-                        aria-keyshortcuts="Alt+Shift+I"
-                        @onclick="() => RefreshIndexAsync()"
-                        disabled="@(_isIndexing || string.IsNullOrWhiteSpace(_selectedRoot))">
-                    Refresh index <kbd class="folder-walker-shortcut">I</kbd>
-                </button>
-            </div>
-            @if (_isIndexing)
-            {
-                <div class="progress mt-2" aria-label="Building folder index">
-                    <div class="progress-bar progress-bar-striped progress-bar-animated" style="width: 100%"></div>
-                </div>
-            }
-
-            <hr class="my-4" />
-            <details>
-                <summary class="fw-semibold" style="cursor: pointer;">
-                    Global excluded locations <span class="small text-secondary fw-normal">(@_excludedPaths.Count custom)</span>
-                </summary>
-                <section aria-label="Global excluded locations" class="pt-3">
-                <p class="small text-secondary mb-2">
-                    These paths are excluded from indexing on every drive. The Recycle Bin, System Volume Information and standard Backup folders are always excluded.
-                </p>
-                <div class="input-group mb-2">
-                    <input class="form-control"
-                           aria-label="Folder path to exclude"
-                           placeholder="For example, D:\Backups"
-                           @bind="_exclusionPathInput"
-                           @bind:event="oninput"
-                           @onkeydown="HandleExclusionKeyDown" />
-                    <button type="button"
-                            class="btn btn-outline-primary"
-                            accesskey="E"
-                            aria-keyshortcuts="Alt+Shift+E"
-                            @onclick="AddExclusion"
-                            disabled="@(_isIndexing || string.IsNullOrWhiteSpace(_exclusionPathInput))">
-                        Exclude folder <kbd class="folder-walker-shortcut">E</kbd>
-                    </button>
-                </div>
-                @if (_excludedPaths.Count == 0)
-                {
-                    <p class="small text-secondary mb-0">No additional locations have been excluded.</p>
                 }
                 else
                 {
-                    <ul class="list-group list-group-flush">
-                        @foreach (var excludedPath in _excludedPaths)
+                    <div class="folder-entry-grid">
+                        @for (var i = 0; i < VisibleEntries.Count; i++)
                         {
-                            <li @key="excludedPath" class="list-group-item d-flex justify-content-between align-items-center gap-2 px-0">
-                                <span class="text-break">@excludedPath</span>
-                                <button type="button"
-                                        class="btn btn-sm btn-outline-danger flex-shrink-0"
-                                        aria-label="@($"Remove exclusion for {excludedPath}")"
-                                        @onclick="() => RemoveExclusion(excludedPath)"
-                                        disabled="@_isIndexing">
-                                    Remove
-                                </button>
-                            </li>
-                        }
-                    </ul>
-                }
-                </section>
-            </details>
-            @if (!_drives.Any(drive => drive.IsReady))
-            {
-                <div class="alert alert-warning mt-3 mb-0">No ready drives were found.</div>
-            }
-        </div>
-    </div>
-
-    @if (!string.IsNullOrWhiteSpace(_errorMessage))
-    {
-        <div class="alert alert-danger" role="alert">@_errorMessage</div>
-    }
-    @if (_selectionConfirmed && !string.IsNullOrWhiteSpace(_selectedFolder))
-    {
-        <div class="alert alert-success" role="status">
-            Selected folder: <span class="fw-semibold text-break">@_selectedFolder</span>
-        </div>
-    }
-
-    @if (_isSearching)
-    {
-        <div class="d-flex align-items-center gap-2 text-secondary mb-3" role="status">
-            <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-            <span>@(_isIndexing ? "Building the drive index…" : "Searching the index…")</span>
-        </div>
-    }
-
-    @if (_searchResults is not null)
-    {
-        <section class="card border-secondary shadow-sm bg-dark text-light folder-walker-results">
-            <div class="card-header bg-dark text-light border-secondary px-4 pt-4">
-                <div class="d-flex justify-content-between align-items-start gap-3">
-                    <div>
-                        <h2 class="h5 mb-1">Results</h2>
-                        <p class="text-secondary mb-0">
-                            @_searchResults.Folders.Count folder(s) found
-                            @if (_searchResults.SkippedFolderCount > 0)
-                            {
-                                <span> · @_searchResults.SkippedFolderCount folder(s) could not be read</span>
-                            }
-                        </p>
-                    </div>
-                    @if (!string.IsNullOrWhiteSpace(_selectedFolder))
-                    {
-                        <button class="btn btn-success flex-shrink-0" accesskey="U" aria-keyshortcuts="Alt+Shift+U" @onclick="UseSelectedFolderAsync">
-                            Use selected folder <kbd class="folder-walker-shortcut">U</kbd>
-                        </button>
-                    }
-                </div>
-            </div>
-            <div class="card-body px-4 pt-2">
-                @if (_searchResults.Folders.Count > 0)
-                {
-                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-                        <span class="small text-secondary">
-                            Showing @(_currentPage * PageSize + 1)–@Math.Min((_currentPage + 1) * PageSize, _searchResults.Folders.Count)
-                            of @_searchResults.Folders.Count
-                        </span>
-                        @if (PageCount > 1)
-                        {
-                            <div class="btn-group" role="group" aria-label="Folder result pages">
-                                <button type="button" class="btn btn-outline-secondary" accesskey="P" aria-keyshortcuts="Alt+Shift+P"
-                                        @onclick="() => ChangePage(-1)" disabled="@(_currentPage == 0)">
-                                    Previous <kbd class="folder-walker-shortcut">P</kbd>
-                                </button>
-                                <button type="button" class="btn btn-outline-secondary" accesskey="G" aria-keyshortcuts="Alt+Shift+G"
-                                        @onclick="() => ChangePage(1)" disabled="@(_currentPage >= PageCount - 1)">
-                                    Next <kbd class="folder-walker-shortcut">G</kbd>
-                                </button>
-                            </div>
+                            var entry = VisibleEntries[i];
+                            var key = AccessKeys[i];
+                            <button @key="entry.Path" type="button"
+                                    class="btn btn-outline-secondary folder-entry @(entry.IsNested ? "nested" : "direct")"
+                                    accesskey="@key" aria-keyshortcuts="@($"Alt+Shift+{key}")"
+                                    title="@entry.Path" @onclick="() => ActivateFolder(entry.Path)">
+                                <span class="folder-access-key">@key</span>
+                                <span class="flex-grow-1 min-w-0">
+                                    <span class="fw-semibold">@entry.Name</span>
+                                    @if (entry.IsNested)
+                                    {
+                                        <span class="badge text-bg-info ms-2">Subfolder</span>
+                                        <span class="d-block small folder-path">@entry.Path</span>
+                                    }
+                                </span>
+                            </button>
                         }
                     </div>
-                }
-
-                @if (_searchResults.Folders.Count == 0)
-                {
-                    <p class="text-secondary py-3 mb-0">No folders matched “@_searchText”.</p>
-                }
-                else
-                {
-                    <div class="d-grid gap-2 folder-walker-result-list">
-                        @for (var i = 0; i < CurrentPageFolders.Count; i++)
-                        {
-                            var index = i;
-                            var folder = CurrentPageFolders[index];
-                            var folderName = System.IO.Path.GetFileName(folder);
-                            <div @key="folder" class="d-flex align-items-stretch gap-2">
-                                @if (index < 9)
-                                {
-                                    var shortcutNumber = index + 1;
-                                    <button type="button"
-                                            class="btn btn-outline-primary flex-shrink-0 folder-result-shortcut"
-                                            accesskey="@shortcutNumber"
-                                            aria-keyshortcuts="@($"Alt+Shift+{shortcutNumber}")"
-                                            aria-label="@($"Select and use folder {shortcutNumber}: {folder}")"
-                                            @onclick="() => SelectAndUseFolderAsync(folder)">
-                                        Select <kbd class="folder-walker-shortcut">@shortcutNumber</kbd>
-                                    </button>
-                                }
-                                else
-                                {
-                                    <span class="flex-shrink-0 folder-result-shortcut-placeholder" aria-hidden="true"></span>
-                                }
-                                <button type="button"
-                                        class="btn btn-outline-secondary flex-shrink-0 folder-result-copy"
-                                        aria-label="@($"Copy folder path: {folder}")"
-                                        @onclick="() => CopyFolderPath(folder)">
-                                    @(string.Equals(_copiedFolderPath, folder, StringComparison.OrdinalIgnoreCase) ? "Copied" : "Copy")
-                                </button>
-                                <button type="button"
-                                        class="btn btn-outline-secondary flex-shrink-0 folder-result-open"
-                                        aria-label="@($"Open folder in File Explorer: {folder}")"
-                                        title="Open in File Explorer"
-                                        @onclick="() => OpenFolderInExplorer(folder)">
-                                    Open
-                                </button>
-                                <button type="button"
-                                        class="list-group-item list-group-item-action text-start py-3 flex-grow-1 folder-result-item @(string.Equals(folder, _selectedFolder, StringComparison.OrdinalIgnoreCase) ? "active" : string.Empty)"
-                                        aria-pressed="@string.Equals(folder, _selectedFolder, StringComparison.OrdinalIgnoreCase)"
-                                        aria-label="@($"Select folder {folderName}")"
-                                        @onclick="() => SelectFolder(folder)">
-                                    <span class="d-block fw-semibold text-break">@HighlightMatches(folderName)</span>
-                                    <span class="d-block small folder-result-path text-break">@HighlightMatches(folder)</span>
-                                </button>
-                            </div>
-                        }
+                    <div class="folder-pagination">
+                        <span class="small text-secondary">Page @(_currentPage + 1) of @PageCount · Showing @(_currentPage * PageSize + 1)–@Math.Min((_currentPage + 1) * PageSize, _entries.Count) of @_entries.Count folders</span>
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-outline-secondary" accesskey="[" aria-keyshortcuts="Alt+Shift+[" @onclick="PreviousPage" disabled="@(_currentPage == 0)">Previous page <kbd class="folder-control-key">[</kbd></button>
+                            <button type="button" class="btn btn-outline-secondary" accesskey="]" aria-keyshortcuts="Alt+Shift+]" @onclick="NextPage" disabled="@(_currentPage >= PageCount - 1)">Next page <kbd class="folder-control-key">]</kbd></button>
+                        </div>
                     </div>
                 }
             </div>
         </section>
     }
+
+    <details class="card mt-3">
+        <summary class="card-header fw-semibold" style="cursor:pointer;">Settings · ignored folders (@_ignoredPaths.Count)</summary>
+        <div class="card-body">
+            <p class="small text-secondary">Ignored paths and their descendants are hidden wherever they occur. System and temporary folders on C: are ignored by default.</p>
+            <div class="input-group mb-2">
+                <input class="form-control" aria-label="Folder path to ignore" placeholder="For example, C:\$Recycle.Bin"
+                       @bind="_ignoreInput" @bind:event="oninput" />
+                <button class="btn btn-outline-primary" type="button" @onclick="AddIgnoredPath" disabled="@string.IsNullOrWhiteSpace(_ignoreInput)">Add ignored path</button>
+            </div>
+            @if (_ignoredPaths.Count > 0)
+            {
+                <ul class="list-group list-group-flush">
+                    @foreach (var path in _ignoredPaths)
+                    {
+                        <li @key="path" class="list-group-item d-flex justify-content-between align-items-center gap-2 px-0">
+                            <span class="folder-path">@path</span>
+                            <button type="button" class="btn btn-sm btn-outline-danger" @onclick="() => RemoveIgnoredPath(path)">Remove</button>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </details>
 </div>
 
+<SelectionModal @ref="_actionSelectionModal" Title="Select Folder Action"
+                Items="@_actionSelectionItems" OnSelected="OnActionSelected" />
+
 @code {
-    [Parameter] public EventCallback<string> FolderSelected { get; set; }
+    [Parameter] public EventCallback<string> SearchFilesRequested { get; set; }
+    [Parameter] public EventCallback StartingLocationsRequested { get; set; }
 
-    private readonly CancellationTokenSource _lifetimeCancellation = new();
-    private ElementReference _searchInput;
-    private const int PageSize = 100;
-    private readonly List<DriveOption> _drives = [];
-    private readonly List<string> _excludedPaths = [];
-    private string _exclusionPathInput = string.Empty;
-    private string? _selectedRoot;
-    private string _searchText = string.Empty;
-    private string? _selectedFolder;
-    private string? _copiedFolderPath;
-    private FolderSearchResult? _searchResults;
-    private CancellationTokenSource? _searchCancellation;
-    private string? _errorMessage;
-    private string? _indexingRoot;
-    private string? _indexStatusMessage;
-    private int _indexedFolderCount;
-    private bool _isIndexing;
-    private bool _isSearching;
-    private bool _selectionConfirmed;
+    private const string DefaultLocation = @"C:\Users\MPhil\source\repos";
+    private static readonly string[] AccessKeys =
+    [
+        "a","s","d","f","g","h","j","k","l","q","w","e","r","t","y","u","i","o","p","z","x","c","v","b","n","m",
+        "@","#","$","%","&","*","+","=","!","?","1","2","3","4","5","6","7","8","9","0"
+    ];
+    private static readonly string[] DefaultIgnoredPaths =
+    [
+        @"C:\$*",
+        @"C:\System Volume Information", @"C:\Windows\Temp"
+    ];
+    private readonly List<FolderLocation> _locations = [];
+    private readonly List<FolderEntry> _entries = [];
+    private const int PageSize = 20;
+    private const int MaxDriveSearchResults = 1000;
+    private const int MaxDriveSearchDirectories = 50000;
     private int _currentPage;
+    private bool _isDriveSearchRunning;
+    private bool _driveSearchPerformed;
+    private string? _driveSearchRoot;
+    private CancellationTokenSource? _driveSearchCancellation;
+    private int PageCount => Math.Max(1, (int)Math.Ceiling(_entries.Count / (double)PageSize));
+    private IReadOnlyList<FolderEntry> VisibleEntries => _entries.Skip(_currentPage * PageSize).Take(PageSize).ToList();
+    private readonly List<string> _ignoredPaths = [];
+    private readonly CancellationTokenSource _lifetime = new();
+    private SelectionModal? _actionSelectionModal;
+    private List<SelectionItem> _actionSelectionItems =
+    [
+        new() { Id = "DrillDown", Label = "Drill down (default)" },
+        new() { Id = "CopyName", Label = "Copy folder name" },
+        new() { Id = "Explore", Label = "Open in File Explorer (select folder)" },
+        new() { Id = "SpeechFileSearch", Label = "Open Speech File Search here" }
+    ];
+    private string CurrentActionLabel => _actionSelectionItems.FirstOrDefault(item => item.Id == _action)?.Label ?? "Drill down (default)";
+    private string _filter = string.Empty;
+    private string _action = "DrillDown";
+    private string? _currentPath;
+    private string? _emptyFolderPromptPath;
+    private string _ignoreInput = string.Empty;
+    private string? _error;
+    private string? _status;
+    private bool _showLocations = true;
+    private bool _disposed;
 
-    private int PageCount => _searchResults is null
-        ? 0
-        : (int)Math.Ceiling(_searchResults.Folders.Count / (double)PageSize);
+    private bool CanGoUp => !string.IsNullOrWhiteSpace(_currentPath) &&
+        !string.Equals(Path.GetDirectoryName(_currentPath.TrimEnd(Path.DirectorySeparatorChar)), _currentPath, StringComparison.OrdinalIgnoreCase) &&
+        !string.IsNullOrWhiteSpace(Path.GetDirectoryName(_currentPath.TrimEnd(Path.DirectorySeparatorChar)));
 
-    private IReadOnlyList<string> CurrentPageFolders => _searchResults is null
-        ? Array.Empty<string>()
-        : _searchResults.Folders.Skip(_currentPage * PageSize).Take(PageSize).ToArray();
-
-    private bool CanSearch =>
-        !string.IsNullOrWhiteSpace(_selectedRoot) &&
-        !string.IsNullOrWhiteSpace(_searchText);
-
-    private RenderFragment HighlightMatches(string value) => builder =>
+    protected override async Task OnInitializedAsync()
     {
-        var searchTerms = _searchText.Split(
-            (char[]?)null,
-            StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        LoadIgnoredPaths();
+        LoadSavedAction();
+        await LoadLocationsAsync();
+        await InvokeAsync(StateHasChanged);
+    }
 
-        if (searchTerms.Length == 0)
+    private async Task LoadLocationsAsync()
+    {
+        _locations.Clear();
+        AddLocation(DefaultLocation, "Repositories");
+        AddLocation(@"C:\", "C: (System drive)");
+
+        // Include ready local and removable volumes. USB hard drives are often
+        // reported by Windows as Fixed rather than Removable, so include both.
+        foreach (var drive in DriveInfo.GetDrives())
         {
-            builder.AddContent(0, value);
+            try
+            {
+                if (!drive.IsReady || drive.DriveType is not (DriveType.Fixed or DriveType.Removable))
+                    continue;
+
+                var label = drive.Name.Equals(@"C:\", StringComparison.OrdinalIgnoreCase)
+                    ? "C: (System drive)"
+                    : $"{drive.Name.TrimEnd(Path.DirectorySeparatorChar)} ({(drive.DriveType == DriveType.Removable ? "Removable drive" : "Local drive")})";
+                AddLocation(drive.RootDirectory.FullName, label);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+            {
+                // Skip drives that become unavailable while locations are being loaded.
+            }
+        }
+
+        try
+        {
+            var snippets = await SnippetService.SearchCustomIntelliSensesAsync(string.Empty, "Not Applicable", "Folders");
+            foreach (var snippet in snippets)
+            {
+                var candidates = new[] { snippet.SendKeysValue, snippet.DisplayValue };
+                var path = candidates.FirstOrDefault(value =>
+                    !string.IsNullOrWhiteSpace(value) && LooksLikePath(value.Trim()));
+                if (path is null) continue;
+                var cleaned = path.Trim().Trim('"');
+                AddLocation(cleaned, string.IsNullOrWhiteSpace(snippet.DisplayValue)
+                    ? Path.GetFileName(cleaned.TrimEnd(Path.DirectorySeparatorChar)) : snippet.DisplayValue);
+            }
+        }
+        catch (Exception exception)
+        {
+            _error = $"Folder locations could not be loaded from snippets: {exception.Message}";
+        }
+    }
+
+    private static bool LooksLikePath(string value) =>
+        Path.IsPathRooted(value) && !value.Contains('\r') && !value.Contains('\n');
+
+    private void AddLocation(string path, string name)
+    {
+        try
+        {
+            var fullPath = Path.GetFullPath(path);
+            if (!Directory.Exists(fullPath) || _locations.Any(x => string.Equals(x.Path, fullPath, StringComparison.OrdinalIgnoreCase)))
+                return;
+            _locations.Add(new FolderLocation(name, fullPath));
+        }
+        catch (Exception exception) when (exception is ArgumentException or IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            // Ignore malformed or unavailable snippet paths.
+        }
+    }
+
+    private void LoadIgnoredPaths()
+    {
+        _ignoredPaths.Clear();
+        _ignoredPaths.AddRange(DefaultIgnoredPaths);
+        try
+        {
+            var file = SettingsFile;
+            if (File.Exists(file))
+            {
+                var saved = System.Text.Json.JsonSerializer.Deserialize<string[]>(File.ReadAllText(file)) ?? [];
+                foreach (var path in saved) AddIgnoredPathCore(path);
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+        {
+            _error = $"Saved ignore settings could not be read: {exception.Message}";
+        }
+    }
+
+    private static string SettingsFile => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "VoiceLauncherBlazor", "folder-walker-settings.json");
+
+    private void SaveIgnoredPaths()
+    {
+        var directory = Path.GetDirectoryName(SettingsFile)!;
+        Directory.CreateDirectory(directory);
+        var custom = _ignoredPaths.Except(DefaultIgnoredPaths, StringComparer.OrdinalIgnoreCase).ToArray();
+        File.WriteAllText(SettingsFile, System.Text.Json.JsonSerializer.Serialize(custom, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
+    }
+
+    private void AddIgnoredPathCore(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return;
+        try
+        {
+            var fullPath = Path.GetFullPath(path.Trim());
+            if (!_ignoredPaths.Contains(fullPath, StringComparer.OrdinalIgnoreCase))
+                _ignoredPaths.Add(fullPath);
+        }
+        catch (Exception exception) when (exception is ArgumentException or IOException or NotSupportedException) { }
+    }
+
+    private void AddIgnoredPath()
+    {
+        try
+        {
+            AddIgnoredPathCore(_ignoreInput);
+            SaveIgnoredPaths();
+            _ignoreInput = string.Empty;
+            RefreshEntries();
+            _error = null;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            _error = $"Ignore settings could not be saved: {exception.Message}";
+        }
+    }
+
+    private void RemoveIgnoredPath(string path)
+    {
+        if (DefaultIgnoredPaths.Contains(path, StringComparer.OrdinalIgnoreCase))
+        {
+            _error = "The built-in system exclusions cannot be removed.";
+            return;
+        }
+        _ignoredPaths.RemoveAll(x => string.Equals(x, path, StringComparison.OrdinalIgnoreCase));
+        try { SaveIgnoredPaths(); RefreshEntries(); _error = null; }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { _error = exception.Message; }
+    }
+
+    private bool IsIgnored(string path)
+    {
+        var fullPath = Path.GetFullPath(path);
+        foreach (var ignored in _ignoredPaths)
+        {
+            if (ignored.EndsWith("*", StringComparison.Ordinal) &&
+                fullPath.StartsWith(ignored[..^1], StringComparison.OrdinalIgnoreCase))
+                return true;
+            var relative = Path.GetRelativePath(ignored, fullPath);
+            if (relative == "." || (!Path.IsPathRooted(relative) && relative != ".." &&
+                !relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal)))
+                return true;
+        }
+        return false;
+    }
+
+    private Task OnFilterDebounced(string value)
+    {
+        CancelDriveSearch();
+        _filter = value ?? string.Empty;
+        _currentPage = 0;
+        _driveSearchPerformed = false;
+        _driveSearchRoot = null;
+        RefreshEntries();
+        return Task.CompletedTask;
+    }
+
+    private async Task SearchWholeDriveAsync()
+    {
+        if (_isDriveSearchRunning || string.IsNullOrWhiteSpace(_currentPath) || string.IsNullOrWhiteSpace(_filter))
+            return;
+
+        var driveRoot = Path.GetPathRoot(_currentPath);
+        if (string.IsNullOrWhiteSpace(driveRoot))
+        {
+            _error = "The drive root could not be determined for this folder.";
             return;
         }
 
-        var position = 0;
-        var sequence = 0;
+        CancelDriveSearch();
+        var searchCancellation = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
+        _driveSearchCancellation = searchCancellation;
+        var cancellationToken = searchCancellation.Token;
+        var searchFilter = _filter;
+        _driveSearchRoot = driveRoot;
+        _driveSearchPerformed = false;
+        _isDriveSearchRunning = true;
+        _entries.Clear();
+        _currentPage = 0;
+        _error = null;
+        _status = null;
 
-        while (position < value.Length)
+        try
         {
-            var nextMatchIndex = -1;
-            string? matchedTerm = null;
+            await InvokeAsync(StateHasChanged);
+            var result = await Task.Run(
+                () => FindFoldersOnDrive(driveRoot, searchFilter, cancellationToken),
+                cancellationToken);
 
-            foreach (var searchTerm in searchTerms)
+            if (cancellationToken.IsCancellationRequested)
+                return;
+
+            _entries.Clear();
+            _entries.AddRange(result.Folders.Select(folder => new FolderEntry(folder.Name, folder.Path, true)));
+            _driveSearchPerformed = true;
+
+            if (result.ResultLimitReached || result.DirectoryLimitReached)
             {
-                var matchIndex = value.IndexOf(searchTerm, position, StringComparison.OrdinalIgnoreCase);
-                if (matchIndex < 0)
-                    continue;
-
-                if (nextMatchIndex < 0 ||
-                    matchIndex < nextMatchIndex ||
-                    (matchIndex == nextMatchIndex && searchTerm.Length > matchedTerm!.Length))
-                {
-                    nextMatchIndex = matchIndex;
-                    matchedTerm = searchTerm;
-                }
+                _status = result.ResultLimitReached
+                    ? $"Showing the first {MaxDriveSearchResults:N0} matches. The result limit was reached."
+                    : $"Showing {result.Folders.Count:N0} matches. The search stopped after checking {MaxDriveSearchDirectories:N0} folders.";
             }
-
-            if (nextMatchIndex < 0)
+            else
             {
-                builder.AddContent(sequence++, value[position..]);
+                _status = $"Drive search complete. Found {result.Folders.Count:N0} matching folders.";
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // A changed filter or navigation cancels the previous drive search.
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            _error = $"The drive could not be searched: {exception.Message}";
+        }
+        finally
+        {
+            if (ReferenceEquals(_driveSearchCancellation, searchCancellation))
+            {
+                _isDriveSearchRunning = false;
+                _driveSearchCancellation.Dispose();
+                _driveSearchCancellation = null;
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+    }
+
+    private (List<(string Name, string Path)> Folders, bool ResultLimitReached, bool DirectoryLimitReached)
+        FindFoldersOnDrive(string driveRoot, string filter, CancellationToken cancellationToken)
+    {
+        var matches = new List<(string Name, string Path)>();
+        var pending = new Stack<string>();
+        pending.Push(driveRoot);
+        var directoriesChecked = 0;
+        var resultLimitReached = false;
+        var directoryLimitReached = false;
+
+        while (pending.Count > 0)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (directoriesChecked >= MaxDriveSearchDirectories)
+            {
+                directoryLimitReached = true;
                 break;
             }
 
-            if (nextMatchIndex > position)
-                builder.AddContent(sequence++, value[position..nextMatchIndex]);
+            var parent = pending.Pop();
+            directoriesChecked++;
 
-            var matchedText = matchedTerm!;
-            builder.OpenElement(sequence++, "mark");
-            builder.AddAttribute(sequence++, "class", "folder-match");
-            builder.AddContent(sequence++, value.Substring(nextMatchIndex, matchedText.Length));
-            builder.CloseElement();
-
-            position = nextMatchIndex + matchedText.Length;
-        }
-    };
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (firstRender)
-            await _searchInput.FocusAsync();
-    }
-
-    protected override void OnInitialized()
-    {
-        _excludedPaths.AddRange(FolderWalker.GetExcludedPaths());
-        RefreshDrives();
-    }
-
-    private async Task HandleExclusionKeyDown(KeyboardEventArgs args)
-    {
-        if (args.Key == "Enter")
-            await AddExclusion();
-    }
-
-    private Task AddExclusion()
-    {
-        var path = _exclusionPathInput.Trim();
-        if (string.IsNullOrWhiteSpace(path) || _isIndexing)
-            return Task.CompletedTask;
-
-        try
-        {
-            var normalizedPath = Path.GetFullPath(path);
-            if (!Directory.Exists(normalizedPath))
+            IEnumerable<string> children;
+            try
             {
-                _errorMessage = "That folder does not exist or is not currently accessible.";
-                return Task.CompletedTask;
+                children = Directory.EnumerateDirectories(parent).ToArray();
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+            {
+                continue;
             }
 
-            if (_excludedPaths.Contains(normalizedPath, StringComparer.OrdinalIgnoreCase))
-                return Task.CompletedTask;
+            foreach (var path in children)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                try
+                {
+                    if (IsIgnored(path))
+                        continue;
 
-            _excludedPaths.Add(normalizedPath);
-            FolderWalker.SaveExcludedPaths(_excludedPaths);
-            _exclusionPathInput = string.Empty;
-            _errorMessage = null;
-            _searchResults = null;
-            _selectedFolder = null;
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or Microsoft.Data.Sqlite.SqliteException)
-        {
-            _errorMessage = $"The exclusion could not be saved: {exception.Message}";
+                    var attributes = File.GetAttributes(path);
+                    if ((attributes & FileAttributes.ReparsePoint) != 0)
+                        continue;
+
+                    var name = Path.GetFileName(path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+                    if (name.Contains(filter, StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (matches.Count >= MaxDriveSearchResults)
+                        {
+                            resultLimitReached = true;
+                            break;
+                        }
+                        matches.Add((name, path));
+                    }
+
+                    pending.Push(path);
+                }
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+                {
+                    // Skip folders that cannot be inspected.
+                }
+            }
+
+            if (resultLimitReached)
+                break;
         }
 
-        return Task.CompletedTask;
+        matches.Sort((a, b) => StringComparer.OrdinalIgnoreCase.Compare(a.Name, b.Name));
+        return (matches, resultLimitReached, directoryLimitReached);
     }
 
-    private Task RemoveExclusion(string path)
+    private void CancelDriveSearch()
     {
-        if (_isIndexing)
-            return Task.CompletedTask;
+        if (_driveSearchCancellation is null)
+            return;
 
-        _excludedPaths.RemoveAll(item => string.Equals(item, path, StringComparison.OrdinalIgnoreCase));
-        try
-        {
-            FolderWalker.SaveExcludedPaths(_excludedPaths);
-            _errorMessage = null;
-            _searchResults = null;
-            _selectedFolder = null;
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or Microsoft.Data.Sqlite.SqliteException)
-        {
-            _errorMessage = $"The exclusion could not be saved: {exception.Message}";
-        }
-
-        return Task.CompletedTask;
+        _driveSearchCancellation.Cancel();
+        _driveSearchCancellation.Dispose();
+        _driveSearchCancellation = null;
+        _isDriveSearchRunning = false;
     }
 
-    private void RefreshDrives()
+    private async Task ShowActionFilterAsync()
     {
-        var previousRoot = _selectedRoot;
-        var discoveredDrives = new List<DriveOption>();
+        if (_actionSelectionModal is not null)
+            await _actionSelectionModal.ShowAsync();
+    }
+
+    private Task OnActionSelected(SelectionItem item)
+    {
+        if (_actionSelectionItems.Any(option => option.Id == item.Id))
+            _action = item.Id;
 
         try
         {
-            foreach (var drive in DriveInfo.GetDrives())
+            Directory.CreateDirectory(Path.GetDirectoryName(ActionSettingsFile)!);
+            File.WriteAllText(ActionSettingsFile, _action);
+            _error = null;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            _error = $"The folder action setting could not be saved: {exception.Message}";
+        }
+
+        return InvokeAsync(StateHasChanged);
+    }
+
+    private static string ActionSettingsFile => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "VoiceLauncherBlazor", "folder-walker-action.txt");
+
+    private void LoadSavedAction()
+    {
+        try
+        {
+            if (!File.Exists(ActionSettingsFile)) return;
+            var saved = File.ReadAllText(ActionSettingsFile).Trim();
+            if (saved is "DrillDown" or "CopyName" or "Explore" or "SpeechFileSearch")
+                _action = saved;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            _error = $"The saved folder action could not be read: {exception.Message}";
+        }
+    }
+
+    private Task ManageStartingLocations() => StartingLocationsRequested.InvokeAsync();
+
+    private void PreviousPage()
+    {
+        if (_currentPage <= 0) return;
+        _currentPage--;
+    }
+
+    private void NextPage()
+    {
+        if (_currentPage >= PageCount - 1) return;
+        _currentPage++;
+    }
+
+    private void GoToLocations()
+    {
+        CancelDriveSearch();
+        _driveSearchPerformed = false;
+        _driveSearchRoot = null;
+        _showLocations = true;
+        _currentPath = null;
+        _filter = string.Empty;
+        _currentPage = 0;
+        _status = null;
+        _error = null;
+        _emptyFolderPromptPath = null;
+    }
+
+    private void GoUp()
+    {
+        if (!CanGoUp) { GoToLocations(); return; }
+        var parent = Directory.GetParent(_currentPath!);
+        if (parent is null) GoToLocations();
+        else NavigateTo(parent.FullName);
+    }
+
+    private void NavigateTo(string path)
+    {
+        try
+        {
+            var fullPath = Path.GetFullPath(path);
+            if (!Directory.Exists(fullPath)) throw new DirectoryNotFoundException("That folder is no longer available.");
+            _currentPath = fullPath;
+            _showLocations = false;
+            _filter = string.Empty;
+            _currentPage = 0;
+            _error = null;
+            _status = null;
+            RefreshEntries();
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            _error = $"The folder could not be opened: {exception.Message}";
+        }
+    }
+
+    private void RefreshEntries()
+    {
+        CancelDriveSearch();
+        _driveSearchPerformed = false;
+        _driveSearchRoot = null;
+        _entries.Clear();
+        _currentPage = Math.Max(0, _currentPage);
+        if (_showLocations || string.IsNullOrWhiteSpace(_currentPath)) return;
+        try
+        {
+            var direct = ReadChildFolders(_currentPath)
+                .Where(x => x.Name.Contains(_filter, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            foreach (var folder in direct)
+                _entries.Add(new FolderEntry(folder.Name, folder.Path, false));
+
+            foreach (var parent in direct)
+            {
+                foreach (var child in ReadChildFolders(parent.Path))
+                {
+                    if (!child.Name.Contains(_filter, StringComparison.OrdinalIgnoreCase)) continue;
+                    if (_entries.Any(x => string.Equals(x.Path, child.Path, StringComparison.OrdinalIgnoreCase))) continue;
+                    _entries.Add(new FolderEntry(child.Name, child.Path, true));
+                }
+            }
+
+            if (_currentPage >= PageCount)
+                _currentPage = PageCount - 1;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            _error = $"Folders could not be listed: {exception.Message}";
+        }
+    }
+
+    private List<(string Name, string Path)> ReadChildFolders(string parent)
+    {
+        var result = new List<(string Name, string Path)>();
+        try
+        {
+            foreach (var path in Directory.EnumerateDirectories(parent))
             {
                 try
                 {
-                    var isReady = drive.IsReady;
-                    var label = !isReady
-                        ? $"{drive.Name} (not ready)"
-                        : string.IsNullOrWhiteSpace(drive.VolumeLabel)
-                            ? drive.Name
-                            : $"{drive.Name} ({drive.VolumeLabel})";
-                    discoveredDrives.Add(new DriveOption(drive.Name, label, isReady));
+                    if (IsIgnored(path)) continue;
+                    var attributes = File.GetAttributes(path);
+                    if ((attributes & FileAttributes.ReparsePoint) != 0) continue;
+                    var name = Path.GetFileName(path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+                    result.Add((name, path));
                 }
-                catch (IOException)
-                {
-                    // Keep a drive visible if it disappears while the list is being populated.
-                    discoveredDrives.Add(new DriveOption(drive.Name, $"{drive.Name} (not ready)", false));
-                }
-                catch (UnauthorizedAccessException)
-                {
-                    // Keep other drives available when one drive cannot be inspected.
-                    discoveredDrives.Add(new DriveOption(drive.Name, $"{drive.Name} (not ready)", false));
-                }
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Security.SecurityException) { }
             }
         }
-        catch (IOException)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Security.SecurityException) { }
+        result.Sort((a, b) => StringComparer.OrdinalIgnoreCase.Compare(a.Name, b.Name));
+        return result;
+    }
+
+    private async Task ActivateFolder(string path)
+    {
+        _error = null;
+        _status = null;
+        try
         {
-            _errorMessage = "The available drives could not be read.";
+            switch (_action)
+            {
+                case "CopyName":
+                    var fullPath = Path.GetFullPath(path);
+                    System.Windows.Forms.Clipboard.SetText(fullPath);
+                    _status = $"Copied folder path: {fullPath}";
+                    break;
+                case "Explore":
+                    var start = new System.Diagnostics.ProcessStartInfo("explorer.exe") { UseShellExecute = true };
+                    start.ArgumentList.Add($"/select,{path}");
+                    System.Diagnostics.Process.Start(start);
+                    _status = "Opened File Explorer with the folder selected.";
+                    break;
+                case "SpeechFileSearch":
+                    await SearchFilesRequested.InvokeAsync(path);
+                    _status = "Opened Speech File Search at the selected folder.";
+                    break;
+                default:
+                    if (ReadChildFolders(path).Count == 0)
+                        _emptyFolderPromptPath = Path.GetFullPath(path);
+                    else
+                        NavigateTo(path);
+                    break;
+            }
         }
-
-        _drives.Clear();
-        _drives.AddRange(discoveredDrives);
-        _drives.Sort((left, right) => StringComparer.OrdinalIgnoreCase.Compare(left.RootPath, right.RootPath));
-
-        _selectedRoot = _drives.FirstOrDefault(drive =>
-            drive.IsReady && string.Equals(drive.RootPath, previousRoot, StringComparison.OrdinalIgnoreCase))?.RootPath
-            ?? _drives.FirstOrDefault(drive => drive.IsReady)?.RootPath;
-
-        if (!string.Equals(previousRoot, _selectedRoot, StringComparison.OrdinalIgnoreCase))
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException or System.ComponentModel.Win32Exception or System.Runtime.InteropServices.ExternalException)
         {
-            _searchResults = null;
-            _selectedFolder = null;
-            _selectionConfirmed = false;
-            _currentPage = 0;
-
-            if (_selectedRoot is not null)
-                _ = EnsureDriveIndexAsync(_selectedRoot);
+            _error = $"The folder action failed: {exception.Message}";
         }
+        await InvokeAsync(StateHasChanged);
     }
 
-    private Task OnSearchTextChanged(ChangeEventArgs args)
+    private void DismissEmptyFolderPrompt() => _emptyFolderPromptPath = null;
+
+    private void OpenPromptFolderInExplorer()
     {
-        var updatedSearchText = args.Value?.ToString() ?? string.Empty;
-        if (string.Equals(_searchText, updatedSearchText, StringComparison.Ordinal))
-            return Task.CompletedTask;
-
-        // Talon can pause while inserting dictated text. Keep input changes lightweight
-        // and wait for Search or Enter before querying and updating the results.
-        _searchText = updatedSearchText;
-        _searchCancellation?.Cancel();
-        _searchCancellation = null;
-        _isSearching = false;
-        _searchResults = null;
-        _selectedFolder = null;
-        _selectionConfirmed = false;
-        _currentPage = 0;
-        _errorMessage = null;
-        return Task.CompletedTask;
-    }
-
-    private Task OnDriveChanged(ChangeEventArgs args)
-    {
-        _selectedRoot = args.Value?.ToString();
-        _searchResults = null;
-        _selectedFolder = null;
-        _selectionConfirmed = false;
-
-        if (_selectedRoot is not null)
-            _ = EnsureDriveIndexAsync(_selectedRoot);
-
-        return CanSearch ? SearchAsync(debounce: true) : Task.CompletedTask;
-    }
-
-    private async Task EnsureDriveIndexAsync(string rootPath, bool forceRefresh = false)
-    {
-        _indexingRoot = rootPath;
-        _isIndexing = true;
-        _indexedFolderCount = 0;
-        _indexStatusMessage = forceRefresh ? "Refreshing the drive index…" : "Checking the saved drive index…";
-        _errorMessage = null;
-
-        var progress = new Progress<FolderWalkerIndexProgress>(update =>
-        {
-            if (_lifetimeCancellation.IsCancellationRequested ||
-                !string.Equals(_selectedRoot, update.RootPath, StringComparison.OrdinalIgnoreCase))
-                return;
-
-            _indexedFolderCount = update.FolderCount;
-            _indexStatusMessage = $"Indexing {update.RootPath}: {_indexedFolderCount:N0} folders found; {update.SkippedFolderCount:N0} inaccessible.";
-            _ = InvokeAsync(StateHasChanged);
-        });
+        var path = _emptyFolderPromptPath;
+        _emptyFolderPromptPath = null;
+        if (string.IsNullOrWhiteSpace(path)) return;
 
         try
         {
-            var summary = await FolderWalker.EnsureIndexAsync(
-                rootPath,
-                progress,
-                _lifetimeCancellation.Token,
-                forceRefresh);
-
-            if (string.Equals(_selectedRoot, rootPath, StringComparison.OrdinalIgnoreCase))
+            var start = new System.Diagnostics.ProcessStartInfo("explorer.exe")
             {
-                _indexedFolderCount = summary.FolderCount;
-                _indexStatusMessage = $"Index ready: {summary.FolderCount:N0} folders · updated {summary.IndexedAtUtc.ToLocalTime():g}";
-            }
+                UseShellExecute = true,
+                ArgumentList = { path }
+            };
+            System.Diagnostics.Process.Start(start);
+            _status = "Opened the folder in File Explorer.";
+            _error = null;
         }
-        catch (OperationCanceledException)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException or System.ComponentModel.Win32Exception)
         {
-            // The window is closing.
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or Microsoft.Data.Sqlite.SqliteException)
-        {
-            if (string.Equals(_selectedRoot, rootPath, StringComparison.OrdinalIgnoreCase))
-                _errorMessage = $"The drive index could not be built: {exception.Message}";
-        }
-        finally
-        {
-            if (string.Equals(_indexingRoot, rootPath, StringComparison.OrdinalIgnoreCase))
-                _isIndexing = false;
+            _error = $"File Explorer could not be opened: {exception.Message}";
         }
     }
 
-    private Task RefreshIndexAsync()
+    private async Task SearchPromptFolder()
     {
-        if (_selectedRoot is null || _isIndexing)
-            return Task.CompletedTask;
+        var path = _emptyFolderPromptPath;
+        _emptyFolderPromptPath = null;
+        if (string.IsNullOrWhiteSpace(path)) return;
 
-        return EnsureDriveIndexAsync(_selectedRoot, forceRefresh: true);
-    }
-
-    private async Task HandleSearchKeyDown(KeyboardEventArgs args)
-    {
-        if (args.Key == "Enter" && CanSearch)
-            await SearchAsync();
-    }
-
-    private async Task SearchAsync(bool debounce = false)
-    {
-        if (!CanSearch)
-            return;
-
-        _searchCancellation?.Cancel();
-        var cancellation = new CancellationTokenSource();
-        _searchCancellation = cancellation;
-        var rootPath = _selectedRoot!;
-        var searchText = _searchText;
-        _isSearching = true;
-        _errorMessage = null;
-        _selectedFolder = null;
-        _selectionConfirmed = false;
-        _currentPage = 0;
-        _searchResults = null;
-
-        try
-        {
-            if (debounce)
-                await Task.Delay(300, cancellation.Token);
-
-            _searchResults = await FolderWalker.SearchAsync(
-                rootPath,
-                searchText,
-                cancellation.Token);
-        }
-        catch (OperationCanceledException)
-        {
-            // A new query or a user cancellation stopped this search.
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or Microsoft.Data.Sqlite.SqliteException)
-        {
-            _errorMessage = exception.Message;
-        }
-        finally
-        {
-            if (ReferenceEquals(_searchCancellation, cancellation))
-            {
-                _isSearching = false;
-                _searchCancellation = null;
-            }
-
-            cancellation.Dispose();
-        }
-    }
-
-    private void CancelSearch()
-    {
-        _errorMessage = "Search cancelled.";
-        _searchCancellation?.Cancel();
-    }
-
-    private void ChangePage(int pageDelta)
-    {
-        _currentPage = Math.Clamp(_currentPage + pageDelta, 0, Math.Max(0, PageCount - 1));
-        _selectedFolder = null;
-        _selectionConfirmed = false;
-    }
-
-    private void SelectFolder(string folderPath)
-    {
-        _selectedFolder = folderPath;
-        _selectionConfirmed = false;
-    }
-
-    private async Task SelectAndUseFolderAsync(string folderPath)
-    {
-        SelectFolder(folderPath);
-        await UseSelectedFolderAsync();
-    }
-
-    private async Task UseSelectedFolderAsync()
-    {
-        if (string.IsNullOrWhiteSpace(_selectedFolder))
-            return;
-
-        await FolderSelected.InvokeAsync(_selectedFolder);
-        _selectionConfirmed = true;
+        await SearchFilesRequested.InvokeAsync(path);
+        _status = "Opened Speech File Search at the selected folder.";
     }
 
     public void Dispose()
     {
-        _lifetimeCancellation.Cancel();
-        _searchCancellation?.Cancel();
-        _lifetimeCancellation.Dispose();
+        if (_disposed) return;
+        _disposed = true;
+        _lifetime.Cancel();
+        CancelDriveSearch();
+        _lifetime.Dispose();
     }
 
-    private void OpenFolderInExplorer(string folderPath)
-    {
-        try
-        {
-            var startInfo = new System.Diagnostics.ProcessStartInfo("explorer.exe")
-            {
-                UseShellExecute = true
-            };
-            startInfo.ArgumentList.Add(folderPath);
-            System.Diagnostics.Process.Start(startInfo);
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException or System.ComponentModel.Win32Exception)
-        {
-            _errorMessage = $"The folder could not be opened in File Explorer: {exception.Message}";
-        }
-    }
-
-    private void CopyFolderPath(string folderPath)
-    {
-        try
-        {
-            System.Windows.Forms.Clipboard.SetText(folderPath);
-            _copiedFolderPath = folderPath;
-            _errorMessage = null;
-        }
-        catch (Exception exception) when (exception is System.Runtime.InteropServices.ExternalException or System.Threading.ThreadStateException or InvalidOperationException)
-        {
-            _errorMessage = $"The folder path could not be copied: {exception.Message}";
-        }
-    }
-
-    private sealed record DriveOption(string RootPath, string DisplayName, bool IsReady);
+    private sealed record FolderLocation(string Name, string Path);
+    private sealed record FolderEntry(string Name, string Path, bool IsNested);
 }

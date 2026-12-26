@@ -17,7 +17,7 @@
             <div class="modal-body">
                 <div class="mb-3">
                     <div class="d-flex gap-2">
-                        <DebounceInput Id="selectionFilterInput" Value="@FilterText" ResetVersion="@_filterResetVersion" DebounceMilliseconds="550" OnInputChanged="OnFilterInputChanged" OnDebounced="OnFilterDebounced" Placeholder="Filter..." AriaLabel="Filter items" CssClass="form-control selection-filter" />
+                        <DebounceInput Id="selectionFilterInput" Value="@FilterText" ResetVersion="@_filterResetVersion" DebounceMilliseconds="550" OnDebounced="OnFilterDebounced" Placeholder="Filter..." AriaLabel="Filter items" CssClass="form-control selection-filter" />
                         <button type="button" class="btn btn-outline-secondary" title="Clear filter" @onclick="ClearFilter">Clear</button>
                     </div>
                 </div>
@@ -94,18 +94,13 @@
         }
     }
 
-    private Task OnFilterInputChanged(string value)
+    private Task OnFilterDebounced(string value)
     {
-        // Track every keystroke, not just debounced values. A new dictated character
-        // invalidates any pending auto-selection based on an earlier partial word.
+        // The input component keeps keystrokes local. Only a stable, debounced
+        // value reaches this component, avoiding a parent render for every character.
         _latestInputValue = value ?? string.Empty;
         _inputRevision++;
         CancelPendingAutoSelection();
-        return Task.CompletedTask;
-    }
-
-    private Task OnFilterDebounced(string value)
-    {
         FilterText = value ?? string.Empty;
         UpdateFilteredItems();
 
