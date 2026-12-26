@@ -424,6 +424,18 @@
 
     private Task ManageStartingLocations() => StartingLocationsRequested.InvokeAsync();
 
+    private void PreviousPage()
+    {
+        if (_currentPage <= 0) return;
+        _currentPage--;
+    }
+
+    private void NextPage()
+    {
+        if (_currentPage >= PageCount - 1) return;
+        _currentPage++;
+    }
+
     private void GoToLocations()
     {
         _showLocations = true;
