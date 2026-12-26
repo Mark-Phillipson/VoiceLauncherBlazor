@@ -40,7 +40,7 @@
                     </select>
                 </div>
                 <button class="btn btn-outline-secondary" type="button" accesskey="3" aria-keyshortcuts="Alt+Shift+3" @onclick="GoUp" disabled="@(!CanGoUp)">Up one level <kbd class="folder-control-key">3</kbd></button>
-                <button class="btn btn-outline-secondary" type="button" accesskey="4" aria-keyshortcuts="Alt+Shift+4" @onclick="GoToLocations">Starting locations <kbd class="folder-control-key">4</kbd></button>
+                <button class="btn btn-outline-secondary" type="button" accesskey="4" aria-keyshortcuts="Alt+Shift+4" @onclick="ManageStartingLocations">Manage starting locations <kbd class="folder-control-key">4</kbd></button>
             </div>
             @if (!string.IsNullOrWhiteSpace(_currentPath))
             {
@@ -160,6 +160,7 @@
 @code {
     [Parameter] public EventCallback<string> FolderSelected { get; set; }
     [Parameter] public EventCallback<string> SearchFilesRequested { get; set; }
+    [Parameter] public EventCallback StartingLocationsRequested { get; set; }
 
     private const string DefaultLocation = @"C:\Users\MPhil\source\repos";
     private static readonly string[] AccessKeys =
@@ -391,6 +392,8 @@
         if (!string.IsNullOrWhiteSpace(_currentPath))
             await FolderSelected.InvokeAsync(_currentPath);
     }
+
+    private Task ManageStartingLocations() => StartingLocationsRequested.InvokeAsync();
 
     private void GoToLocations()
     {
