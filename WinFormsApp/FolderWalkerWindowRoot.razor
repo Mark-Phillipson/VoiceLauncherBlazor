@@ -70,11 +70,11 @@
     {
         <section class="alert alert-warning" role="alert">
             <h2 class="h6">This folder has no subfolders</h2>
-            <p class="mb-2">Would you like to open it in File Explorer or search for files in this folder?</p>
+            <p class="mb-2">Would you like to open it in File Explorer or browse its files here?</p>
             <p class="small folder-path mb-3">@_emptyFolderPromptPath</p>
             <div class="d-flex flex-wrap gap-2">
                 <button type="button" class="btn btn-primary" accesskey="6" aria-keyshortcuts="Alt+Shift+6" @onclick="OpenPromptFolderInExplorer">Open in File Explorer <kbd class="folder-control-key">6</kbd></button>
-                <button type="button" class="btn btn-primary" accesskey="7" aria-keyshortcuts="Alt+Shift+7" @onclick="SearchPromptFolder">Search files here <kbd class="folder-control-key">7</kbd></button>
+                <button type="button" class="btn btn-primary" accesskey="7" aria-keyshortcuts="Alt+Shift+7" @onclick="ShowPromptFolderFiles">Show files here <kbd class="folder-control-key">7</kbd></button>
                 <button type="button" class="btn btn-outline-secondary" @onclick="DismissEmptyFolderPrompt">Cancel</button>
             </div>
         </section>
@@ -923,14 +923,20 @@
         }
     }
 
-    private async Task SearchPromptFolder()
+    private void ShowPromptFolderFiles()
     {
         var path = _emptyFolderPromptPath;
         _emptyFolderPromptPath = null;
         if (string.IsNullOrWhiteSpace(path)) return;
 
-        await SearchFilesRequested.InvokeAsync(path);
-        _status = "Opened Speech File Search at the selected folder.";
+        _currentPath = path;
+        _showLocations = false;
+        _showFiles = true;
+        _filter = string.Empty;
+        _filePage = 0;
+        _error = null;
+        _status = null;
+        RefreshFiles();
     }
 
     public void Dispose()
