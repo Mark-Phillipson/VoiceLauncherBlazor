@@ -158,11 +158,6 @@ internal sealed class SpeechFileSearchWindowForm : Form
 
         var window = new FolderWalkerWindowForm();
         _folderWalkerWindow = window;
-        window.FolderSelected += (_, args) =>
-        {
-            selection.TrySetResult(args.FolderPath);
-            window.Close();
-        };
         window.SearchFilesRequested += (_, args) =>
         {
             selection.TrySetResult(args.FolderPath);
