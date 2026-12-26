@@ -2,19 +2,18 @@
 
 Issue [#71](https://github.com/Mark-Phillipson/VoiceLauncherBlazor/issues/71). An independent, in-process VSIX for **Visual Studio on Windows**, tested with Visual Studio 2026. It draws hats, runs a supported subset of Cursorless voice commands through Talon—including selection, editing, formatting, number, and breakpoint commands—and also provides a keyboard-accessible selection dialog.
 
-## Current package version — 0.11.0
+## Development update — 10 December 2026
 
-The current VSIX manifest/package version is **0.11.0**. The implementation includes the command support completed for [issue #71](https://github.com/Mark-Phillipson/VoiceLauncherBlazor/issues/71) and merged in [PR #124](https://github.com/Mark-Phillipson/VoiceLauncherBlazor/pull/124).
+The Issue #71 implementation has been merged into `main` (PR [#108](https://github.com/Mark-Phillipson/VoiceLauncherBlazor/pull/108)). This section describes the current implementation and distinguishes features that have been manually exercised from those still awaiting acceptance testing.
 
-- **Selection:** `take` replaces the selection set; `append` adds a target; `append pre` / `append post` add carets at its boundaries; `give` removes intersecting targets from the selection set.
-- **Line editing:** `break` splits a line at the target and preserves indentation; `drop` / `float` insert an empty line before / after the target without moving the existing selection.
-- **Debugging:** `break point` toggles a native Visual Studio line breakpoint on the target line. The existing selection is preserved. `break point token` is not implemented.
-- **Numbers:** `increment` / `decrement` update numbers in the target, preserving formatting such as leading zeroes, decimal places, and numeric underscores where possible. Dotted version strings are handled as version components.
-- **Casing:** `proper` (title case), `mountain` (uppercase), and `valley` (lowercase) use the supported Cursorless `executeCommand` casing operations. Unrelated command IDs are refused.
-- **Other supported behavior:** `replace` is supported for formatter customizations, alongside the existing Cursorless actions, scopes, pairs, code captures, Talon integration, and native Visual Studio snippet sessions described below.
-- **Verification:** the user confirmed that all 162 Cursorless tests passed and the implemented commands worked in Visual Studio after the PR was merged.
+- **HTML and Razor captures:** Visual Studio's `HTML`, `HTMLX`, `HTMLProjection`, and Razor content types are recognised. The markup scanner provides element, start/end tag, both-tags, interior, name, attribute, key/value, comment, and text-fragment captures. The `HTMLProjection` recognition fixes the Visual Studio 2026 content-type issue that previously caused HTML files to be treated as plaintext.
+- **JavaScript and TypeScript captures:** JavaScript, TypeScript, JSX, and TSX content types are recognised. The lightweight lexical scanner provides captures for strings, comments, delimiter interiors, object maps, arrays, collection keys/items, calls, functions, arrow functions, and classes. Language IDs are retained so snippet selection can distinguish the languages.
+- **Editing actions:** `drink` / `pour` create a line before/after a target; `clone` duplicates a target; paired-delimiter `wrap` is supported; `indent` / `dedent` use Visual Studio's indentation settings; `comment` and `block comment` invoke Visual Studio's native language-aware commands; and `join` joins target lines.
+- **Scrolling:** `scrollToTop`, `scrollToCenter`, and `scrollToBottom` are implemented without moving the caret or changing the selection. The centre-scrolling behaviour has been manually confirmed. Hat refresh at the very top and bottom of large documents remains intermittent and is a known limitation.
+- **Community snippets:** The extension consumes the language-specific snippet body resolved by Talon from the community `.snippet` definitions; it does not maintain a second snippet catalogue. Simple numbered/named placeholders and the final cursor stop are translated into native Visual Studio snippet fields, with Tab/Shift+Tab navigation. Choice lists, transforms, nested placeholder expressions, insertion before/after another target, and snippet wrappers are not supported. The snippet implementation and its new tests still need a fresh Debug build and manual acceptance testing.
+- **Manual verification:** HTML/Razor captures, JavaScript captures, centre scrolling, indent/dedent, line comments, block comments, and line joining have been confirmed in the Visual Studio experimental instance. The top/bottom hat-refresh issue remains open.
 
-This is an implementation and test status, not a claim that every command in the upstream Cursorless grammar is supported. See [Limits](#limits) for unsupported areas and the known scrolling limitation.
+The implementation uses a lightweight HTML markup scanner and JavaScript lexical scanner because these Visual Studio editors do not expose Roslyn syntax trees. These scanners are deliberately not full HTML5 or ECMAScript parsers.
 
 ## Demo video
 
@@ -29,7 +28,7 @@ This is an implementation and test status, not a claim that every command in the
 ## Current behavior
 
 - Hats cover **visible text in all text-document editors**, including CSS, XML/project files, Markdown, and plain text. Horizontal scrolling, wrapping, and outlining determine which characters can receive hats. Designer/binary views are not text editors.
-- C# code uses **Roslyn lexical token spans**, without surrounding trivia. Other file types use language-neutral words and individual punctuation characters; this is not syntax-aware CSS/XML parsing. Letters, digits, underscores, and Unicode combining marks stay together; hyphens and dots are separate targets.
+- C# code uses **Roslyn lexical token spans**, without surrounding trivia. HTML/Razor and JavaScript/TypeScript use the targeted captures described above. Other file types use language-neutral words and individual punctuation characters rather than full language parsers. Letters, digits, underscores, and Unicode combining marks stay together; hyphens and dots are separate targets.
 - **C# strings have individual word hats and an opening-quote hat for the whole string.** Ordinary, verbatim, raw, UTF-8, and interpolated strings are supported. Interpolation expressions retain their C# token targets. Word hats select source spans, not decoded runtime values; escape sequences are not separate words and remain available through the whole-string target. Empty strings still have a quote hat. If the opening quote is offscreen, only visible word hats appear. Whole-string quote targeting is C#-specific; other file types use the generic word/punctuation behavior.
 - Character keys are **case-sensitive**: a hat on `A` is distinct from one on `a`. The selection dialog accepts the actual character, and the Talon bridge uses the character exactly as your alphabet sends it (`Alpha -> A`, `Act -> a`); the extension does not alter the user's alphabet.
 - Longer tokens receive priority when marks are scarce. Single-character tokens normally receive hats, but are omitted first when marks run out. A warning reports the omitted count; no duplicate/ambiguous mark is displayed.
