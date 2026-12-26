@@ -34,6 +34,7 @@
                         <option value="DrillDown">Drill down (default)</option>
                         <option value="CopyName">Copy folder name</option>
                         <option value="Explore">Open in File Explorer (select folder)</option>
+                        <option value="SpeechFileSearch">Open Speech File Search here</option>
                     </select>
                 </div>
                 <button class="btn btn-outline-secondary" type="button" @onclick="GoUp" disabled="@(!CanGoUp)">Up one level</button>
@@ -154,6 +155,7 @@
 
 @code {
     [Parameter] public EventCallback<string> FolderSelected { get; set; }
+    [Parameter] public EventCallback<string> SearchFilesRequested { get; set; }
 
     private const string DefaultLocation = @"C:\Users\MPhil\source\repos";
     private static readonly string[] AccessKeys =
@@ -371,7 +373,7 @@
         {
             if (!File.Exists(ActionSettingsFile)) return;
             var saved = File.ReadAllText(ActionSettingsFile).Trim();
-            if (saved is "DrillDown" or "CopyName" or "Explore")
+            if (saved is "DrillDown" or "CopyName" or "Explore" or "SpeechFileSearch")
                 _action = saved;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
@@ -495,6 +497,10 @@
                     start.ArgumentList.Add($"/select,{path}");
                     System.Diagnostics.Process.Start(start);
                     _status = "Opened File Explorer with the folder selected.";
+                    break;
+                case "SpeechFileSearch":
+                    await SearchFilesRequested.InvokeAsync(path);
+                    _status = "Opened Speech File Search at the selected folder.";
                     break;
                 default:
                     NavigateTo(path);
