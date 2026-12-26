@@ -747,15 +747,15 @@ namespace WinFormsApp
                 }
                 else
                 {
-                if (_speechFileSearchWindow.WindowState == FormWindowState.Minimized)
-                    _speechFileSearchWindow.WindowState = FormWindowState.Normal;
+                    if (_speechFileSearchWindow.WindowState == FormWindowState.Minimized)
+                        _speechFileSearchWindow.WindowState = FormWindowState.Normal;
 
-                if (!_speechFileSearchWindow.Visible)
-                    _speechFileSearchWindow.Show();
+                    if (!_speechFileSearchWindow.Visible)
+                        _speechFileSearchWindow.Show();
 
-                _speechFileSearchWindow.BringToFront();
-                _speechFileSearchWindow.Activate();
-                return;
+                    _speechFileSearchWindow.BringToFront();
+                    _speechFileSearchWindow.Activate();
+                    return;
                 }
             }
 
