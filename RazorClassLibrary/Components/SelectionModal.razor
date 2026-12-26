@@ -98,10 +98,11 @@
     {
         // The input component keeps keystrokes local. Only a stable, debounced
         // value reaches this component, avoiding a parent render for every character.
-        _latestInputValue = value ?? string.Empty;
+        var stableValue = value ?? string.Empty;
+        _latestInputValue = stableValue;
         _inputRevision++;
         CancelPendingAutoSelection();
-        FilterText = value ?? string.Empty;
+        FilterText = stableValue;
         UpdateFilteredItems();
 
         if (FilteredItems.Count != 1)
@@ -116,7 +117,7 @@
         _autoSelectCts = new CancellationTokenSource();
 
         // Keep the debounce input event free while waiting for remaining dictated characters.
-        _ = TryAutoSelectAsync(only, value, revisionAtDebounce, _autoSelectCts.Token);
+        _ = TryAutoSelectAsync(only, stableValue, revisionAtDebounce, _autoSelectCts.Token);
         return Task.CompletedTask;
     }
 
