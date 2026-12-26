@@ -17,7 +17,7 @@ internal sealed class SpeechFileSearchWindowForm : Form
     private FolderWalkerWindowForm? _folderWalkerWindow;
     private TaskCompletionSource<string?>? _folderSelection;
 
-    public SpeechFileSearchWindowForm()
+    public SpeechFileSearchWindowForm(string? initialSearchRoot = null)
     {
         Text = "Speech File Search";
         StartPosition = FormStartPosition.CenterScreen;
@@ -51,7 +51,8 @@ internal sealed class SpeechFileSearchWindowForm : Form
             new Dictionary<string, object?>
             {
                 ["RequestFolderAsync"] = (Func<Task<string?>>)RequestFolderAsync,
-                ["SelectFileAsync"] = (Func<string, bool, Task<string>>)SelectFileAsync
+                ["SelectFileAsync"] = (Func<string, bool, Task<string>>)SelectFileAsync,
+                ["InitialSearchRoot"] = initialSearchRoot
             });
 
         var webViewHost = new Panel
