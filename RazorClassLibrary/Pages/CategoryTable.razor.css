@@ -134,3 +134,17 @@ input.form-checkbox {
     border: 3px solid #318b8b !important;
 }
 
+
+
+/* Numbered category shortcuts: high-contrast keycaps with clear separation. */
+.layout-as-cards .category-shortcut-key {
+    display: inline-block;
+    margin-right: 0.5rem;
+    padding: 0.15rem 0.45rem;
+    border-radius: 0.25rem;
+    background-color: #212529;
+    color: #f8f9fa;
+    border: 1px solid #495057;
+    line-height: 1.2;
+    vertical-align: middle;
+}

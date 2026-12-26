@@ -87,11 +87,18 @@
                         </label>
                     </div>
                     <div class="form-check form-switch">
-                        <input class="form-check-input" type="checkbox" id="autoFilterToggle" @bind="AutoFilterByCurrentApp" disabled="@IsLoading" accesskey="@(IsActive ? "u" : null)" />
+                        <input class="form-check-input" type="checkbox" id="autoFilterToggle" checked="@AutoFilterByCurrentApp" @onchange="OnAutoFilterChanged" disabled="@IsLoading" accesskey="@(IsActive ? "u" : null)" />
                         <label class="form-check-label" for="autoFilterToggle">
                             <span >A<u>u</u>to</span>
                         </label>
                     </div>
+                    @if (AutoFilterByCurrentApp)
+                    {
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="showGlobalCommandsToggle" checked="@ShowGlobalCommands" @onchange="OnShowGlobalCommandsChanged" disabled="@IsLoading" />
+                            <label class="form-check-label" for="showGlobalCommandsToggle">Show global</label>
+                        </div>
+                    }
                     <div class="form-check form-switch">
                         <input class="form-check-input" type="checkbox" id="showFullCardsToggle" @bind="ShowFullCards" disabled="@IsLoading" accesskey="@(IsActive ? "l" : null)" />
                         <label class="form-check-label" for="showFullCardsToggle">
@@ -116,13 +123,15 @@
         </div>
     }
     
+    @if (!AutoFilterByCurrentApp)
+    {
     <!-- Repository Breakdown (Collapsible) -->
     <div class="tvcs-panel mb-3">
         <div class="d-flex align-items-center">
             <h6 class="mb-0 me-2">Repository breakdown (click to filter):</h6>
             <button class="btn btn-sm btn-outline-secondary" @onclick="ToggleRepositoryPanel" aria-expanded="@RepositoryPanelExpanded" aria-controls="repositoryPanelContent" title="@(RepositoryPanelExpanded ? "Collapse" : "Expand")" accesskey="@(IsActive ? "1" : null)">
                 @((RepositoryPanelExpanded ? "◀ Collapse" : "▶ Expand"))
-                <kbd class="bg-danger">1</kbd>
+                <kbd class="tvcs-shortcut-key ms-2">1</kbd>
             </button>
         </div>
         @if (RepositoryPanelExpanded && RepositoryCounts != null && RepositoryCounts.Any())
@@ -151,7 +160,7 @@
             <strong class="me-2">Filters</strong>
             <button class="btn btn-sm btn-outline-secondary" @onclick="ToggleFilterPanel" aria-expanded="@FilterPanelExpanded" aria-controls="filterPanelContent" title="@(FilterPanelExpanded ? "Collapse" : "Expand")" accesskey="@(IsActive ? "2" : null)">
                 @((FilterPanelExpanded ? "◀ Collapse" : "▶ Expand"))
-                <kbd class="bg-light">2</kbd>
+                <kbd class="tvcs-shortcut-key ms-2">2</kbd>
             </button>
             @if (!FilterPanelExpanded && !string.IsNullOrWhiteSpace(AppliedFiltersSummary))
             {
@@ -371,6 +380,7 @@
             </form>
         }
     </div>
+    }
 
     <div>
         @if (IsLoading)
@@ -397,9 +407,17 @@
                     These are random results for learning purposes.
                 </div>
             }
+            @if (AutoFilterByCurrentApp && !string.IsNullOrEmpty(GetCommandPageStatus()))
+            {
+                <div class="small text-muted mb-2" role="status">@GetCommandPageStatus() · Automatically advances every 5 minutes.</div>
+            }
             <div class="row" aria-label="Search Results">
                 @foreach (var cmd in GetDisplayedCommands())
                 {
+                    @if (GetCommandSectionHeading(cmd) is string sectionHeading)
+                    {
+                        <div class="col-12"><h5 class="mt-2 mb-3">@sectionHeading</h5></div>
+                    }
                     <div class="@(IsBlazorHybrid ? "col-12 col-sm-6 col-md-4 col-lg-3 hybrid-results-col mb-3" : "col-12 col-lg-6 col-xl-4 mb-3")">                        
                         <div class="card @(IsBlazorHybrid ? "h-auto" : "h-110") @(IsInFocusMode() ? "focused" : "")" tabindex="0" @onclick="() => FocusOnCommand(cmd)" style="cursor: pointer;" title="Click to focus on this command">                            
                             @if (AutoFilterByCurrentApp) 

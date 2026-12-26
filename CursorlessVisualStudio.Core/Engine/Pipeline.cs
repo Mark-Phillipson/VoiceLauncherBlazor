@@ -147,28 +147,32 @@ namespace CursorlessVisualStudio.Core.Engine
             this.hats = hats;
         }
 
-        public IReadOnlyList<Target> Process(JObject target)
+        public IReadOnlyList<Target> Process(JObject target) => Process(target, expandUntypedEmpty: true);
+
+        public IReadOnlyList<Target> ProcessOriginal(JObject target) => Process(target, expandUntypedEmpty: false);
+
+        private IReadOnlyList<Target> Process(JObject target, bool expandUntypedEmpty)
         {
             switch (Json.Text(target["type"]))
             {
-                case "list": return ((JArray)target["elements"]!).OfType<JObject>().SelectMany(Process).ToList();
-                case "range": return ProcessRange(target);
-                case "primitive": return ProcessPrimitive(target);
+                case "list": return ((JArray)target["elements"]!).OfType<JObject>().SelectMany(item => Process(item, expandUntypedEmpty)).ToList();
+                case "range": return ProcessRange(target, expandUntypedEmpty);
+                case "primitive": return ProcessPrimitive(target, expandUntypedEmpty);
                 // The selections, as in the destination of "bring air". No modifiers apply.
                 case "implicit": return state.Selections.Select(selection => Target.Implicit(selection.Range, selection.IsReversed)).ToList();
                 default: throw new NotSupportedException($"'{Json.Text(target["type"]) ?? "?"}' targets are not supported in Visual Studio yet.");
             }
         }
 
-        private IReadOnlyList<Target> ProcessRange(JObject target)
+        private IReadOnlyList<Target> ProcessRange(JObject target, bool expandUntypedEmpty)
         {
             if (Json.Text(target["rangeType"]) != "continuous")
                 throw new NotSupportedException($"'{Json.Text(target["rangeType"])}' ranges are not supported in Visual Studio yet.");
             var anchor = (JObject)target["anchor"]!;
             if (Json.Text(anchor["type"]) != "primitive")
                 throw new NotSupportedException("Ranges starting from the current selection without a mark are not supported yet.");
-            var anchors = ProcessPrimitive(anchor);
-            var actives = ProcessPrimitive((JObject)target["active"]!);
+            var anchors = ProcessPrimitive(anchor, expandUntypedEmpty);
+            var actives = ProcessPrimitive((JObject)target["active"]!, expandUntypedEmpty);
             if (anchors.Count != actives.Count)
                 throw new CursorlessCommandException("Error", "AnchorTargets and activeTargets lengths don't match");
             var excludeAnchor = (bool)target["excludeAnchor"]!;
@@ -177,13 +181,13 @@ namespace CursorlessVisualStudio.Core.Engine
                 Ranges.FromAnchorToActive(state.Document, start, actives[index], excludeAnchor, excludeActive)).ToList();
         }
 
-        private IReadOnlyList<Target> ProcessPrimitive(JObject target)
+        private IReadOnlyList<Target> ProcessPrimitive(JObject target, bool expandUntypedEmpty)
         {
             // Modifiers arrive in reverse spoken order. Stages are built before the mark is resolved,
             // so an unsupported modifier is reported even when the mark is missing.
             var stages = ((JArray)target["modifiers"]!).OfType<JObject>().Reverse()
                 .Select(modifier => Modifiers.Create(modifier, state.Document, state.LanguageId, state.Captures)).ToList();
-            stages.Add(Modifiers.ContainingTokenIfUntypedEmpty(state.Document, state.LanguageId));
+            if (expandUntypedEmpty) stages.Add(Modifiers.ContainingTokenIfUntypedEmpty(state.Document, state.LanguageId));
             IReadOnlyList<Target> targets = Mark((JObject)target["mark"]!);
             var multiple = targets.Count > 1;
             foreach (var stage in stages)

@@ -1,3 +1,21 @@
+# Cursorless Visual Studio 0.10.0
+
+Publisher: Mark Phillipson
+
+## Highlights
+
+- Adds selection actions: `append`, `append pre`, `append post`, and `give`.
+- Adds line editing actions: `break`, `drop`, and `float`.
+- Adds native Visual Studio line breakpoints with `break point`.
+- Adds `increment` and `decrement`, preserving numeric formatting where possible, including dotted version components.
+- Adds `proper`, `mountain`, and `valley` casing commands and supports Cursorless `replace` for formatter customizations.
+- Includes regression coverage for the new command behavior and numeric formatting.
+
+## Verification
+
+- The user confirmed all 162 Cursorless tests passed and the implemented commands worked in Visual Studio.
+
+---
 # Cursorless Visual Studio 0.9.0
 
 Publisher: MSP Systems  

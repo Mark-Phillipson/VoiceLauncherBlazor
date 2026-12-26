@@ -143,6 +143,11 @@ namespace CursorlessVisualStudio
             var result = CursorlessEngine.Execute(command.Command,
                 new EditorState(document, selections, languageId, captures), hats);
 
+            if (result.ToggleLineBreakpointLines != null)
+            {
+                ExecuteToggleLineBreakpoints(result.ToggleLineBreakpointLines);
+                return;
+            }
             if (result.ToggleLineCommentRanges != null)
             {
                 ExecuteToggleLineComment(result.ToggleLineCommentRanges);
@@ -221,6 +226,27 @@ namespace CursorlessVisualStudio
             if (contentType.IsOfType("LESS")) return "less";
             if (contentType.IsOfType("CSS")) return "css";
             return "plaintext";
+        }
+
+        /// <summary>Toggles native Visual Studio line breakpoints on the requested target lines.</summary>
+        private void ExecuteToggleLineBreakpoints(IReadOnlyList<int> lines)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            var dte = ServiceProvider.GlobalProvider.GetService(typeof(EnvDTE.DTE)) as EnvDTE.DTE
+                ?? throw new InvalidOperationException("Visual Studio's automation service is unavailable.");
+            var broker = view.GetMultiSelectionBroker();
+            var originalSelections = broker.AllSelections.ToList();
+            foreach (var lineNumber in lines.OrderByDescending(line => line))
+            {
+                var snapshot = view.TextBuffer.CurrentSnapshot;
+                if (lineNumber < 0 || lineNumber >= snapshot.LineCount)
+                    throw new InvalidOperationException("The breakpoint target line is no longer available.");
+                view.VisualElement.Focus();
+                view.Caret.MoveTo(snapshot.GetLineFromLineNumber(lineNumber).Start);
+                dte.ExecuteCommand("Debug.ToggleBreakpoint");
+            }
+            if (originalSelections.Count > 0)
+                broker.SetSelectionRange(originalSelections, originalSelections[0]);
         }
 
         /// <summary>Runs Visual Studio's language-aware line-comment command on the requested line runs.</summary>

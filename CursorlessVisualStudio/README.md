@@ -1,6 +1,6 @@
-# Cursorless Visual Studio prototype
+# Cursorless Visual Studio 
 
-Issue [#71](https://github.com/Mark-Phillipson/VoiceLauncherBlazor/issues/71). An independent, in-process VSIX for **Visual Studio 2026 on Windows**. It draws hats, runs a growing subset of Cursorless voice commands through Talon (`take`, `chuck`, `change`, `pre`, `post` on hats, lists, ranges, and text scopes such as `line` and `sub`), and also provides a keyboard-accessible selection dialog.
+Issue [#71](https://github.com/Mark-Phillipson/VoiceLauncherBlazor/issues/71). An independent, in-process VSIX for **Visual Studio on Windows**, tested with Visual Studio 2026. It draws hats, runs a supported subset of Cursorless voice commands through Talon—including selection, editing, formatting, number, and breakpoint commands—and also provides a keyboard-accessible selection dialog.
 
 ## Development update — 10 December 2026
 
@@ -52,6 +52,20 @@ dotnet build .\CursorlessVisualStudio\CursorlessVisualStudio.slnx --configuratio
 
 Output: [bin/Debug/net48/CursorlessVisualStudio.vsix](bin/Debug/net48/CursorlessVisualStudio.vsix).
 
+For a Marketplace package, build **Release** instead:
+
+```powershell
+dotnet build .\CursorlessVisualStudio\CursorlessVisualStudio.slnx --configuration Release
+```
+
+The package is written to `CursorlessVisualStudio\bin\Release\net48\CursorlessVisualStudio.vsix`. The manifest version is in [source.extension.vsixmanifest](source.extension.vsixmanifest); increment it before each Marketplace update. Update [RELEASE_NOTES.md](RELEASE_NOTES.md), then upload the Release VSIX to the existing [Visual Studio Marketplace publisher listing](https://marketplace.visualstudio.com/manage). The listing metadata and images are in the manifest and `Assets/`; use the release notes and license when completing the Marketplace version details.
+
+To run the complete isolated test suite:
+
+```powershell
+dotnet test .\CursorlessVisualStudio\CursorlessVisualStudio.slnx --configuration Debug
+```
+
 The host targets .NET Framework 4.8, with portable token logic in [CursorlessVisualStudio.Core](../CursorlessVisualStudio.Core). The VSIX and its portable engine are deliberately excluded from `VoiceLauncherBlazor.sln`. The dedicated `CursorlessVisualStudio.slnx` contains the VSIX, portable engine, and the isolated `CursorlessVisualStudio.Tests` project. This keeps Cursorless builds and tests independent of the VoiceLauncherBlazor application solution.
 
 The project follows the installed SDK-style VSIX template, using explicit VSSDK targets and pinned 17.14 SDK/build tools for compatibility with the available public NuGet packages in this repository setup.
@@ -100,8 +114,12 @@ With Talon, the [community](https://github.com/talonhub/community) repository, a
 - Relative scopes: `chuck next line`, `take previous token`, `take next two tokens`, `take two lines` (this line and the next), `take next round`. From inside a pair, `next pair` skips the pairs nested inside it. A number needs a scope after it: `take line air and next two` is not Cursorless grammar, and Talon rejects it.
 - C# code scopes, from Roslyn: `funk`, `state`, `arg`, `arg list`, `call`, `callee`, `class`, `name`, `type`, `value`, `item`, `key`, `map`, `list`, `branch`, `condition`, `if state`, `lambda`, `attribute`, `comment`, and `string`. They work with every action, modifier, and ordinal above: `chuck funk`, `change arg`, `take state`, `take every arg`, `bring name air`, `take inside funk`, `chuck next state`, `take condition`. `item` also finds comma-separated items in any brackets or on a line with commas, in every file type.
 - `bring`, `move`, and `swap`: `bring air` (to the cursor), `bring air to bat`, `bring line air after bat` (bat is inferred to be a line too), `bring air and bat to cap`, `move air before bat`, `swap air with bat`. Inserted lines take the target's indentation and the file's line endings.
-- Editing actions: `drink` / `pour` create an editable line before / after a target; `clone` duplicates a target; `round wrap`, `curly wrap`, and other paired-delimiter forms wrap a target; `indent` / `dedent` add or remove one indentation level on each target line, using the Visual Studio tab/space and indentation-size settings; `comment` toggles line comments and `block comment` toggles block comments using Visual Studio's native language-aware commands; `join` joins the target line to the following line, or joins every line in a multi-line target.
-- Snippets: `snip if`, `snip class`, and other community snippet phrases insert the language-specific `.snippet` definition already resolved by Talon. The Visual Studio Talon context supplies `code.language` from the active file extension (C#, Razor/HTML, JavaScript, TypeScript, CSS/SCSS, SQL, JSON, Python, and Markdown), allowing the community snippet list to offer the matching definitions. Visual Studio's native snippet fields provide editable placeholders and the final cursor stop; Tab and Shift+Tab navigate the fields. The Visual Studio Talon integration maps the community `snip next` command to Tab. No separate Visual Studio snippet catalogue is maintained.
+- Selection actions: `take [target]` replaces the current selection set; `append [target]` adds the target selection while retaining existing selections; `append pre [target]` and `append post [target]` add carets immediately before and after the target; `give [target]` removes intersecting targets from the current selection set without editing the document; `break [target]` splits the line at the start of the target and carries the existing indentation onto the new line.
+- Debugging: `break point [target]` toggles a native Visual Studio line breakpoint on each target's containing line (for example, `break point air`). The existing editor selection is preserved. `break point token` is not implemented.
+- Numbers: `increment [target]` and `decrement [target]` change every number in the target by one; decimal values between -1 and 1 change by 0.1. Leading zeroes, decimal places, and numeric underscores are preserved where possible. For example, `increment five` changes `5` to `6`.
+- Editing actions: `drink` / `pour` create an editable line before / after a target; `drop` / `float` insert an empty line before / after a target without moving the current selection; `clone` duplicates a target; `round wrap`, `curly wrap`, and other paired-delimiter forms wrap a target; `indent` / `dedent` add or remove one indentation level on each target line, using the Visual Studio tab/space and indentation-size settings; `comment` toggles line comments and `block comment` toggles block comments using Visual Studio's native language-aware commands; `join` joins the target line to the following line, or joins every line in a multi-line target.
+- Reformatting: Cursorless `executeCommand` supports the VS Code casing commands used by the existing Talon definitions: `proper [target]` (title case), `mountain [target]` (uppercase), and `valley [target]` (lowercase). Other `executeCommand` IDs and command arguments are refused. The Cursorless `replace` action is also supported for formatter customizations that produce replacement text.
+- Snippets: `snip if`, `snip class`, and other community snippet phrases insert the language-specific `.snippet` definition already resolved by Talon. The Visual Studio Talon context supplies `code.language` from the active file extension (C#, Razor/HTML, JavaScript, TypeScript, CSS/SCSS, SQL, JSON, Python, and Markdown), allowing the community snippet list to offer the matching definitions. Visual Studio's native snippet fields provide editable placeholders and the final cursor stop; Tab and Shift+Tab navigate the fields; Tab commits the session after the final placeholder. The Visual Studio Talon integration maps the community `snip next` command to Tab. No separate Visual Studio snippet catalogue is maintained.
 - Inheritance as in Cursorless: `chuck line air and bat` removes both lines
 - `toggle hats`
 
@@ -170,13 +188,12 @@ dotnet test .\CursorlessVisualStudio.Tests\CursorlessVisualStudio.Tests.csproj -
 
 Manual checks: select `A` versus `a`, scroll vertically/horizontally, toggle wrapping/outlining, edit/undo, switch documents, change zoom/theme, toggle hats, and close/reopen views. Check that document contents and dirty state are unchanged by hats/selection. A 100 ms p95 refresh target is a goal, not a measured guarantee from a single status-bar timing.
 
-### Version 0.9.0 (2026-12-01)
+### Version 0.10.0 (2026-12-25)
 
-- Debug VSIX build: zero warnings/errors; all **100** focused xUnit tests passed.
-- Scope fixtures: **all 269** of upstream's C# scope fixtures pass, plus 43 plain-text ones (312 in total), with none failing.
-- Recorded fixtures: **544** of 3,016 pass (up from 508), **0** fail; text-based `item` unlocked the extra ones.
-- Bring, move, and swap verified by voice by the user.
-- **Not yet verified in a running IDE:** C# code scopes by voice.
+- Implemented the additional selection, line-editing, breakpoint, numeric, and casing actions documented above.
+- Corrected numeric formatting, including decimal values, underscores, leading zeroes, and dotted version strings.
+- The user confirmed all **162 Cursorless tests passed** and the implemented commands worked in Visual Studio.
+- This version is packaged as VSIX manifest version **0.10.0**.
 
 ### Version 0.8.0 (2026-12-01)
 

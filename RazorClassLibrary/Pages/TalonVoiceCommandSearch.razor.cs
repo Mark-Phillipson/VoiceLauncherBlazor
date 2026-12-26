@@ -383,7 +383,8 @@ namespace RazorClassLibrary.Pages
             var aliases = ApplicationMappingService?.GetAliases(selectedApplication)
                 ?? new List<string> { selectedApplication };
 
-            return (command.Application ?? string.Empty)
+            return (AutoFilterByCurrentApp && IsGlobalCommand(command)) ||
+                (command.Application ?? string.Empty)
                 .Split(',', StringSplitOptions.RemoveEmptyEntries)
                 .Select(application => application.Trim())
                 .Any(application =>
@@ -428,8 +429,30 @@ namespace RazorClassLibrary.Pages
         public Dictionary<string, int> RepositoryCounts { get; set; } = new();
         private bool _isLoadingFilters = false; private CancellationTokenSource? _searchCancellationTokenSource;
         private Timer? _refreshTimer;
+        private Timer? _commandCycleTimer;
+        private const int GlobalCommandsPerPage = 12;
+        private const int CommandsPerPage = 25;
+
+        // When global commands are hidden, all 25 slots are used for application
+        // commands. When they are shown, the page is split 13 application / 12 global.
+        private int ApplicationCommandsPerPage => ShowGlobalCommands
+            ? CommandsPerPage - GlobalCommandsPerPage
+            : CommandsPerPage;
+        private int _commandPageIndex;
 
         public bool AutoFilterByCurrentApp { get; set; } = false;
+
+        // Global commands are hidden in Auto mode so application commands get priority.
+        public bool ShowGlobalCommands { get; set; } = false;
+
+        protected async Task OnShowGlobalCommandsChanged(ChangeEventArgs e)
+        {
+            ShowGlobalCommands = e.Value is bool enabled
+                ? enabled
+                : bool.TryParse(e.Value?.ToString(), out var parsed) && parsed;
+            _commandPageIndex = 0;
+            await InvokeAsync(StateHasChanged);
+        }
         /// <summary>
         /// Toggles displaying full card body or just header
         /// </summary>
@@ -457,6 +480,51 @@ namespace RazorClassLibrary.Pages
                 a.IndexOf(processName, StringComparison.OrdinalIgnoreCase) >= 0 ||
                 processName.IndexOf(a, StringComparison.OrdinalIgnoreCase) >= 0);
             return partial;
+        }
+
+        protected async Task OnAutoFilterChanged(ChangeEventArgs e)
+        {
+            AutoFilterByCurrentApp = e.Value is bool enabled
+                ? enabled
+                : bool.TryParse(e.Value?.ToString(), out var parsed) && parsed;
+
+            _commandPageIndex = 0;
+
+            if (AutoFilterByCurrentApp)
+            {
+                var processName = WindowsService?.GetActiveProcessName() ?? string.Empty;
+                CurrentApplication = processName;
+                var mappedApplication = MapProcessToApplication(processName);
+                if (!string.IsNullOrWhiteSpace(mappedApplication))
+                {
+                    SelectedApplication = mappedApplication;
+                }
+
+                _lastAutoFilteredAppName = processName;
+                _lastAutoRefreshedAppName = processName;
+            }
+
+            await OnSearch();
+            await InvokeAsync(StateHasChanged);
+        }
+
+        public string GetAutoFilterDiagnostics()
+        {
+            var commands = _allCommandsCache ?? Results ?? new List<TalonVoiceCommand>();
+            var applicationValues = commands
+                .Where(command => !string.IsNullOrWhiteSpace(command.Application))
+                .SelectMany(command => command.Application!.Split(',', StringSplitOptions.RemoveEmptyEntries))
+                .Select(value => value.Trim())
+                .Where(value => !string.Equals(value, "global", StringComparison.OrdinalIgnoreCase))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(value => value, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            var matchingCount = commands.Count(command =>
+                !IsGlobalCommand(command) && MatchesSelectedApplication(command));
+
+            var sampleValues = applicationValues.Take(8);
+            return $"App matches: {matchingCount} · Stored app values: {(applicationValues.Count == 0 ? "none" : string.Join(", ", sampleValues))}";
         }
 
         // For list display functionality
@@ -520,6 +588,7 @@ namespace RazorClassLibrary.Pages
             // start auto-refresh every 30 seconds
             StartAutoRefresh();
             // System.Diagnostics.Debug.WriteLine("Auto-refresh timer started (30s interval)");
+            StartCommandCycling();
 
             // initial application name
             CurrentApplication = WindowsService?.GetActiveProcessName() ?? string.Empty;
@@ -552,6 +621,24 @@ namespace RazorClassLibrary.Pages
                 await InvokeAsync(() => { CurrentApplication = appName; StateHasChanged(); });
             }, null, TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(5));
         }
+        private void StartCommandCycling()
+        {
+            // Auto mode rotates through 25-command pages every five minutes.
+            _commandCycleTimer = new Timer(async _ =>
+            {
+                if (!AutoFilterByCurrentApp || IsLoading || Results == null || Results.Count <= CommandsPerPage)
+                {
+                    return;
+                }
+
+                await InvokeAsync(() =>
+                {
+                    AdvanceCommandPage();
+                    StateHasChanged();
+                });
+            }, null, TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(5));
+        }
+
         protected override async Task OnParametersSetAsync()
         {
             // System.Diagnostics.Debug.WriteLine($"OnParametersSetAsync - InitialSearchTerm: '{InitialSearchTerm}'");
@@ -790,6 +877,7 @@ namespace RazorClassLibrary.Pages
         }
         public async Task OnSearch()
         {
+            _commandPageIndex = 0;
             // System.Diagnostics.Debug.WriteLine($"OnSearch called - SearchTerm: '{SearchTerm}', Length: {SearchTerm?.Length}");
 
             // Cancel any existing search operation
@@ -1074,9 +1162,15 @@ namespace RazorClassLibrary.Pages
                         }
                         else
                         {
-                            Results = OrderCommandsAlphabetically(filteredCommands)
-                                .Take(maxResults)
-                                .ToList();
+                            // Prioritise application commands before applying the result limit.
+                            Results = AutoFilterByCurrentApp
+                                ? filteredCommands
+                                    .OrderBy(IsGlobalCommand)
+                                    .ThenBy(command => command.Command, StringComparer.OrdinalIgnoreCase)
+                                    .ToList()
+                                : OrderCommandsAlphabetically(filteredCommands)
+                                    .Take(maxResults)
+                                    .ToList();
                         }
                     }
                 }
@@ -1629,13 +1723,91 @@ namespace RazorClassLibrary.Pages
         /// <summary>
         /// Gets the commands to display based on focus mode
         /// </summary>
+        public bool IsGlobalCommand(TalonVoiceCommand command)
+        {
+            var applications = (command.Application ?? string.Empty)
+                .Split(',', StringSplitOptions.RemoveEmptyEntries)
+                .Select(application => application.Trim())
+                .Where(application => !string.IsNullOrWhiteSpace(application))
+                .ToList();
+
+            // A command is global only when every application token is global.
+            // Some imported commands can carry both a global token and an app-specific
+            // token; treating any occurrence of "global" as global hides the app command.
+            return applications.Count > 0 &&
+                applications.All(application =>
+                    string.Equals(application, "global", StringComparison.OrdinalIgnoreCase));
+        }
+
+        public List<TalonVoiceCommand> GetDisplayedGlobalCommands()
+        {
+            var commands = (Results ?? new List<TalonVoiceCommand>()).Where(IsGlobalCommand).ToList();
+            if (!AutoFilterByCurrentApp) return commands;
+            var pageCount = Math.Max(1, (int)Math.Ceiling(commands.Count / (double)GlobalCommandsPerPage));
+            return commands.Skip((_commandPageIndex % pageCount) * GlobalCommandsPerPage).Take(GlobalCommandsPerPage).ToList();
+        }
+
+        public List<TalonVoiceCommand> GetDisplayedApplicationCommands()
+        {
+            var commands = (Results ?? new List<TalonVoiceCommand>())
+                .Where(command => !IsGlobalCommand(command) && MatchesSelectedApplication(command))
+                .ToList();
+            if (!AutoFilterByCurrentApp) return commands;
+            var pageCount = Math.Max(1, (int)Math.Ceiling(commands.Count / (double)ApplicationCommandsPerPage));
+            return commands.Skip((_commandPageIndex % pageCount) * ApplicationCommandsPerPage).Take(ApplicationCommandsPerPage).ToList();
+        }
+
         public List<TalonVoiceCommand> GetDisplayedCommands()
         {
             if (_isFocusMode && _focusedCommand != null)
-            {
                 return new List<TalonVoiceCommand> { _focusedCommand };
+
+            if (!AutoFilterByCurrentApp)
+                return Results ?? new List<TalonVoiceCommand>();
+
+            var applicationCommands = GetDisplayedApplicationCommands();
+            return ShowGlobalCommands
+                ? applicationCommands.Concat(GetDisplayedGlobalCommands()).ToList()
+                : applicationCommands;
+        }
+
+        public string? GetCommandSectionHeading(TalonVoiceCommand command)
+        {
+            if (!AutoFilterByCurrentApp) return null;
+            if (ShowGlobalCommands && GetDisplayedGlobalCommands().FirstOrDefault() == command) return "Global commands";
+            if (GetDisplayedApplicationCommands().FirstOrDefault() == command) return $"{(string.IsNullOrWhiteSpace(SelectedApplication) ? "Application" : SelectedApplication)} commands";
+            return null;
+        }
+
+        public void AdvanceCommandPage()
+        {
+            if (!AutoFilterByCurrentApp)
+            {
+                _commandPageIndex = 0;
+                return;
             }
-            return Results ?? new List<TalonVoiceCommand>();
+
+            var globalCount = (Results ?? new List<TalonVoiceCommand>()).Count(IsGlobalCommand);
+            var applicationCount = (Results ?? new List<TalonVoiceCommand>()).Count(command => !IsGlobalCommand(command) && MatchesSelectedApplication(command));
+            var applicationPages = (int)Math.Ceiling(applicationCount / (double)ApplicationCommandsPerPage);
+            var globalPages = ShowGlobalCommands
+                ? (int)Math.Ceiling(globalCount / (double)GlobalCommandsPerPage)
+                : 0;
+            var pageCount = Math.Max(applicationPages, globalPages);
+            _commandPageIndex = pageCount <= 1 ? 0 : (_commandPageIndex + 1) % pageCount;
+        }
+
+        public string GetCommandPageStatus()
+        {
+            var globalCount = (Results ?? new List<TalonVoiceCommand>()).Count(IsGlobalCommand);
+            var applicationCount = (Results ?? new List<TalonVoiceCommand>()).Count(command => !IsGlobalCommand(command) && MatchesSelectedApplication(command));
+            var applicationPages = (int)Math.Ceiling(applicationCount / (double)ApplicationCommandsPerPage);
+            var globalPages = ShowGlobalCommands
+                ? (int)Math.Ceiling(globalCount / (double)GlobalCommandsPerPage)
+                : 0;
+            var pageCount = Math.Max(applicationPages, globalPages);
+            if (pageCount <= 1) return string.Empty;
+            return $"Showing page {_commandPageIndex + 1} of {pageCount} · {globalCount} global and {applicationCount} application commands";
         }
 
         /// <summary>
@@ -1651,6 +1823,7 @@ namespace RazorClassLibrary.Pages
             _searchCancellationTokenSource?.Cancel();
             _searchCancellationTokenSource?.Dispose();
             _refreshTimer?.Dispose();
+            _commandCycleTimer?.Dispose();
         }
 
         /// <summary>

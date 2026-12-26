@@ -26,6 +26,136 @@ namespace TestProjectxUnit.Cursorless
         }
 
         [Fact]
+        public void Append_AddsTargetToExistingSelections()
+        {
+            var document = new TextDocument("first second");
+            var existing = new Selection(new Position(0, 0), new Position(0, 5));
+            var result = Run("addSelection", Hat("default", "s"), document,
+                new Hats { ["default.s"] = Span(0, 6, 0, 12) }, existing);
+
+            Assert.Equal(new[] { existing, new Selection(new Position(0, 6), new Position(0, 12)) }, result.Selections);
+            Assert.Equal(document.Text, result.Document.Text);
+            Assert.Empty(result.Edits);
+            Assert.Equal(Span(0, 6, 0, 12), Assert.Single(result.ThatTargets!).ContentRange);
+        }
+
+        [Theory]
+        [InlineData("addSelectionBefore", 6)]
+        [InlineData("addSelectionAfter", 12)]
+        public void AppendBeforeOrAfter_AddsCaretAtTargetBoundary(string action, int position)
+        {
+            var document = new TextDocument("first second");
+            var existing = new Selection(new Position(0, 0), new Position(0, 5));
+            var result = Run(action, Hat("default", "s"), document,
+                new Hats { ["default.s"] = Span(0, 6, 0, 12) }, existing);
+
+            var expectedCaret = new Selection(new Position(0, position), new Position(0, position));
+            Assert.Equal(new[] { existing, expectedCaret }, result.Selections);
+            Assert.Equal(document.Text, result.Document.Text);
+            Assert.Empty(result.Edits);
+            Assert.Equal(Span(0, 6, 0, 12), Assert.Single(result.ThatTargets!).ContentRange);
+        }
+
+        [Fact]
+        public void AppendList_AddsEveryTargetAfterExistingSelectionsInTargetOrder()
+        {
+            var document = new TextDocument("first second third");
+            var existing = new Selection(new Position(0, 0), new Position(0, 5));
+            var target = new JObject
+            {
+                ["type"] = "list",
+                ["elements"] = new JArray(Hat("default", "t"), Hat("default", "s"))
+            };
+            var result = Run("addSelection", target, document,
+                new Hats { ["default.t"] = Span(0, 13, 0, 18), ["default.s"] = Span(0, 6, 0, 12) },
+                existing);
+
+            Assert.Equal(new[]
+            {
+                existing,
+                new Selection(new Position(0, 13), new Position(0, 18)),
+                new Selection(new Position(0, 6), new Position(0, 12)),
+            }, result.Selections);
+            Assert.Equal(2, result.ThatTargets!.Count);
+        }
+
+        [Fact]
+        public void Give_RemovesMatchingTargetFromCurrentSelections()
+        {
+            var document = new TextDocument("first second third");
+            var first = new Selection(new Position(0, 0), new Position(0, 5));
+            var second = new Selection(new Position(0, 6), new Position(0, 12));
+            var third = new Selection(new Position(0, 13), new Position(0, 18));
+            var result = Run("deselect", Hat("default", "s"), document,
+                new Hats { ["default.s"] = Span(0, 6, 0, 12) }, first, second, third);
+
+            Assert.Equal(new[] { first, third }, result.Selections);
+            Assert.Equal(document.Text, result.Document.Text);
+            Assert.Empty(result.Edits);
+            Assert.Equal(Span(0, 6, 0, 12), Assert.Single(result.ThatTargets!).ContentRange);
+        }
+
+        [Fact]
+        public void GiveList_RemovesEveryMatchingTargetFromCurrentSelections()
+        {
+            var document = new TextDocument("first second third");
+            var first = new Selection(new Position(0, 0), new Position(0, 5));
+            var second = new Selection(new Position(0, 6), new Position(0, 12));
+            var third = new Selection(new Position(0, 13), new Position(0, 18));
+            var target = new JObject
+            {
+                ["type"] = "list",
+                ["elements"] = new JArray(Hat("default", "t"), Hat("default", "s"))
+            };
+            var result = Run("deselect", target, document,
+                new Hats { ["default.t"] = Span(0, 13, 0, 18), ["default.s"] = Span(0, 6, 0, 12) },
+                first, second, third);
+
+            Assert.Equal(new[] { first }, result.Selections);
+            Assert.Equal(2, result.ThatTargets!.Count);
+        }
+
+        [Fact]
+        public void Break_SplitsAtTargetAndKeepsTheOriginalSelection()
+        {
+            var document = new TextDocument("// bbb aaa");
+            var selection = new Selection(new Position(0, 0), new Position(0, 0));
+            var result = Run("breakLine", Hat("default", "a"), document,
+                new Hats { ["default.a"] = Span(0, 7, 0, 10) }, selection);
+
+            Assert.Equal("// bbb\naaa", result.Document.Text);
+            Assert.Equal(selection, Assert.Single(result.Selections));
+            Assert.Equal(Span(1, 0, 1, 3), Assert.Single(result.ThatTargets!).ContentRange);
+            Assert.Single(result.Edits);
+        }
+
+        [Fact]
+        public void Break_OnIndentedCrlfLine_PreservesIndentationAndLineEnding()
+        {
+            var document = new TextDocument("    alpha beta\r\n");
+            var result = Run("breakLine", Hat("default", "b"), document,
+                new Hats { ["default.b"] = Span(0, 10, 0, 14) });
+
+            Assert.Equal("    alpha\r\n    beta\r\n", result.Document.Text);
+            Assert.Equal(Span(1, 4, 1, 8), Assert.Single(result.ThatTargets!).ContentRange);
+        }
+
+        [Fact]
+        public void BreakPoint_TogglesTheContainingLineAndPreservesSelectionAndDocument()
+        {
+            var document = new TextDocument("first line\r\nsecond target line\r\nthird line");
+            var selection = new Selection(new Position(0, 2), new Position(0, 5));
+            var result = Run("toggleLineBreakpoint", Hat("default", "t"), document,
+                new Hats { ["default.t"] = Span(1, 7, 1, 13) }, selection);
+
+            Assert.Equal(document.Text, result.Document.Text);
+            Assert.Empty(result.Edits);
+            Assert.Equal(selection, Assert.Single(result.Selections));
+            Assert.Equal(new[] { 1 }, result.ToggleLineBreakpointLines);
+            Assert.Equal(Span(1, 0, 1, 18), Assert.Single(result.ThatTargets!).ContentRange);
+        }
+
+        [Fact]
         public void Chuck_LastTokenOnCrlfLine_KeepsTheLineBreak()
         {
             var document = new TextDocument("int value;\r\nreturn value;\r\n");
@@ -34,6 +164,7 @@ namespace TestProjectxUnit.Cursorless
 
             Assert.Equal("int value;\r\nreturn;\r\n", result.Document.Text);
             Assert.Equal(new Selection(new Position(1, 7), new Position(1, 7)), Assert.Single(result.Selections));
+            Assert.Equal("RawSelectionTarget", Assert.Single(result.ThatTargets!).TypeName);
             var edit = Assert.Single(result.Edits);
             Assert.Equal(Span(1, 6, 1, 12), edit.Range);
         }
@@ -249,6 +380,77 @@ namespace TestProjectxUnit.Cursorless
             Assert.Equal(selection, Assert.Single(result.Selections));
             Assert.Equal(new Position(1, 0), result.ScrollPosition);
             Assert.Equal(alignment, result.ScrollAlignment);
+        }
+
+        [Theory]
+        [InlineData("editor.action.transformToLowercase", "HELLO World", "hello world")]
+        [InlineData("editor.action.transformToUppercase", "Hello world", "HELLO WORLD")]
+        [InlineData("editor.action.transformToTitlecase", "hELLO, wORLD", "Hello, World")]
+        public void ExecuteCommand_TransformsTheResolvedTarget(string commandId, string source, string expected)
+        {
+            var document = new TextDocument(source);
+            var command = new JObject
+            {
+                ["version"] = 7,
+                ["action"] = new JObject
+                {
+                    ["name"] = "executeCommand",
+                    ["commandId"] = commandId,
+                    ["target"] = Hat("default", "h")
+                }
+            };
+            var result = CursorlessEngine.Execute(command,
+                new EditorState(document, new[] { new Selection(new Position(0, 0), new Position(0, 0)) }),
+                new Hats { ["default.h"] = Span(0, 0, 0, source.Length) });
+
+            Assert.Equal(expected, result.Document.Text);
+            Assert.Equal(new Selection(new Position(0, 0), new Position(0, 0)), Assert.Single(result.Selections));
+            Assert.Equal(expected, result.Document.GetText(Assert.Single(result.ThatTargets!).ContentRange));
+            Assert.Single(result.Edits);
+        }
+
+        [Fact]
+        public void ExecuteCommand_CanKeepTheTransformedTargetSelectedWhenRequested()
+        {
+            var command = new JObject
+            {
+                ["version"] = 7,
+                ["action"] = new JObject
+                {
+                    ["name"] = "executeCommand",
+                    ["commandId"] = "editor.action.transformToUppercase",
+                    ["options"] = new JObject { ["restoreSelection"] = false },
+                    ["target"] = Hat("default", "h")
+                }
+            };
+            var result = CursorlessEngine.Execute(command,
+                new EditorState(new TextDocument("hello"), new[] { new Selection(new Position(0, 0), new Position(0, 0)) }),
+                new Hats { ["default.h"] = Span(0, 0, 0, 5) });
+
+            Assert.Equal("HELLO", result.Document.Text);
+            Assert.Equal(new Selection(new Position(0, 0), new Position(0, 5)), Assert.Single(result.Selections));
+        }
+
+        [Fact]
+        public void ExecuteCommand_RefusesUnrelatedCommands()
+        {
+            var command = new JObject
+            {
+                ["version"] = 7,
+                ["action"] = new JObject
+                {
+                    ["name"] = "executeCommand",
+                    ["commandId"] = "workbench.action.files.save",
+                    ["target"] = Hat("default", "a")
+                }
+            };
+            var state = new EditorState(new TextDocument("a"),
+                new[] { new Selection(new Position(0, 0), new Position(0, 0)) });
+
+            var exception = Assert.Throws<NotSupportedException>(() =>
+                CursorlessEngine.Execute(command, state, new Hats { ["default.a"] = Span(0, 0, 0, 1) }));
+
+            Assert.Contains("workbench.action.files.save", exception.Message);
         }
 
         private static JObject Relative(string scopeType, int offset, int length, string direction) => new()

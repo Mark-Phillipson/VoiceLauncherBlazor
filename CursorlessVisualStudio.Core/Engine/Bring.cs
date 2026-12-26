@@ -43,19 +43,20 @@ namespace CursorlessVisualStudio.Core.Engine
         public string InsertionDelimiter => Target.InsertionDelimiter;
         public bool IsRaw => Target.IsRaw;
 
-        public DestinationEdit ConstructChangeEdit(string text)
+        public DestinationEdit ConstructChangeEdit(string text, bool skipIndentation = false)
         {
             if (InsertionMode == "to")
                 return new DestinationEdit(new TextEdit(Target.ContentRange, text), (range, _) => range);
 
             var position = InsertionPosition();
-            var editText = indentation + text;
+            var appliedIndentation = skipIndentation ? string.Empty : indentation;
+            var editText = appliedIndentation + text;
             editText = isBefore ? editText + InsertionDelimiter : InsertionDelimiter + editText;
             return new DestinationEdit(new TextEdit(new Range(position, position), editText, isReplace: InsertionMode == "after"),
                 (range, after) =>
                 {
                     // Find the inserted text itself, between the indentation and delimiter.
-                    var start = after.OffsetAt(range.Start) + indentation.Length;
+                    var start = after.OffsetAt(range.Start) + appliedIndentation.Length;
                     if (!isBefore) start += DelimiterLength(after);
                     return new Range(after.PositionAt(start), after.PositionAt(start + text.Length));
                 });
