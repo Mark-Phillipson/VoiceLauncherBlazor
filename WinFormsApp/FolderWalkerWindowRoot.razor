@@ -150,8 +150,8 @@
                             </div>
                         </div>
                     }
-                    <button type="button" class="btn btn-outline-secondary mt-3" accesskey="9" aria-keyshortcuts="Alt+Shift+9" @onclick="ShowFolders">
-                        Back to folders <kbd class="folder-control-key">9</kbd>
+                    <button type="button" class="btn btn-outline-secondary mt-3" accesskey="0" aria-keyshortcuts="Alt+Shift+0" @onclick="ShowFolders">
+                        Back to folders <kbd class="folder-control-key">0</kbd>
                     </button>
                 }
                 else if (_entries.Count == 0)
@@ -179,8 +179,8 @@
                     }
                     @if (!_isDriveSearchRunning)
                     {
-                        <button type="button" class="btn btn-outline-primary mt-3" accesskey="8" aria-keyshortcuts="Alt+Shift+8" @onclick="ShowFiles">
-                            Show files in this folder <kbd class="folder-control-key">8</kbd>
+                        <button type="button" class="btn btn-outline-primary mt-3" accesskey="9" aria-keyshortcuts="Alt+Shift+9" @onclick="ShowFiles">
+                            Show files in this folder <kbd class="folder-control-key">9</kbd>
                         </button>
                     }
                 }
@@ -762,6 +762,8 @@
         _driveSearchPerformed = false;
         _driveSearchRoot = null;
         _showLocations = true;
+        _showFiles = false;
+        _files.Clear();
         _currentPath = null;
         _filter = string.Empty;
         _currentPage = 0;
@@ -786,6 +788,8 @@
             if (!Directory.Exists(fullPath)) throw new DirectoryNotFoundException("That folder is no longer available.");
             _currentPath = fullPath;
             _showLocations = false;
+            _showFiles = false;
+            _files.Clear();
             _filter = string.Empty;
             _currentPage = 0;
             _error = null;
