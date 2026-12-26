@@ -146,8 +146,8 @@
                     <div class="folder-pagination">
                         <span class="small text-secondary">Page @(_currentPage + 1) of @PageCount · Showing @(_currentPage * PageSize + 1)–@Math.Min((_currentPage + 1) * PageSize, _entries.Count) of @_entries.Count folders</span>
                         <div class="d-flex gap-2">
-                            <button type="button" class="btn btn-outline-secondary" accesskey="[" aria-keyshortcuts="Alt+Shift+[" title="Alt+Shift+[: Previous page" @onclick="PreviousPage" disabled="@(_currentPage == 0)">Previous page <kbd class="folder-control-key">[</kbd></button>
-                            <button type="button" class="btn btn-outline-secondary" accesskey="]" aria-keyshortcuts="Alt+Shift+]" title="Alt+Shift+]: Next page" @onclick="NextPage" disabled="@(_currentPage >= PageCount - 1)">Next page <kbd class="folder-control-key">]</kbd></button>
+                            <button type="button" class="btn btn-outline-secondary" accesskey="[" aria-keyshortcuts="Alt+Shift+[" @onclick="PreviousPage" disabled="@(_currentPage == 0)">Previous page <kbd class="folder-control-key">[</kbd></button>
+                            <button type="button" class="btn btn-outline-secondary" accesskey="]" aria-keyshortcuts="Alt+Shift+]" @onclick="NextPage" disabled="@(_currentPage >= PageCount - 1)">Next page <kbd class="folder-control-key">]</kbd></button>
                         </div>
                     </div>
                 }
