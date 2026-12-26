@@ -30,7 +30,7 @@
                 <div class="flex-grow-1" style="min-width: 15rem;">
                     <label class="form-label fw-semibold" for="folder-filter">Filter folders <kbd class="folder-control-key">1</kbd></label>
                     <DebounceInput Id="folder-filter" Accesskey="1" Value="@_filter"
-                                   DebounceMilliseconds="300" Placeholder="Type part of a folder name…"
+                                   DebounceMilliseconds="300" AutoFocus="true" Placeholder="Type part of a folder name…"
                                    AriaLabel="Filter folders" CssClass="form-control"
                                    OnDebounced="OnFilterDebounced" />
                 </div>
