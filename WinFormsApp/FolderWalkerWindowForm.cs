@@ -66,7 +66,6 @@ internal sealed class FolderWalkerWindowForm : Form
             "#app",
             new Dictionary<string, object?>
             {
-                ["FolderSelected"] = EventCallback.Factory.Create<string>(this, RaiseFolderSelected),
                 ["SearchFilesRequested"] = EventCallback.Factory.Create<string>(this, RaiseSearchFilesRequested),
                 ["StartingLocationsRequested"] = EventCallback.Factory.Create(this, RaiseStartingLocationsRequested)
             });
@@ -80,12 +79,8 @@ internal sealed class FolderWalkerWindowForm : Form
         Controls.Add(webViewHost);
     }
 
-    public event EventHandler<FolderSelectionEventArgs>? FolderSelected;
     public event EventHandler<FolderSelectionEventArgs>? SearchFilesRequested;
     public event EventHandler? StartingLocationsRequested;
-
-    private void RaiseFolderSelected(string folderPath) =>
-        FolderSelected?.Invoke(this, new FolderSelectionEventArgs(folderPath));
 
     private void RaiseSearchFilesRequested(string folderPath) =>
         SearchFilesRequested?.Invoke(this, new FolderSelectionEventArgs(folderPath));
