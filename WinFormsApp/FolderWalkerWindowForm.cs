@@ -1,14 +1,22 @@
+using AutoMapper;
+using DataAccessLibrary.Models;
+using DataAccessLibrary.Repositories;
+using DataAccessLibrary.Services;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.WebView.WindowsForms;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using System.Drawing;
 using System.Runtime.Versioning;
 using System.Windows.Forms;
+using VoiceLauncher.Repositories;
+using VoiceLauncher.Services;
 
 namespace WinFormsApp;
 
 /// <summary>
-/// Hosts the reusable folder search view in its own Windows Forms window.
+/// Hosts the reusable voice-first folder navigation view in its own Windows Forms window.
 /// </summary>
 [SupportedOSPlatform("windows")]
 internal sealed class FolderWalkerWindowForm : Form
@@ -32,6 +40,12 @@ internal sealed class FolderWalkerWindowForm : Form
         catch { }
 
         var services = new ServiceCollection();
+        services.AddMemoryCache();
+        services.AddDbContextFactory<ApplicationDbContext>(options =>
+            options.UseSqlite(DataAccessLibrary.Configuration.DatabaseConfiguration.GetConnectionString()));
+        services.AddAutoMapper(cfg => { }, AppDomain.CurrentDomain.GetAssemblies());
+        services.AddScoped<ICustomIntelliSenseRepository, CustomIntelliSenseRepository>();
+        services.AddScoped<ICustomIntelliSenseDataService, CustomIntelliSenseDataService>();
         services.AddSingleton(FolderWalkerService.Shared);
         services.AddWindowsFormsBlazorWebView();
 #if DEBUG
