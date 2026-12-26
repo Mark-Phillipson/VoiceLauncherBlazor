@@ -1,5 +1,7 @@
 @using Microsoft.AspNetCore.Components.Web
 @using VoiceLauncher.Services
+@using RazorClassLibrary.Components
+@using RazorClassLibrary.Models
 @implements IDisposable
 @inject ICustomIntelliSenseDataService SnippetService
 
@@ -32,12 +34,12 @@
                 </div>
                 <div style="min-width: 14rem;">
                     <label class="form-label fw-semibold" for="folder-action">Folder action <kbd class="folder-control-key">2</kbd></label>
-                    <select id="folder-action" accesskey="2" aria-keyshortcuts="Alt+Shift+2" class="form-select" value="@_action" @onchange="OnActionChanged">
-                        <option value="DrillDown">Drill down (default)</option>
-                        <option value="CopyName">Copy folder name</option>
-                        <option value="Explore">Open in File Explorer (select folder)</option>
-                        <option value="SpeechFileSearch">Open Speech File Search here</option>
-                    </select>
+                    <button id="folder-action" type="button" accesskey="2" aria-keyshortcuts="Alt+Shift+2"
+                            class="form-control text-start" title="Alt+Shift+2: Select folder action"
+                            @onclick="ShowActionFilterAsync">
+                        @CurrentActionLabel
+                        <i class="bi bi-chevron-down float-end"></i>
+                    </button>
                 </div>
                 <button class="btn btn-outline-secondary" type="button" accesskey="3" aria-keyshortcuts="Alt+Shift+3" @onclick="GoUp" disabled="@(!CanGoUp)">Up one level <kbd class="folder-control-key">3</kbd></button>
                 <button class="btn btn-outline-secondary" type="button" accesskey="4" aria-keyshortcuts="Alt+Shift+4" @onclick="ManageStartingLocations">Manage starting locations <kbd class="folder-control-key">4</kbd></button>
@@ -157,6 +159,9 @@
     </details>
 </div>
 
+<SelectionModal @ref="_actionSelectionModal" Title="Select Folder Action"
+                Items="@_actionSelectionItems" OnSelected="OnActionSelected" />
+
 @code {
     [Parameter] public EventCallback<string> FolderSelected { get; set; }
     [Parameter] public EventCallback<string> SearchFilesRequested { get; set; }
@@ -178,6 +183,15 @@
     private readonly List<string> _ignoredPaths = [];
     private readonly CancellationTokenSource _lifetime = new();
     private ElementReference _filterInput;
+    private SelectionModal? _actionSelectionModal;
+    private List<SelectionItem> _actionSelectionItems =
+    [
+        new() { Id = "DrillDown", Label = "Drill down (default)" },
+        new() { Id = "CopyName", Label = "Copy folder name" },
+        new() { Id = "Explore", Label = "Open in File Explorer (select folder)" },
+        new() { Id = "SpeechFileSearch", Label = "Open Speech File Search here" }
+    ];
+    private string CurrentActionLabel => _actionSelectionItems.FirstOrDefault(item => item.Id == _action)?.Label ?? "Drill down (default)";
     private string _filter = string.Empty;
     private string _action = "DrillDown";
     private string? _currentPath;
@@ -354,18 +368,29 @@
         return Task.CompletedTask;
     }
 
-    private void OnActionChanged(ChangeEventArgs args)
+    private async Task ShowActionFilterAsync()
     {
-        _action = args.Value?.ToString() is { Length: > 0 } value ? value : "DrillDown";
+        if (_actionSelectionModal is not null)
+            await _actionSelectionModal.ShowAsync();
+    }
+
+    private Task OnActionSelected(SelectionItem item)
+    {
+        if (_actionSelectionItems.Any(option => option.Id == item.Id))
+            _action = item.Id;
+
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(ActionSettingsFile)!);
             File.WriteAllText(ActionSettingsFile, _action);
+            _error = null;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             _error = $"The folder action setting could not be saved: {exception.Message}";
         }
+
+        return InvokeAsync(StateHasChanged);
     }
 
     private static string ActionSettingsFile => Path.Combine(
