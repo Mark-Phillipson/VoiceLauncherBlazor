@@ -14,6 +14,7 @@ namespace RazorClassLibrary.Components
         private int _lastResetVersion;
         [Parameter] public int ResetVersion { get; set; }
         [Parameter] public string? Id { get; set; }
+        [Parameter] public bool AutoFocus { get; set; } = false;
         [Parameter] public string? Accesskey { get; set; }
         [Parameter] public string Autocomplete { get; set; } = "off";
         [Parameter] public string CssClass { get; set; } = "form-control selection-filter";

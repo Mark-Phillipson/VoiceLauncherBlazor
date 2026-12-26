@@ -1,14 +1,23 @@
+using AutoMapper;
+using DataAccessLibrary.Models;
+using DataAccessLibrary.Repositories;
+using DataAccessLibrary.Services;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.WebView.WindowsForms;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using System.Drawing;
 using System.Runtime.Versioning;
 using System.Windows.Forms;
+using VoiceLauncher.Repositories;
+using VoiceLauncher.Services;
 
 namespace WinFormsApp;
 
 /// <summary>
-/// Hosts the reusable folder search view in its own Windows Forms window.
+/// Hosts the reusable voice-first folder navigation view in its own Windows Forms window.
 /// </summary>
 [SupportedOSPlatform("windows")]
 internal sealed class FolderWalkerWindowForm : Form
@@ -31,7 +40,15 @@ internal sealed class FolderWalkerWindowForm : Form
         try { Icon = WindowIconFactory.CreateFolderWalker(); }
         catch { }
 
+        var configuration = Program.Configuration ?? new ConfigurationBuilder().Build();
         var services = new ServiceCollection();
+        services.AddSingleton<IConfiguration>(configuration);
+        services.AddMemoryCache();
+        services.AddDbContextFactory<ApplicationDbContext>(options =>
+            options.UseSqlite(DataAccessLibrary.Configuration.DatabaseConfiguration.GetConnectionString()));
+        services.AddAutoMapper(cfg => { }, AppDomain.CurrentDomain.GetAssemblies());
+        services.AddScoped<ICustomIntelliSenseRepository, CustomIntelliSenseRepository>();
+        services.AddScoped<ICustomIntelliSenseDataService, CustomIntelliSenseDataService>();
         services.AddSingleton(FolderWalkerService.Shared);
         services.AddWindowsFormsBlazorWebView();
 #if DEBUG
@@ -49,7 +66,8 @@ internal sealed class FolderWalkerWindowForm : Form
             "#app",
             new Dictionary<string, object?>
             {
-                ["FolderSelected"] = EventCallback.Factory.Create<string>(this, RaiseFolderSelected)
+                ["SearchFilesRequested"] = EventCallback.Factory.Create<string>(this, RaiseSearchFilesRequested),
+                ["StartingLocationsRequested"] = EventCallback.Factory.Create(this, RaiseStartingLocationsRequested)
             });
 
         var webViewHost = new Panel
@@ -61,10 +79,14 @@ internal sealed class FolderWalkerWindowForm : Form
         Controls.Add(webViewHost);
     }
 
-    public event EventHandler<FolderSelectionEventArgs>? FolderSelected;
+    public event EventHandler<FolderSelectionEventArgs>? SearchFilesRequested;
+    public event EventHandler? StartingLocationsRequested;
 
-    private void RaiseFolderSelected(string folderPath) =>
-        FolderSelected?.Invoke(this, new FolderSelectionEventArgs(folderPath));
+    private void RaiseSearchFilesRequested(string folderPath) =>
+        SearchFilesRequested?.Invoke(this, new FolderSelectionEventArgs(folderPath));
+
+    private void RaiseStartingLocationsRequested() =>
+        StartingLocationsRequested?.Invoke(this, EventArgs.Empty);
 
     protected override void Dispose(bool disposing)
     {
