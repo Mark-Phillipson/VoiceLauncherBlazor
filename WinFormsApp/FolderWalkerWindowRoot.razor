@@ -440,8 +440,9 @@
         }
 
         CancelDriveSearch();
-        _driveSearchCancellation = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
-        var cancellationToken = _driveSearchCancellation.Token;
+        var searchCancellation = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
+        _driveSearchCancellation = searchCancellation;
+        var cancellationToken = searchCancellation.Token;
         var searchFilter = _filter;
         _driveSearchRoot = driveRoot;
         _driveSearchPerformed = false;
@@ -488,13 +489,13 @@
         }
         finally
         {
-            _isDriveSearchRunning = false;
-            if (ReferenceEquals(_driveSearchCancellation?.Token, cancellationToken))
+            if (ReferenceEquals(_driveSearchCancellation, searchCancellation))
             {
+                _isDriveSearchRunning = false;
                 _driveSearchCancellation.Dispose();
                 _driveSearchCancellation = null;
+                await InvokeAsync(StateHasChanged);
             }
-            await InvokeAsync(StateHasChanged);
         }
     }
 
@@ -640,6 +641,10 @@
 
     private void GoToLocations()
     {
+        CancelDriveSearch();
+        _driveSearchPerformed = false;
+        _driveSearchLimitReached = false;
+        _driveSearchRoot = null;
         _showLocations = true;
         _currentPath = null;
         _filter = string.Empty;
