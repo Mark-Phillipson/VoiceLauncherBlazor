@@ -291,8 +291,7 @@
     [
         new() { Id = "DrillDown", Label = "Drill down (default)" },
         new() { Id = "CopyName", Label = "Copy folder name" },
-        new() { Id = "Explore", Label = "Open in File Explorer (select folder)" },
-        new() { Id = "SpeechFileSearch", Label = "Open Speech File Search here" }
+        new() { Id = "Explore", Label = "Open in File Explorer (select folder)" }
     ];
     private string CurrentActionLabel => _actionSelectionItems.FirstOrDefault(item => item.Id == _action)?.Label ?? "Drill down (default)";
     private string _filter = string.Empty;
@@ -669,7 +668,7 @@
         {
             if (!File.Exists(ActionSettingsFile)) return;
             var saved = File.ReadAllText(ActionSettingsFile).Trim();
-            if (saved is "DrillDown" or "CopyName" or "Explore" or "SpeechFileSearch")
+            if (saved is "DrillDown" or "CopyName" or "Explore")
                 _action = saved;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
@@ -893,10 +892,6 @@
                     start.ArgumentList.Add($"/select,{path}");
                     System.Diagnostics.Process.Start(start);
                     _status = "Opened File Explorer with the folder selected.";
-                    break;
-                case "SpeechFileSearch":
-                    await SearchFilesRequested.InvokeAsync(path);
-                    _status = "Opened Speech File Search at the selected folder.";
                     break;
                 default:
                     if (ReadChildFolders(path).Count == 0)
