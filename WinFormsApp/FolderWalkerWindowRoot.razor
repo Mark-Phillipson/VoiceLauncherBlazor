@@ -499,8 +499,9 @@
         FindFoldersOnDrive(string driveRoot, string filter, CancellationToken cancellationToken)
     {
         var matches = new List<(string Name, string Path)>();
-        var pending = new Stack<string>();
-        pending.Push(driveRoot);
+        // Breadth-first traversal reaches shallow repository folders before deep system trees.
+        var pending = new Queue<string>();
+        pending.Enqueue(driveRoot);
         var directoriesChecked = 0;
         var resultLimitReached = false;
         var directoryLimitReached = false;
