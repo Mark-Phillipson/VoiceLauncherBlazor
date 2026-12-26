@@ -61,7 +61,7 @@
             <div class="card-header fw-semibold">Starting locations</div>
             <div class="card-body">
                 <div class="row g-2">
-                    @for (var i = 0; i < _locations.Count; i++)
+                    @for (var i = 0; i < Math.Min(_locations.Count, AccessKeys.Length); i++)
                     {
                         var location = _locations[i];
                         var key = AccessKeys[i % AccessKeys.Length];
@@ -158,7 +158,7 @@
     ];
     private static readonly string[] DefaultIgnoredPaths =
     [
-        @"C:\$Recycle.Bin", @"C:\$WinREAgent", @"C:\$Windows.~BT", @"C:\$Windows.~WS",
+        @"C:\$*",
         @"C:\System Volume Information", @"C:\Windows\Temp"
     ];
     private readonly List<FolderLocation> _locations = [];
@@ -304,6 +304,9 @@
         var fullPath = Path.GetFullPath(path);
         foreach (var ignored in _ignoredPaths)
         {
+            if (ignored.EndsWith("*", StringComparison.Ordinal) &&
+                fullPath.StartsWith(ignored[..^1], StringComparison.OrdinalIgnoreCase))
+                return true;
             var relative = Path.GetRelativePath(ignored, fullPath);
             if (relative == "." || (!Path.IsPathRooted(relative) && relative != ".." &&
                 !relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal)))
@@ -436,13 +439,12 @@
             switch (_action)
             {
                 case "CopyName":
-                    Clipboard.SetText(Path.GetFileName(path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)));
+                    System.Windows.Forms.Clipboard.SetText(Path.GetFileName(path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)));
                     _status = $"Copied folder name: {Path.GetFileName(path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar))}";
                     break;
                 case "Explore":
                     var start = new System.Diagnostics.ProcessStartInfo("explorer.exe") { UseShellExecute = true };
-                    start.ArgumentList.Add("/select,");
-                    start.ArgumentList.Add(path);
+                    start.ArgumentList.Add($"/select,{path}");
                     System.Diagnostics.Process.Start(start);
                     _status = "Opened File Explorer with the folder selected.";
                     break;
