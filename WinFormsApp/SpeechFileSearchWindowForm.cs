@@ -163,6 +163,11 @@ internal sealed class SpeechFileSearchWindowForm : Form
             selection.TrySetResult(args.FolderPath);
             window.Close();
         };
+        window.SearchFilesRequested += (_, args) =>
+        {
+            selection.TrySetResult(args.FolderPath);
+            window.Close();
+        };
         window.FormClosed += (_, _) =>
         {
             if (ReferenceEquals(_folderWalkerWindow, window))
