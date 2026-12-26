@@ -177,11 +177,16 @@
                     {
                         <p class="text-secondary mb-0">No matching folders at this level.</p>
                     }
-                    @if (!_isDriveSearchRunning)
+                    @if (!_isDriveSearchRunning && _files.Count > 0)
                     {
-                        <button type="button" class="btn btn-outline-primary mt-3" accesskey="9" aria-keyshortcuts="Alt+Shift+9" @onclick="ShowFiles">
+                        <p class="mt-3 mb-2">Found @_files.Count matching files in this folder.</p>
+                        <button type="button" class="btn btn-outline-primary" accesskey="9" aria-keyshortcuts="Alt+Shift+9" @onclick="ShowFiles">
                             Show files in this folder <kbd class="folder-control-key">9</kbd>
                         </button>
+                    }
+                    else if (!_isDriveSearchRunning)
+                    {
+                        <p class="text-secondary mt-3 mb-0">No matching files were found in this folder.</p>
                     }
                 }
                 else
@@ -286,8 +291,7 @@
     [
         new() { Id = "DrillDown", Label = "Drill down (default)" },
         new() { Id = "CopyName", Label = "Copy folder name" },
-        new() { Id = "Explore", Label = "Open in File Explorer (select folder)" },
-        new() { Id = "SpeechFileSearch", Label = "Open Speech File Search here" }
+        new() { Id = "Explore", Label = "Open in File Explorer (select folder)" }
     ];
     private string CurrentActionLabel => _actionSelectionItems.FirstOrDefault(item => item.Id == _action)?.Label ?? "Drill down (default)";
     private string _filter = string.Empty;
@@ -664,7 +668,7 @@
         {
             if (!File.Exists(ActionSettingsFile)) return;
             var saved = File.ReadAllText(ActionSettingsFile).Trim();
-            if (saved is "DrillDown" or "CopyName" or "Explore" or "SpeechFileSearch")
+            if (saved is "DrillDown" or "CopyName" or "Explore")
                 _action = saved;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
@@ -688,11 +692,16 @@
     private void ShowFiles()
     {
         if (string.IsNullOrWhiteSpace(_currentPath)) return;
+        if (_files.Count == 0)
+        {
+            _status = "No matching files were found in this folder.";
+            return;
+        }
+
         _showFiles = true;
         _filePage = 0;
         _error = null;
         _status = null;
-        RefreshFiles();
     }
 
     private void ShowFolders()
@@ -808,6 +817,7 @@
         _driveSearchPerformed = false;
         _driveSearchRoot = null;
         _entries.Clear();
+        _files.Clear();
         _currentPage = Math.Max(0, _currentPage);
         if (_showLocations || string.IsNullOrWhiteSpace(_currentPath)) return;
         try
@@ -835,6 +845,10 @@
         {
             _error = $"Folders could not be listed: {exception.Message}";
         }
+
+        // Only prepare file results when there are no matching folders to display.
+        if (_entries.Count == 0)
+            RefreshFiles();
     }
 
     private List<(string Name, string Path)> ReadChildFolders(string parent)
@@ -878,10 +892,6 @@
                     start.ArgumentList.Add($"/select,{path}");
                     System.Diagnostics.Process.Start(start);
                     _status = "Opened File Explorer with the folder selected.";
-                    break;
-                case "SpeechFileSearch":
-                    await SearchFilesRequested.InvokeAsync(path);
-                    _status = "Opened Speech File Search at the selected folder.";
                     break;
                 default:
                     if (ReadChildFolders(path).Count == 0)
