@@ -67,7 +67,8 @@ internal sealed class FolderWalkerWindowForm : Form
             new Dictionary<string, object?>
             {
                 ["FolderSelected"] = EventCallback.Factory.Create<string>(this, RaiseFolderSelected),
-                ["SearchFilesRequested"] = EventCallback.Factory.Create<string>(this, RaiseSearchFilesRequested)
+                ["SearchFilesRequested"] = EventCallback.Factory.Create<string>(this, RaiseSearchFilesRequested),
+                ["StartingLocationsRequested"] = EventCallback.Factory.Create(this, RaiseStartingLocationsRequested)
             });
 
         var webViewHost = new Panel
@@ -81,12 +82,16 @@ internal sealed class FolderWalkerWindowForm : Form
 
     public event EventHandler<FolderSelectionEventArgs>? FolderSelected;
     public event EventHandler<FolderSelectionEventArgs>? SearchFilesRequested;
+    public event EventHandler? StartingLocationsRequested;
 
     private void RaiseFolderSelected(string folderPath) =>
         FolderSelected?.Invoke(this, new FolderSelectionEventArgs(folderPath));
 
     private void RaiseSearchFilesRequested(string folderPath) =>
         SearchFilesRequested?.Invoke(this, new FolderSelectionEventArgs(folderPath));
+
+    private void RaiseStartingLocationsRequested() =>
+        StartingLocationsRequested?.Invoke(this, EventArgs.Empty);
 
     protected override void Dispose(bool disposing)
     {
