@@ -64,6 +64,20 @@
         <div class="alert alert-info py-2" role="status">@_status</div>
     }
 
+    @if (!string.IsNullOrWhiteSpace(_emptyFolderPromptPath))
+    {
+        <section class="alert alert-warning" role="alert">
+            <h2 class="h6">This folder has no subfolders</h2>
+            <p class="mb-2">Would you like to open it in File Explorer or search for files in this folder?</p>
+            <p class="small folder-path mb-3">@_emptyFolderPromptPath</p>
+            <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-primary" accesskey="6" aria-keyshortcuts="Alt+Shift+6" @onclick="OpenPromptFolderInExplorer">Open in File Explorer <kbd class="folder-control-key">6</kbd></button>
+                <button type="button" class="btn btn-primary" accesskey="7" aria-keyshortcuts="Alt+Shift+7" @onclick="SearchPromptFolder">Search files here <kbd class="folder-control-key">7</kbd></button>
+                <button type="button" class="btn btn-outline-secondary" @onclick="DismissEmptyFolderPrompt">Cancel</button>
+            </div>
+        </section>
+    }
+
     @if (_showLocations)
     {
         <section class="card mb-3">
@@ -204,6 +218,7 @@
     private string _filter = string.Empty;
     private string _action = "DrillDown";
     private string? _currentPath;
+    private string? _emptyFolderPromptPath;
     private string _ignoreInput = string.Empty;
     private string? _error;
     private string? _status;
@@ -467,6 +482,7 @@
         _currentPage = 0;
         _status = null;
         _error = null;
+        _emptyFolderPromptPath = null;
     }
 
     private void GoUp()
@@ -576,7 +592,10 @@
                     _status = "Opened Speech File Search at the selected folder.";
                     break;
                 default:
-                    NavigateTo(path);
+                    if (ReadChildFolders(path).Count == 0)
+                        _emptyFolderPromptPath = Path.GetFullPath(path);
+                    else
+                        NavigateTo(path);
                     break;
             }
         }
@@ -585,6 +604,41 @@
             _error = $"The folder action failed: {exception.Message}";
         }
         await InvokeAsync(StateHasChanged);
+    }
+
+    private void DismissEmptyFolderPrompt() => _emptyFolderPromptPath = null;
+
+    private void OpenPromptFolderInExplorer()
+    {
+        var path = _emptyFolderPromptPath;
+        _emptyFolderPromptPath = null;
+        if (string.IsNullOrWhiteSpace(path)) return;
+
+        try
+        {
+            var start = new System.Diagnostics.ProcessStartInfo("explorer.exe")
+            {
+                UseShellExecute = true,
+                ArgumentList = { path }
+            };
+            System.Diagnostics.Process.Start(start);
+            _status = "Opened the folder in File Explorer.";
+            _error = null;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            _error = $"File Explorer could not be opened: {exception.Message}";
+        }
+    }
+
+    private async Task SearchPromptFolder()
+    {
+        var path = _emptyFolderPromptPath;
+        _emptyFolderPromptPath = null;
+        if (string.IsNullOrWhiteSpace(path)) return;
+
+        await SearchFilesRequested.InvokeAsync(path);
+        _status = "Opened Speech File Search at the selected folder.";
     }
 
     public void Dispose()
