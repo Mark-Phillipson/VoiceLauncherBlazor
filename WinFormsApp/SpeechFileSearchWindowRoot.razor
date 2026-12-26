@@ -229,6 +229,7 @@
 
 @code {
     [Parameter] public Func<Task<string?>>? RequestFolderAsync { get; set; }
+    [Parameter] public string? InitialSearchRoot { get; set; }
     [Parameter] public Func<string, bool, Task<string>>? SelectFileAsync { get; set; }
 
     private ElementReference _chooseFolderButton;
@@ -288,9 +289,11 @@
         var downloadsFolder = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
             "Downloads");
-        _searchRoot = Directory.Exists(downloadsFolder)
-            ? downloadsFolder
-            : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        _searchRoot = !string.IsNullOrWhiteSpace(InitialSearchRoot) && Directory.Exists(InitialSearchRoot)
+            ? Path.GetFullPath(InitialSearchRoot)
+            : Directory.Exists(downloadsFolder)
+                ? downloadsFolder
+                : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 
         if (Directory.Exists(_searchRoot))
             await SearchAsync();
