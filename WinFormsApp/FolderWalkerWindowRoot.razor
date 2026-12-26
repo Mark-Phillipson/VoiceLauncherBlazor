@@ -433,14 +433,14 @@
             var direct = ReadChildFolders(_currentPath)
                 .Where(x => x.Name.Contains(_filter, StringComparison.OrdinalIgnoreCase))
                 .ToList();
-            foreach (var path in direct.Take(20))
-                _entries.Add(new FolderEntry(Path.GetFileName(path), path, false));
+            foreach (var folder in direct.Take(20))
+                _entries.Add(new FolderEntry(folder.Name, folder.Path, false));
 
             if (_entries.Count < 20)
             {
                 foreach (var parent in direct)
                 {
-                    foreach (var child in ReadChildFolders(parent))
+                    foreach (var child in ReadChildFolders(parent.Path))
                     {
                         if (!child.Name.Contains(_filter, StringComparison.OrdinalIgnoreCase)) continue;
                         if (_entries.Any(x => string.Equals(x.Path, child.Path, StringComparison.OrdinalIgnoreCase))) continue;
