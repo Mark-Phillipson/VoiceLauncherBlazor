@@ -29,9 +29,10 @@
             <div class="d-flex flex-wrap align-items-end gap-3">
                 <div class="flex-grow-1" style="min-width: 15rem;">
                     <label class="form-label fw-semibold" for="folder-filter">Filter folders <kbd class="folder-control-key">1</kbd></label>
-                    <input id="folder-filter" accesskey="1" aria-keyshortcuts="Alt+Shift+1" @ref="_filterInput" class="form-control"
-                           placeholder="Type part of a folder name…" value="@_filter"
-                           @oninput="OnFilterChanged" @onkeydown="HandleFilterKeyDown" />
+                    <DebounceInput Id="folder-filter" Accesskey="1" Value="@_filter"
+                                   DebounceMilliseconds="300" Placeholder="Type part of a folder name…"
+                                   AriaLabel="Filter folders" CssClass="form-control"
+                                   OnDebounced="OnFilterDebounced" />
                 </div>
                 <div style="min-width: 14rem;">
                     <label class="form-label fw-semibold" for="folder-action">Folder action <kbd class="folder-control-key">2</kbd></label>
@@ -205,7 +206,6 @@
     private IReadOnlyList<FolderEntry> VisibleEntries => _entries.Skip(_currentPage * PageSize).Take(PageSize).ToList();
     private readonly List<string> _ignoredPaths = [];
     private readonly CancellationTokenSource _lifetime = new();
-    private ElementReference _filterInput;
     private SelectionModal? _actionSelectionModal;
     private List<SelectionItem> _actionSelectionItems =
     [
@@ -235,12 +235,6 @@
         LoadSavedAction();
         await LoadLocationsAsync();
         await InvokeAsync(StateHasChanged);
-    }
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (firstRender)
-            await _filterInput.FocusAsync();
     }
 
     private async Task LoadLocationsAsync()
@@ -394,25 +388,11 @@
         return false;
     }
 
-    private void OnFilterChanged(ChangeEventArgs args)
+    private Task OnFilterDebounced(string value)
     {
-        _filter = args.Value?.ToString() ?? string.Empty;
+        _filter = value ?? string.Empty;
         _currentPage = 0;
         RefreshEntries();
-    }
-
-    private Task HandleFilterKeyDown(KeyboardEventArgs args)
-    {
-        if (args.Key == "Escape")
-        {
-            _filter = string.Empty;
-            _currentPage = 0;
-            RefreshEntries();
-        }
-        else if (args.Key == "Backspace" && string.IsNullOrEmpty(_filter) && CanGoUp)
-        {
-            GoUp();
-        }
         return Task.CompletedTask;
     }
 
