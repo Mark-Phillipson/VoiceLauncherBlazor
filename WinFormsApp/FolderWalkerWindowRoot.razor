@@ -464,7 +464,7 @@
             _entries.AddRange(result.Folders.Select(folder => new FolderEntry(folder.Name, folder.Path, true)));
             _driveSearchPerformed = true;
 
-            if (_driveSearchLimitReached)
+            if (result.ResultLimitReached || result.DirectoryLimitReached)
             {
                 _status = result.ResultLimitReached
                     ? $"Showing the first {MaxDriveSearchResults:N0} matches. The result limit was reached."
