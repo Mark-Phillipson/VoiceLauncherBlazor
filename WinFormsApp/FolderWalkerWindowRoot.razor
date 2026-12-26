@@ -9,7 +9,7 @@
     .folder-walker { color: var(--bs-body-color); }
     .folder-location-button { min-height: 3.25rem; height: 100%; text-align: left; }
     .folder-entry-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: .5rem; }
-    .folder-entry { display: flex; align-items: flex-start; width: 100%; min-height: 0; height: 100%; padding: .55rem .7rem; text-align: left; white-space: normal; }
+    .folder-entry { display: flex; align-items: flex-start; width: 100%; min-height: 0; height: 100%; padding: .55rem .7rem; text-align: left; white-space: normal; }\n    .folder-entry > span:last-child { min-width: 0; overflow-wrap: anywhere; }\n    .folder-entry .fw-semibold { overflow-wrap: anywhere; word-break: break-word; }
     .folder-entry.nested { border-left: 4px solid var(--bs-info); background: var(--bs-tertiary-bg); }
     .folder-entry.direct { border-left: 4px solid var(--bs-success); }
     .folder-access-key { display: inline-block; flex: 0 0 auto; min-width: 1.8rem; margin-right: .65rem; padding: .15rem .35rem; border: 1px solid var(--bs-secondary); border-radius: .25rem; text-align: center; font-weight: 700; }
@@ -514,7 +514,7 @@
                 break;
             }
 
-            var parent = pending.Pop();
+            var parent = pending.Dequeue();
             directoriesChecked++;
 
             IEnumerable<string> children;
@@ -550,7 +550,7 @@
                         matches.Add((name, path));
                     }
 
-                    pending.Push(path);
+                    pending.Enqueue(path);
                 }
                 catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Security.SecurityException)
                 {
