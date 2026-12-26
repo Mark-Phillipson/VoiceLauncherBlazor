@@ -511,8 +511,9 @@
             switch (_action)
             {
                 case "CopyName":
-                    System.Windows.Forms.Clipboard.SetText(Path.GetFileName(path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)));
-                    _status = $"Copied folder name: {Path.GetFileName(path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar))}";
+                    var fullPath = Path.GetFullPath(path);
+                    System.Windows.Forms.Clipboard.SetText(fullPath);
+                    _status = $"Copied folder path: {fullPath}";
                     break;
                 case "Explore":
                     var start = new System.Diagnostics.ProcessStartInfo("explorer.exe") { UseShellExecute = true };
