@@ -9,7 +9,34 @@
     .folder-walker { color: var(--bs-body-color); }
     .folder-location-button { min-height: 3.25rem; height: 100%; text-align: left; }
     .folder-entry-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: .5rem; }
-    .folder-entry { display: flex; align-items: flex-start; width: 100%; min-height: 0; height: 100%; padding: .55rem .7rem; text-align: left; white-space: normal; }\n    .folder-entry > span:last-child { min-width: 0; overflow-wrap: anywhere; }\n    .folder-entry .fw-semibold { overflow-wrap: anywhere; word-break: break-word; }
+    .folder-entry {
+        display: flex;
+        align-items: flex-start;
+        width: 100%;
+        min-width: 0;
+        min-height: 0;
+        height: 100%;
+        padding: .55rem .7rem;
+        text-align: left;
+        white-space: normal;
+        overflow: hidden;
+    }
+    .folder-entry > span:last-child {
+        display: block;
+        flex: 1 1 0;
+        min-width: 0;
+        max-width: 100%;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+    }
+    .folder-entry .fw-semibold {
+        display: block;
+        max-width: 100%;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+    }
     .folder-entry.nested { border-left: 4px solid var(--bs-info); background: var(--bs-tertiary-bg); }
     .folder-entry.direct { border-left: 4px solid var(--bs-success); }
     .file-entry { border-left: 4px solid var(--bs-primary); background: var(--bs-primary-bg-subtle); }
