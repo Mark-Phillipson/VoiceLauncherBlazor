@@ -64,6 +64,11 @@ namespace RazorClassLibrary.Pages
          set => searchTerm = value;
       }
       public string? SearchInputText { get; set; }
+      private Task OnSearchInputTextChanged(string value)
+      {
+         SearchInputText = value;
+         return Task.CompletedTask;
+      }
       // Lookup lists and selection state for header typeahead controls
       public List<LanguageDTO> Languages { get; set; } = new List<LanguageDTO>();
       public List<CategoryDTO> Categories { get; set; } = new List<CategoryDTO>();
