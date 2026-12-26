@@ -118,7 +118,27 @@
             <div class="card-body">
                 @if (_entries.Count == 0)
                 {
-                    <p class="text-secondary mb-0">No matching folders at this level.</p>
+                    @if (_isDriveSearchRunning)
+                    {
+                        <p class="text-secondary mb-0" role="status">Searching @_driveSearchRoot for folders matching "@_filter"…</p>
+                    }
+                    else if (_driveSearchPerformed)
+                    {
+                        <p class="text-secondary mb-0">No folders matching "@_filter" were found across @_driveSearchRoot.</p>
+                    }
+                    else if (!string.IsNullOrWhiteSpace(_filter) && !string.IsNullOrWhiteSpace(_currentPath))
+                    {
+                        <p class="text-secondary">No matching folders at this level.</p>
+                        <p>Would you like to search the whole drive instead?</p>
+                        <button type="button" class="btn btn-outline-primary" accesskey="8" aria-keyshortcuts="Alt+Shift+8"
+                                @onclick="SearchWholeDriveAsync" disabled="@_isDriveSearchRunning">
+                            Search whole drive <kbd class="folder-control-key">8</kbd>
+                        </button>
+                    }
+                    else
+                    {
+                        <p class="text-secondary mb-0">No matching folders at this level.</p>
+                    }
                 }
                 else
                 {
@@ -201,7 +221,14 @@
     private readonly List<FolderLocation> _locations = [];
     private readonly List<FolderEntry> _entries = [];
     private const int PageSize = 20;
+    private const int MaxDriveSearchResults = 1000;
+    private const int MaxDriveSearchDirectories = 50000;
     private int _currentPage;
+    private bool _isDriveSearchRunning;
+    private bool _driveSearchPerformed;
+    private bool _driveSearchLimitReached;
+    private string? _driveSearchRoot;
+    private CancellationTokenSource? _driveSearchCancellation;
     private int PageCount => Math.Max(1, (int)Math.Ceiling(_entries.Count / (double)PageSize));
     private IReadOnlyList<FolderEntry> VisibleEntries => _entries.Skip(_currentPage * PageSize).Take(PageSize).ToList();
     private readonly List<string> _ignoredPaths = [];
@@ -390,10 +417,167 @@
 
     private Task OnFilterDebounced(string value)
     {
+        CancelDriveSearch();
         _filter = value ?? string.Empty;
         _currentPage = 0;
+        _driveSearchPerformed = false;
+        _driveSearchLimitReached = false;
+        _driveSearchRoot = null;
         RefreshEntries();
         return Task.CompletedTask;
+    }
+
+    private async Task SearchWholeDriveAsync()
+    {
+        if (_isDriveSearchRunning || string.IsNullOrWhiteSpace(_currentPath) || string.IsNullOrWhiteSpace(_filter))
+            return;
+
+        var driveRoot = Path.GetPathRoot(_currentPath);
+        if (string.IsNullOrWhiteSpace(driveRoot))
+        {
+            _error = "The drive root could not be determined for this folder.";
+            return;
+        }
+
+        CancelDriveSearch();
+        _driveSearchCancellation = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
+        var cancellationToken = _driveSearchCancellation.Token;
+        var searchFilter = _filter;
+        _driveSearchRoot = driveRoot;
+        _driveSearchPerformed = false;
+        _driveSearchLimitReached = false;
+        _isDriveSearchRunning = true;
+        _entries.Clear();
+        _currentPage = 0;
+        _error = null;
+        _status = null;
+
+        try
+        {
+            await InvokeAsync(StateHasChanged);
+            var result = await Task.Run(
+                () => FindFoldersOnDrive(driveRoot, searchFilter, cancellationToken),
+                cancellationToken);
+
+            if (cancellationToken.IsCancellationRequested)
+                return;
+
+            _entries.Clear();
+            _entries.AddRange(result.Folders.Select(folder => new FolderEntry(folder.Name, folder.Path, true)));
+            _driveSearchLimitReached = result.ResultLimitReached || result.DirectoryLimitReached;
+            _driveSearchPerformed = true;
+
+            if (_driveSearchLimitReached)
+            {
+                _status = result.ResultLimitReached
+                    ? $"Showing the first {MaxDriveSearchResults:N0} matches. The result limit was reached."
+                    : $"Showing {result.Folders.Count:N0} matches. The search stopped after checking {MaxDriveSearchDirectories:N0} folders.";
+            }
+            else
+            {
+                _status = $"Drive search complete. Found {result.Folders.Count:N0} matching folders.";
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // A changed filter or navigation cancels the previous drive search.
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            _error = $"The drive could not be searched: {exception.Message}";
+        }
+        finally
+        {
+            _isDriveSearchRunning = false;
+            if (ReferenceEquals(_driveSearchCancellation?.Token, cancellationToken))
+            {
+                _driveSearchCancellation.Dispose();
+                _driveSearchCancellation = null;
+            }
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private (List<(string Name, string Path)> Folders, bool ResultLimitReached, bool DirectoryLimitReached)
+        FindFoldersOnDrive(string driveRoot, string filter, CancellationToken cancellationToken)
+    {
+        var matches = new List<(string Name, string Path)>();
+        var pending = new Stack<string>();
+        pending.Push(driveRoot);
+        var directoriesChecked = 0;
+        var resultLimitReached = false;
+        var directoryLimitReached = false;
+
+        while (pending.Count > 0)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (directoriesChecked >= MaxDriveSearchDirectories)
+            {
+                directoryLimitReached = true;
+                break;
+            }
+
+            var parent = pending.Pop();
+            directoriesChecked++;
+
+            IEnumerable<string> children;
+            try
+            {
+                children = Directory.EnumerateDirectories(parent).ToArray();
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+            {
+                continue;
+            }
+
+            foreach (var path in children)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                try
+                {
+                    if (IsIgnored(path))
+                        continue;
+
+                    var attributes = File.GetAttributes(path);
+                    if ((attributes & FileAttributes.ReparsePoint) != 0)
+                        continue;
+
+                    var name = Path.GetFileName(path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+                    if (name.Contains(filter, StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (matches.Count >= MaxDriveSearchResults)
+                        {
+                            resultLimitReached = true;
+                            break;
+                        }
+                        matches.Add((name, path));
+                    }
+
+                    pending.Push(path);
+                }
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+                {
+                    // Skip folders that cannot be inspected.
+                }
+            }
+
+            if (resultLimitReached)
+                break;
+        }
+
+        matches.Sort((a, b) => StringComparer.OrdinalIgnoreCase.Compare(a.Name, b.Name));
+        return (matches, resultLimitReached, directoryLimitReached);
+    }
+
+    private void CancelDriveSearch()
+    {
+        if (_driveSearchCancellation is null)
+            return;
+
+        _driveSearchCancellation.Cancel();
+        _driveSearchCancellation.Dispose();
+        _driveSearchCancellation = null;
+        _isDriveSearchRunning = false;
     }
 
     private async Task ShowActionFilterAsync()
@@ -495,6 +679,10 @@
 
     private void RefreshEntries()
     {
+        CancelDriveSearch();
+        _driveSearchPerformed = false;
+        _driveSearchLimitReached = false;
+        _driveSearchRoot = null;
         _entries.Clear();
         _currentPage = Math.Max(0, _currentPage);
         if (_showLocations || string.IsNullOrWhiteSpace(_currentPath)) return;
@@ -626,6 +814,7 @@
         if (_disposed) return;
         _disposed = true;
         _lifetime.Cancel();
+        CancelDriveSearch();
         _lifetime.Dispose();
     }
 
