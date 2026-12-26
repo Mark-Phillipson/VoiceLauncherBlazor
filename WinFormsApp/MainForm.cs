@@ -720,6 +720,7 @@ namespace WinFormsApp
 
             var window = new FolderWalkerWindowForm();
             window.SearchFilesRequested += (_, args) => ShowSpeechFileSearchWindow(args.FolderPath);
+            window.StartingLocationsRequested += (_, _) => ShowSnippetsWindow("SearchIntelliSense|Not Applicable|Folders");
             _folderWalkerWindow = window;
             window.FormClosed += (_, _) =>
             {
