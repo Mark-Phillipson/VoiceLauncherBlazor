@@ -41,7 +41,12 @@
             </div>
             @if (!string.IsNullOrWhiteSpace(_currentPath))
             {
-                <div class="small mt-3"><span class="text-secondary">Current location:</span> <strong class="folder-path">@_currentPath</strong></div>
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3">
+                    <div class="small"><span class="text-secondary">Current location:</span> <strong class="folder-path">@_currentPath</strong></div>
+                    <button type="button" class="btn btn-success btn-sm" accesskey="U" aria-keyshortcuts="Alt+Shift+U" @onclick="UseCurrentFolder">
+                        Use this folder <kbd class="folder-access-key">U</kbd>
+                    </button>
+                </div>
             }
         </div>
     </section>
@@ -182,6 +187,7 @@
     protected override async Task OnInitializedAsync()
     {
         LoadIgnoredPaths();
+        LoadSavedAction();
         await LoadLocationsAsync();
         await InvokeAsync(StateHasChanged);
     }
@@ -335,8 +341,44 @@
         return Task.CompletedTask;
     }
 
-    private void OnActionChanged(ChangeEventArgs args) =>
+    private void OnActionChanged(ChangeEventArgs args)
+    {
         _action = args.Value?.ToString() is { Length: > 0 } value ? value : "DrillDown";
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(ActionSettingsFile)!);
+            File.WriteAllText(ActionSettingsFile, _action);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            _error = $"The folder action setting could not be saved: {exception.Message}";
+        }
+    }
+
+    private static string ActionSettingsFile => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "VoiceLauncherBlazor", "folder-walker-action.txt");
+
+    private void LoadSavedAction()
+    {
+        try
+        {
+            if (!File.Exists(ActionSettingsFile)) return;
+            var saved = File.ReadAllText(ActionSettingsFile).Trim();
+            if (saved is "DrillDown" or "CopyName" or "Explore")
+                _action = saved;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            _error = $"The saved folder action could not be read: {exception.Message}";
+        }
+    }
+
+    private async Task UseCurrentFolder()
+    {
+        if (!string.IsNullOrWhiteSpace(_currentPath))
+            await FolderSelected.InvokeAsync(_currentPath);
+    }
 
     private void GoToLocations()
     {
