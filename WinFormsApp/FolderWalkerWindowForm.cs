@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.WebView.WindowsForms;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using System.Drawing;
 using System.Runtime.Versioning;
@@ -39,7 +40,9 @@ internal sealed class FolderWalkerWindowForm : Form
         try { Icon = WindowIconFactory.CreateFolderWalker(); }
         catch { }
 
+        var configuration = Program.Configuration ?? new ConfigurationBuilder().Build();
         var services = new ServiceCollection();
+        services.AddSingleton<IConfiguration>(configuration);
         services.AddMemoryCache();
         services.AddDbContextFactory<ApplicationDbContext>(options =>
             options.UseSqlite(DataAccessLibrary.Configuration.DatabaseConfiguration.GetConnectionString()));
