@@ -719,6 +719,7 @@ namespace WinFormsApp
             }
 
             var window = new FolderWalkerWindowForm();
+            window.SearchFilesRequested += (_, args) => ShowSpeechFileSearchWindow(args.FolderPath);
             _folderWalkerWindow = window;
             window.FormClosed += (_, _) =>
             {
@@ -732,13 +733,20 @@ namespace WinFormsApp
             AppendLog("Folder Walker window opened");
         }
 
-        public void ShowSpeechFileSearchWindow()
+        public void ShowSpeechFileSearchWindow(string? initialSearchRoot = null)
         {
             if (IsDisposed || Disposing)
                 return;
 
             if (_speechFileSearchWindow != null && !_speechFileSearchWindow.IsDisposed)
             {
+                if (!string.IsNullOrWhiteSpace(initialSearchRoot))
+                {
+                    _speechFileSearchWindow.Close();
+                    _speechFileSearchWindow = null;
+                }
+                else
+                {
                 if (_speechFileSearchWindow.WindowState == FormWindowState.Minimized)
                     _speechFileSearchWindow.WindowState = FormWindowState.Normal;
 
@@ -748,9 +756,10 @@ namespace WinFormsApp
                 _speechFileSearchWindow.BringToFront();
                 _speechFileSearchWindow.Activate();
                 return;
+                }
             }
 
-            var window = new SpeechFileSearchWindowForm();
+            var window = new SpeechFileSearchWindowForm(initialSearchRoot);
             _speechFileSearchWindow = window;
             window.FormClosed += (_, _) =>
             {
