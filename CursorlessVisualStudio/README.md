@@ -1,24 +1,20 @@
-# Cursorless Visual Studio prototype
+# Cursorless Visual Studio 
 
-Issue [#71](https://github.com/Mark-Phillipson/VoiceLauncherBlazor/issues/71). An independent, in-process VSIX for **Visual Studio 2026 on Windows**. It draws hats, runs a growing subset of Cursorless voice commands through Talon (`take`, `append`, `chuck`, `change`, `pre`, `post` on hats, lists, ranges, and text scopes such as `line` and `sub`), and also provides a keyboard-accessible selection dialog.
+Issue [#71](https://github.com/Mark-Phillipson/VoiceLauncherBlazor/issues/71). An independent, in-process VSIX for **Visual Studio on Windows**, tested with Visual Studio 2026. It draws hats, runs a supported subset of Cursorless voice commands through Talon—including selection, editing, formatting, number, and breakpoint commands—and also provides a keyboard-accessible selection dialog.
 
-## Development update — 6 December 2026
+## Current package version — 0.11.0
 
-Today's work extended the Visual Studio implementation and corrected a command-dispatch regression. The following records the current implementation state; it is not a claim that every command or snippet has completed full manual acceptance testing.
+The current VSIX manifest/package version is **0.11.0**. The implementation includes the command support completed for [issue #71](https://github.com/Mark-Phillipson/VoiceLauncherBlazor/issues/71) and merged in [PR #124](https://github.com/Mark-Phillipson/VoiceLauncherBlazor/pull/124).
 
-- **Talon command dispatch restored and verified:** the community command client sends `Ctrl+Shift+F17`. The VSIX had drifted to `Ctrl+Alt+Shift+V`, so Talon's trigger never reached Visual Studio and every command timed out. The VSIX binding now matches the community client, and the user has confirmed that Cursorless commands are working again in Visual Studio.
-- **Command diagnostics added:** the VSIX writes startup, command-registration, trigger, execution, exception, and response information to `%TEMP%\\visual-studio-command-server\\visual-studio.log`. This helped distinguish package startup from command-trigger dispatch. The package startup log confirms that all four menu commands are registered.
-- **Snippet language detection improved in the companion Talon integration:** [talon_my_stuff](https://github.com/Mark-Phillipson/talon_my_stuff) now derives the active document extension from Visual Studio's window-title segments, including unsaved-document markers, and supplies `code.language` for the community snippet resolver. A delayed context refresh allows the active document to settle after focus changes. Supported extensions are listed in the Talon setup section above.
-- **Native Visual Studio snippet sessions implemented:** community `.snippet` definitions are expanded through Visual Studio's native snippet support. Numbered/named placeholders and the final cursor stop are translated for the native session; Tab and Shift+Tab navigate placeholders, and the Talon `snip next` action uses Tab. The current implementation remains intentionally limited to simple placeholders; choice lists, transforms, nested placeholder expressions, snippet wrappers, and insertion at another target are not supported.
-- **Snippet caret handling adjusted:** the final Cursorless `$0` marker is mapped to Visual Studio's final `$end# Cursorless Visual Studio prototype
+- **Selection:** `take` replaces the selection set; `append` adds a target; `append pre` / `append post` add carets at its boundaries; `give` removes intersecting targets from the selection set.
+- **Line editing:** `break` splits a line at the target and preserves indentation; `drop` / `float` insert an empty line before / after the target without moving the existing selection.
+- **Debugging:** `break point` toggles a native Visual Studio line breakpoint on the target line. The existing selection is preserved. `break point token` is not implemented.
+- **Numbers:** `increment` / `decrement` update numbers in the target, preserving formatting such as leading zeroes, decimal places, and numeric underscores where possible. Dotted version strings are handled as version components.
+- **Casing:** `proper` (title case), `mountain` (uppercase), and `valley` (lowercase) use the supported Cursorless `executeCommand` casing operations. Unrelated command IDs are refused.
+- **Other supported behavior:** `replace` is supported for formatter customizations, alongside the existing Cursorless actions, scopes, pairs, code captures, Talon integration, and native Visual Studio snippet sessions described below.
+- **Verification:** the user confirmed that all 162 Cursorless tests passed and the implemented commands worked in Visual Studio after the PR was merged.
 
-Issue [#71](https://github.com/Mark-Phillipson/VoiceLauncherBlazor/issues/71). An independent, in-process VSIX for **Visual Studio 2026 on Windows**. It draws hats, runs a growing subset of Cursorless voice commands through Talon (`take`, `append`, `chuck`, `change`, `pre`, `post` on hats, lists, ranges, and text scopes such as `line` and `sub`), and also provides a keyboard-accessible selection dialog.
-
- stop. The user has confirmed that snippet insertion is available again, but has deferred thorough snippet testing until next week. Treat caret placement and placeholder navigation as awaiting that further acceptance pass.
-- **Additional editing and language work:** the implementation includes native Visual Studio line/block comment commands, indentation/dedentation, and line joining. HTML tag/attribute captures and lightweight JavaScript/TypeScript captures supplement the Roslyn-based C# captures. JavaScript captures are lexical approximations, not a complete ECMAScript parser; HTML captures are a targeted markup scan, not a browser DOM.
-- **Scrolling remains a known limitation:** hat refreshes at the top and bottom of large documents are not yet consistently reliable. Keep the existing workaround and manual checks below; do not treat scrolling as fully resolved.
-
-The Visual Studio extension branch for this work is `issue-71/html-syntax-captures`. The companion Talon changes are on `fix/visual-studio-snippet-language-detection` in `talon_my_stuff`.
+This is an implementation and test status, not a claim that every command in the upstream Cursorless grammar is supported. See [Limits](#limits) for unsupported areas and the known scrolling limitation.
 
 ## Demo video
 
@@ -56,6 +52,20 @@ dotnet build .\CursorlessVisualStudio\CursorlessVisualStudio.slnx --configuratio
 ```
 
 Output: [bin/Debug/net48/CursorlessVisualStudio.vsix](bin/Debug/net48/CursorlessVisualStudio.vsix).
+
+For a Marketplace package, build **Release** instead:
+
+```powershell
+dotnet build .\CursorlessVisualStudio\CursorlessVisualStudio.slnx --configuration Release
+```
+
+The package is written to `CursorlessVisualStudio\bin\Release\net48\CursorlessVisualStudio.vsix`. The manifest version is in [source.extension.vsixmanifest](source.extension.vsixmanifest); increment it before each Marketplace update. Update [RELEASE_NOTES.md](RELEASE_NOTES.md), then upload the Release VSIX to the existing [Visual Studio Marketplace publisher listing](https://marketplace.visualstudio.com/manage). The listing metadata and images are in the manifest and `Assets/`; use the release notes and license when completing the Marketplace version details.
+
+To run the complete isolated test suite:
+
+```powershell
+dotnet test .\CursorlessVisualStudio\CursorlessVisualStudio.slnx --configuration Debug
+```
 
 The host targets .NET Framework 4.8, with portable token logic in [CursorlessVisualStudio.Core](../CursorlessVisualStudio.Core). The VSIX and its portable engine are deliberately excluded from `VoiceLauncherBlazor.sln`. The dedicated `CursorlessVisualStudio.slnx` contains the VSIX, portable engine, and the isolated `CursorlessVisualStudio.Tests` project. This keeps Cursorless builds and tests independent of the VoiceLauncherBlazor application solution.
 
@@ -179,13 +189,12 @@ dotnet test .\CursorlessVisualStudio.Tests\CursorlessVisualStudio.Tests.csproj -
 
 Manual checks: select `A` versus `a`, scroll vertically/horizontally, toggle wrapping/outlining, edit/undo, switch documents, change zoom/theme, toggle hats, and close/reopen views. Check that document contents and dirty state are unchanged by hats/selection. A 100 ms p95 refresh target is a goal, not a measured guarantee from a single status-bar timing.
 
-### Version 0.9.0 (2026-12-01)
+### Version 0.10.0 (2026-12-25)
 
-- Debug VSIX build: zero warnings/errors; all **100** focused xUnit tests passed.
-- Scope fixtures: **all 269** of upstream's C# scope fixtures pass, plus 43 plain-text ones (312 in total), with none failing.
-- Recorded fixtures: **544** of 3,016 pass (up from 508), **0** fail; text-based `item` unlocked the extra ones.
-- Bring, move, and swap verified by voice by the user.
-- **Not yet verified in a running IDE:** C# code scopes by voice.
+- Implemented the additional selection, line-editing, breakpoint, numeric, and casing actions documented above.
+- Corrected numeric formatting, including decimal values, underscores, leading zeroes, and dotted version strings.
+- The user confirmed all **162 Cursorless tests passed** and the implemented commands worked in Visual Studio.
+- This version is packaged as VSIX manifest version **0.10.0**.
 
 ### Version 0.8.0 (2026-12-01)
 
