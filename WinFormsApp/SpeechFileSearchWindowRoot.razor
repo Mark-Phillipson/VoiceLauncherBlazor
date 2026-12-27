@@ -91,7 +91,7 @@
         <div class="card-body p-4">
             <div class="row g-3 align-items-start">
                 <div class="col-12 col-lg-6">
-                    <label class="form-label fw-semibold" for="search-folder">Search folder</label>
+                    <label class="form-label fw-semibold" for="search-folder">Search folder <kbd class="speech-search-shortcut">P</kbd></label>
                     <div class="input-group">
                         <input @ref="_searchFolderInput" style="width: 750px;" id="search-folder" class="form-control" value="@_searchRoot" accesskey="P"
                                aria-keyshortcuts="Alt+Shift+P" aria-describedby="search-folder-help"
@@ -221,7 +221,7 @@
                                                 <span class="flex-shrink-0 speech-result-shortcut-placeholder" aria-hidden="true"></span>
                                             }
                                             <button type="button"
-                                                    class="list-group-item list-group-item-action text-start py-3 flex-grow-1 speech-file-result"
+                                                    class="list-group-item list-group-item-action text-start p-3 flex-grow-1 speech-file-result"
                                                     aria-label="@($"Open {fileName}")" @onclick="() => OpenFileAsync(match)">
                                                 <span class="d-block fw-semibold text-break">@HighlightFileName(fileName)</span>
                                                 <span class="d-block small speech-file-path text-break">@match.FullPath</span>
@@ -234,9 +234,9 @@
                                 @if (PageCount > 1)
                                 {
                                     <nav class="d-flex align-items-center justify-content-center gap-3 mt-4" aria-label="Search result pages">
-                                        <button type="button" class="btn btn-outline-light" accesskey="[" aria-keyshortcuts="Alt+Shift+[" @onclick="PreviousPage" disabled="@(_currentPage <= 1)">Previous</button>
+                                        <button type="button" class="btn btn-outline-light" accesskey="R" aria-keyshortcuts="Alt+Shift+R" @onclick="PreviousPage" disabled="@(_currentPage <= 1)">Previous <kbd class="speech-search-shortcut">R</kbd></button>
                                         <span class="text-secondary" aria-live="polite">Page @_currentPage of @PageCount</span>
-                                        <button type="button" class="btn btn-outline-light" accesskey="]" aria-keyshortcuts="Alt+Shift+]" @onclick="NextPage" disabled="@(_currentPage >= PageCount)">Next</button>
+                                        <button type="button" class="btn btn-outline-light" accesskey="T" aria-keyshortcuts="Alt+Shift+T" @onclick="NextPage" disabled="@(_currentPage >= PageCount)">Next <kbd class="speech-search-shortcut">T</kbd></button>
                                     </nav>
                                 }
                             }
