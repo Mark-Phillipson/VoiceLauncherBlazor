@@ -26,8 +26,6 @@ internal sealed class SpeechFileSearchService
             cancellationToken);
     }
 
-    private const int MaxResultCount = 100;
-
     private static FileSearchResult Search(
         string rootPath,
         string searchText,
@@ -58,7 +56,7 @@ internal sealed class SpeechFileSearchService
                         if (!fileName.Contains(searchText, StringComparison.OrdinalIgnoreCase))
                             continue;
 
-                        matches.Add(new FileSearchMatch(filePath, File.GetLastWriteTimeUtc(filePath)));
+                        matches.Add(new FileSearchMatch(filePath, File.GetLastWriteTimeUtc(filePath), new FileInfo(filePath).Length));
                     }
                     catch (Exception exception) when (IsFileSystemAccessException(exception))
                     {
@@ -121,7 +119,7 @@ internal sealed class SpeechFileSearchService
         }
 
         return new FileSearchResult(
-            orderedMatches.Take(MaxResultCount).ToArray(),
+            orderedMatches.ToArray(),
             skippedFolderCount,
             matches.Count);
     }
@@ -130,7 +128,7 @@ internal sealed class SpeechFileSearchService
         exception is UnauthorizedAccessException or IOException or SecurityException;
 }
 
-internal sealed record FileSearchMatch(string FullPath, DateTime LastModifiedUtc);
+internal sealed record FileSearchMatch(string FullPath, DateTime LastModifiedUtc, long SizeBytes);
 
 internal sealed record FileSearchResult(
     IReadOnlyList<FileSearchMatch> Files,

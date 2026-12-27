@@ -33,12 +33,30 @@
     }
 
     .speech-search-result-list {
-        --speech-shortcut-width: 112px;
+        display: grid !important;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+        gap: 1rem !important;
+        resize: both;
+        overflow: auto;
+        min-height: 8rem;
+        max-height: 60vh;
+        padding: .25rem;
     }
 
-    .speech-result-shortcut,
-    .speech-result-shortcut-placeholder {
-        width: var(--speech-shortcut-width);
+    .speech-file-result {
+        min-width: 0;
+        min-height: 150px;
+        border: 1px solid #495057 !important;
+        border-radius: .5rem !important;
+        white-space: normal;
+    }
+
+    .speech-file-result {
+        min-width: 0;
+        min-height: 150px;
+        border: 1px solid #495057 !important;
+        border-radius: .5rem !important;
+        white-space: normal;
     }
 
     .speech-file-result {
@@ -76,9 +94,9 @@
         <div class="card-body p-4">
             <div class="row g-3 align-items-start">
                 <div class="col-12 col-lg-6">
-                    <label class="form-label fw-semibold" for="search-folder">Search folder</label>
+                    <label class="form-label fw-semibold" for="search-folder">Search folder <kbd class="speech-search-shortcut">P</kbd></label>
                     <div class="input-group">
-                        <input style="width: 750px;" id="search-folder" class="form-control" value="@_searchRoot" accesskey="P"
+                        <input @ref="_searchFolderInput" style="width: 750px;" id="search-folder" class="form-control" value="@_searchRoot" accesskey="P"
                                aria-keyshortcuts="Alt+Shift+P" aria-describedby="search-folder-help"
                                placeholder="Type or paste a folder path" @oninput="OnSearchRootChanged"
                                @onkeydown="HandleSearchRootKeyDown" />
@@ -128,8 +146,7 @@
                             <span class="form-check-label">Sort alphabetically <kbd
                                 class="speech-search-shortcut">A</kbd></span>
                             </label>
-                            <label class="form-check d-flex align-items-center gap-2 mb-0 speech-search-option"
-                                   title="When both sort options are selected, newest files appear first and filenames break ties.">
+                            <label class="form-check d-flex align-items-center gap-2 mb-0 speech-search-option">
                                 <input class="form-check-input m-0" type="checkbox" checked="@_sortByModifiedDate" accesskey="M"
                                        aria-keyshortcuts="Alt+Shift+M" @onchange="OnSortByModifiedDateChanged" />
                                 <span class="form-check-label">Sort by modified date (newest first) <kbd
@@ -156,14 +173,7 @@
                                     @if (_results is not null)
                                     {
                                         <p class="text-secondary mb-0">
-                                            @if (_results.TotalMatchCount > _results.Files.Count)
-                                            {
-                                                <span>Showing @_results.Files.Count of @_results.TotalMatchCount matching files</span>
-                                            }
-                                            else
-                                            {
-                                                <span>@_results.TotalMatchCount file(s) found</span>
-                                            }
+                                            <span>@_results.TotalMatchCount file(s) found · Page @_currentPage of @PageCount</span>
                                             @if (_results.SkippedFolderCount > 0)
                                             {
                                                 <span> · @_results.SkippedFolderCount folder(s) could not be read</span>
@@ -191,37 +201,41 @@
                             }
                             else if (_results is not null)
                             {
-                                <div class="d-grid gap-2 speech-search-result-list">
-                                    @for (var i = 0; i < _results.Files.Count; i++)
+                                <div class="speech-search-result-list">
+                                    @for (var i = 0; i < CurrentPageFiles.Count; i++)
                                     {
                                         var index = i;
-                                        var match = _results.Files[index];
+                                        var match = CurrentPageFiles[index];
                                         var fileName = System.IO.Path.GetFileName(match.FullPath);
                                         var modifiedDate = match.LastModifiedUtc.ToLocalTime().ToString("g");
-                                        <div @key="match.FullPath" class="d-flex align-items-stretch gap-2">
-                                            @if (index < 9)
-                                            {
-                                                var shortcutNumber = index + 1;
-                                                <button type="button" class="btn btn-outline-primary flex-shrink-0 speech-result-shortcut"
-                                                        accesskey="@shortcutNumber" aria-keyshortcuts="@($"Alt+Shift+{shortcutNumber}")"
-                                                        aria-label="@($"Select result {shortcutNumber}: {fileName}")" @onclick="() => OpenFileAsync(match)">
-                                                    Select <kbd class="speech-search-shortcut">@shortcutNumber</kbd>
-                                                </button>
-                                            }
-                                            else
-                                            {
-                                                <span class="flex-shrink-0 speech-result-shortcut-placeholder" aria-hidden="true"></span>
-                                            }
-                                            <button type="button"
-                                                    class="list-group-item list-group-item-action text-start py-3 flex-grow-1 speech-file-result"
-                                                    aria-label="@($"Open {fileName}")" @onclick="() => OpenFileAsync(match)">
-                                                <span class="d-block fw-semibold text-break">@HighlightFileName(fileName)</span>
-                                                <span class="d-block small speech-file-path text-break">@match.FullPath</span>
-                                                <span class="d-block small speech-file-modified">Modified: @modifiedDate</span>
-                                            </button>
-                                        </div>
+                                         var shortcutKey = index < 9 ? (index + 1).ToString() : index == 9 ? "0" : null;
+                                        <button @key="match.FullPath" type="button"
+                                                class="list-group-item list-group-item-action text-start p-3 speech-file-result"
+                                                accesskey="@shortcutKey"
+                                                aria-keyshortcuts="@(shortcutKey is null ? null : $"Alt+Shift+{shortcutKey}")"
+                                                aria-label="@(shortcutKey is null ? $"Open {fileName}" : $"Open result {index + 1}: {fileName}")"
+                                                @onclick="() => OpenFileAsync(match)">
+                                            <span class="d-flex align-items-start justify-content-between gap-2">
+                                                <span class="fw-semibold text-break">@HighlightFileName(fileName)</span>
+                                                @if (shortcutKey is not null)
+                                                {
+                                                    <kbd class="speech-search-shortcut flex-shrink-0">@shortcutKey</kbd>
+                                                }
+                                            </span>
+                                            <span class="d-block small speech-file-path text-break">@match.FullPath</span>
+                                            <span class="d-block small speech-file-modified">Size: @FormatFileSize(match.SizeBytes)</span>
+                                            <span class="d-block small speech-file-modified">Modified: @modifiedDate</span>
+                                        </button>
                                     }
                                 </div>
+                                @if (PageCount > 1)
+                                {
+                                    <nav class="d-flex align-items-center justify-content-center gap-3 mt-4" aria-label="Search result pages">
+                                        <button type="button" class="btn btn-outline-light" accesskey="R" aria-keyshortcuts="Alt+Shift+R" @onclick="PreviousPage" disabled="@(_currentPage <= 1)">Previous <kbd class="speech-search-shortcut">R</kbd></button>
+                                        <span class="text-secondary" aria-live="polite">Page @_currentPage of @PageCount</span>
+                                        <button type="button" class="btn btn-outline-light" accesskey="T" aria-keyshortcuts="Alt+Shift+T" @onclick="NextPage" disabled="@(_currentPage >= PageCount)">Next <kbd class="speech-search-shortcut">T</kbd></button>
+                                    </nav>
+                                }
                             }
                         </div>
                     </section>
@@ -233,6 +247,35 @@
     [Parameter] public Func<string, bool, Task<string>>? SelectFileAsync { get; set; }
 
     private ElementReference _chooseFolderButton;
+    private ElementReference _searchFolderInput;
+    private const int PageSize = 30;
+    private int _currentPage = 1;
+
+    private int PageCount => _results is null ? 1 : Math.Max(1, (int)Math.Ceiling(_results.Files.Count / (double)PageSize));
+    private IReadOnlyList<FileSearchMatch> CurrentPageFiles => _results?.Files.Skip((_currentPage - 1) * PageSize).Take(PageSize).ToArray() ?? Array.Empty<FileSearchMatch>();
+
+    private static string FormatFileSize(long sizeBytes)
+    {
+        string[] units = ["B", "KB", "MB", "GB", "TB"];
+        double size = sizeBytes;
+        var unit = 0;
+        while (size >= 1024 && unit < units.Length - 1)
+        {
+            size /= 1024;
+            unit++;
+        }
+        return $"{size:0.##} {units[unit]}";
+    }
+
+    private void PreviousPage()
+    {
+        if (_currentPage > 1) _currentPage--;
+    }
+
+    private void NextPage()
+    {
+        if (_currentPage < PageCount) _currentPage++;
+    }
     private string _searchRoot = string.Empty;
     private string _searchText = string.Empty;
     private FileSearchResult? _results;
@@ -240,7 +283,7 @@
     private string? _errorMessage;
     private string? _statusMessage;
     private bool _isSearching;
-    private bool _includeSubfolders;
+    private bool _includeSubfolders = true;
     private bool _openDirectly;
     private bool _sortAlphabetically;
     private bool _sortByModifiedDate = true;
@@ -280,8 +323,8 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender && RequestFolderAsync is not null)
-            await _chooseFolderButton.FocusAsync();
+        if (firstRender)
+            await _searchFolderInput.FocusAsync();
     }
 
     protected override async Task OnInitializedAsync()
@@ -332,6 +375,7 @@
             if (debounce)
                 await Task.Delay(250, cancellation.Token);
 
+            _currentPage = 1;
             _results = await SearchService.SearchAsync(
                 searchRoot,
                 searchText,
@@ -421,12 +465,18 @@
     private Task OnSortChanged(ChangeEventArgs args)
     {
         _sortAlphabetically = args.Value is bool value && value;
+        if (_sortAlphabetically)
+            _sortByModifiedDate = false;
+
         return SearchAsync();
     }
 
     private Task OnSortByModifiedDateChanged(ChangeEventArgs args)
     {
         _sortByModifiedDate = args.Value is bool value && value;
+        if (_sortByModifiedDate)
+            _sortAlphabetically = false;
+
         return SearchAsync();
     }
 
