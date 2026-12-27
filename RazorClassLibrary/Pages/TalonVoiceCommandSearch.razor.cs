@@ -1628,7 +1628,7 @@ namespace RazorClassLibrary.Pages
         }
 
         /// <summary>
-        /// Highlights literal search terms in plain text such as script content.
+        /// Encodes search result text for safe rendering without injecting HTML.
         /// </summary>
         public string HighlightSearchMatches(string text)
         {
