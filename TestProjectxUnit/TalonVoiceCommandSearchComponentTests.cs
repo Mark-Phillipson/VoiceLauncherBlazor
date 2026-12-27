@@ -373,9 +373,9 @@ namespace TestProjectxUnit
             var highlighted = component.Instance.HighlightSearchMatches("speech file search");
 
             Assert.Equal("speech file search", highlighted);
-            Assert.DoesNotContain("<span", highlighted, StringComparison.OrdinalIgnoreCase);
-            Assert.DoesNotContain("style=", highlighted, StringComparison.OrdinalIgnoreCase);
-            Assert.DoesNotContain("search-match-highlight", highlighted, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("<span", highlighted);
+            Assert.DoesNotContain("style=", highlighted);
+            Assert.DoesNotContain("search-match-highlight", highlighted);
         }
 
     }
