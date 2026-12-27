@@ -1617,8 +1617,9 @@ namespace RazorClassLibrary.Pages
                 encoded = Regex.Replace(encoded, @"\{([a-zA-Z_][a-zA-Z0-9_.]+)\}", m =>
                     $"<span class=\"capture-highlight\">{m.Value}</span>");
 
-                // Highlight search terms only in text nodes, never in generated HTML attributes.
-                return HighlightSearchTermsInMarkup(encoded);
+                // Keep search results as plain encoded text. Injecting HTML here can
+                // leak markup/CSS into the result when hosted in the hybrid WebView.
+                return encoded;
             }
             catch
             {
@@ -1627,47 +1628,14 @@ namespace RazorClassLibrary.Pages
         }
 
         /// <summary>
-        /// Highlights literal search terms in plain text such as script content.
+        /// Encodes search result text for safe rendering without injecting HTML.
         /// </summary>
         public string HighlightSearchMatches(string text)
         {
             if (string.IsNullOrEmpty(text))
                 return string.Empty;
 
-            return HighlightSearchTermsInPlainText(System.Net.WebUtility.HtmlEncode(text));
-        }
-
-        private string HighlightSearchTermsInMarkup(string markup)
-        {
-            // Match every HTML text node, including plain text before the first
-            // generated span and text after the final span. The previous pattern
-            // only matched text surrounded by both an opening and closing tag,
-            // so ordinary command names were never highlighted.
-            return Regex.Replace(markup, @"(^|>)([^<]+)(?=<|$)", match =>
-                match.Groups[1].Value + HighlightSearchTermsInPlainText(match.Groups[2].Value));
-        }
-
-        private string HighlightSearchTermsInPlainText(string encodedText)
-        {
-            if (string.IsNullOrWhiteSpace(ResultsSearchTerm))
-                return encodedText;
-
-            var terms = Regex.Split(ResultsSearchTerm.Trim(), @"\s+")
-                .Where(term => term.Length > 1)
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .OrderByDescending(term => term.Length);
-
-            foreach (var term in terms)
-            {
-                var encodedTerm = System.Net.WebUtility.HtmlEncode(term);
-                encodedText = Regex.Replace(
-                    encodedText,
-                    Regex.Escape(encodedTerm),
-                    match => $"<span class=\"search-match-highlight\" style=\"background-color:#e9d5ff;color:#581c87;border-radius:3px;padding:0 2px;font-weight:600;\">{match.Value}</span>",
-                    RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-            }
-
-            return encodedText;
+            return System.Net.WebUtility.HtmlEncode(text);
         }
 
         /// <summary>
