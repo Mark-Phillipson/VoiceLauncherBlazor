@@ -43,9 +43,12 @@
         padding: .25rem;
     }
 
-    .speech-result-shortcut,
-    .speech-result-shortcut-placeholder {
-        display: none !important;
+    .speech-file-result {
+        min-width: 0;
+        min-height: 150px;
+        border: 1px solid #495057 !important;
+        border-radius: .5rem !important;
+        white-space: normal;
     }
 
     .speech-file-result {
@@ -206,29 +209,30 @@
                                         var match = CurrentPageFiles[index];
                                         var fileName = System.IO.Path.GetFileName(match.FullPath);
                                         var modifiedDate = match.LastModifiedUtc.ToLocalTime().ToString("g");
-                                        <div @key="match.FullPath" class="d-flex align-items-stretch gap-2">
-                                            @if (index < 9)
-                                            {
-                                                var shortcutNumber = index + 1;
-                                                <button type="button" class="btn btn-outline-primary flex-shrink-0 speech-result-shortcut"
-                                                        accesskey="@shortcutNumber" aria-keyshortcuts="@($"Alt+Shift+{shortcutNumber}")"
-                                                        aria-label="@($"Select result {shortcutNumber}: {fileName}")" @onclick="() => OpenFileAsync(match)">
-                                                    Select <kbd class="speech-search-shortcut">@shortcutNumber</kbd>
-                                                </button>
-                                            }
-                                            else
-                                            {
-                                                <span class="flex-shrink-0 speech-result-shortcut-placeholder" aria-hidden="true"></span>
-                                            }
-                                            <button type="button"
-                                                    class="list-group-item list-group-item-action text-start p-3 flex-grow-1 speech-file-result"
-                                                    aria-label="@($"Open {fileName}")" @onclick="() => OpenFileAsync(match)">
-                                                <span class="d-block fw-semibold text-break">@HighlightFileName(fileName)</span>
-                                                <span class="d-block small speech-file-path text-break">@match.FullPath</span>
-                                                <span class="d-block small speech-file-modified">Size: @FormatFileSize(match.SizeBytes)</span>
-                                                <span class="d-block small speech-file-modified">Modified: @modifiedDate</span>
-                                            </button>
-                                        </div>
+                                        @{
+                                            var shortcutKey = index < 9 ? (index + 1).ToString() : index == 9 ? "0" : null;
+                                        }
+                                        <button @key="match.FullPath" type="button"
+                                                class="list-group-item list-group-item-action text-start p-3 speech-file-result"
+                                                @attributes="shortcutKey is null ? null : new Dictionary<string, object>
+                                                {
+                                                    ["accesskey"] = shortcutKey,
+                                                    ["aria-keyshortcuts"] = $"Alt+Shift+{shortcutKey}",
+                                                    ["aria-label"] = $"Open result {index + 1}: {fileName}"
+                                                }"
+                                                aria-label="@(shortcutKey is null ? $"Open {fileName}" : $"Open result {index + 1}: {fileName}")"
+                                                @onclick="() => OpenFileAsync(match)">
+                                            <span class="d-flex align-items-start justify-content-between gap-2">
+                                                <span class="fw-semibold text-break">@HighlightFileName(fileName)</span>
+                                                @if (shortcutKey is not null)
+                                                {
+                                                    <kbd class="speech-search-shortcut flex-shrink-0">@shortcutKey</kbd>
+                                                }
+                                            </span>
+                                            <span class="d-block small speech-file-path text-break">@match.FullPath</span>
+                                            <span class="d-block small speech-file-modified">Size: @FormatFileSize(match.SizeBytes)</span>
+                                            <span class="d-block small speech-file-modified">Modified: @modifiedDate</span>
+                                        </button>
                                     }
                                 </div>
                                 @if (PageCount > 1)
