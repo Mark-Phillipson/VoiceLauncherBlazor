@@ -360,5 +360,23 @@ namespace TestProjectxUnit
                 Assert.Equal("vscode", cmd.Application);
             });
         }
+
+        [Fact]
+        public void SearchResultText_DoesNotInjectHighlightMarkupOrCss()
+        {
+            var dbContext = GetInMemoryDbContext();
+            Services.AddSingleton<ITalonVoiceCommandDataService>(new TalonVoiceCommandDataService(dbContext));
+
+            var component = Render<TalonVoiceCommandSearch>();
+            component.Instance.ResultsSearchTerm = "speech";
+
+            var highlighted = component.Instance.HighlightSearchMatches("speech file search");
+
+            Assert.Equal("speech file search", highlighted);
+            Assert.DoesNotContain("<span", highlighted, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("style=", highlighted, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("search-match-highlight", highlighted, StringComparison.OrdinalIgnoreCase);
+        }
+
     }
 }
