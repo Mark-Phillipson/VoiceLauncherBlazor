@@ -208,17 +208,11 @@
                                         var match = CurrentPageFiles[index];
                                         var fileName = System.IO.Path.GetFileName(match.FullPath);
                                         var modifiedDate = match.LastModifiedUtc.ToLocalTime().ToString("g");
-                                        @{
-                                            var shortcutKey = index < 9 ? (index + 1).ToString() : index == 9 ? "0" : null;
-                                        }
+                                         var shortcutKey = index < 9 ? (index + 1).ToString() : index == 9 ? "0" : null;
                                         <button @key="match.FullPath" type="button"
                                                 class="list-group-item list-group-item-action text-start p-3 speech-file-result"
-                                                @attributes="shortcutKey is null ? null : new Dictionary<string, object>
-                                                {
-                                                    ["accesskey"] = shortcutKey,
-                                                    ["aria-keyshortcuts"] = $"Alt+Shift+{shortcutKey}",
-                                                    ["aria-label"] = $"Open result {index + 1}: {fileName}"
-                                                }"
+                                                accesskey="@shortcutKey"
+                                                aria-keyshortcuts="@(shortcutKey is null ? null : $"Alt+Shift+{shortcutKey}")"
                                                 aria-label="@(shortcutKey is null ? $"Open {fileName}" : $"Open result {index + 1}: {fileName}")"
                                                 @onclick="() => OpenFileAsync(match)">
                                             <span class="d-flex align-items-start justify-content-between gap-2">
