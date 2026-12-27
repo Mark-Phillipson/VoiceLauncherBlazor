@@ -146,8 +146,7 @@
                             <span class="form-check-label">Sort alphabetically <kbd
                                 class="speech-search-shortcut">A</kbd></span>
                             </label>
-                            <label class="form-check d-flex align-items-center gap-2 mb-0 speech-search-option"
-                                   title="When both sort options are selected, newest files appear first and filenames break ties.">
+                            <label class="form-check d-flex align-items-center gap-2 mb-0 speech-search-option">
                                 <input class="form-check-input m-0" type="checkbox" checked="@_sortByModifiedDate" accesskey="M"
                                        aria-keyshortcuts="Alt+Shift+M" @onchange="OnSortByModifiedDateChanged" />
                                 <span class="form-check-label">Sort by modified date (newest first) <kbd
@@ -472,12 +471,18 @@
     private Task OnSortChanged(ChangeEventArgs args)
     {
         _sortAlphabetically = args.Value is bool value && value;
+        if (_sortAlphabetically)
+            _sortByModifiedDate = false;
+
         return SearchAsync();
     }
 
     private Task OnSortByModifiedDateChanged(ChangeEventArgs args)
     {
         _sortByModifiedDate = args.Value is bool value && value;
+        if (_sortByModifiedDate)
+            _sortAlphabetically = false;
+
         return SearchAsync();
     }
 
