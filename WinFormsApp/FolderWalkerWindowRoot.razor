@@ -67,6 +67,8 @@
     }
     .file-card-actions .dropdown-menu { z-index: 20; }
     .file-context-menu { position: fixed; z-index: 1080; min-width: 10rem; padding: .35rem 0; border: 1px solid var(--bs-border-color); border-radius: var(--bs-border-radius); background: var(--bs-body-bg); box-shadow: 0 .25rem .75rem rgba(0,0,0,.2); }
+    .folder-entry-grid.keyboard-list { outline: none; }
+    .folder-entry.keyboard-selected { outline: 3px solid var(--bs-primary); outline-offset: 2px; }
     .folder-access-key { display: inline-block; flex: 0 0 auto; min-width: 1.8rem; margin-right: .65rem; padding: .15rem .35rem; border: 1px solid var(--bs-secondary); border-radius: .25rem; text-align: center; font-weight: 700; }
     .folder-path { overflow-wrap: anywhere; color: var(--bs-secondary-color); }
     .folder-control-key { margin-left: .35rem; font-size: .75em; }
@@ -212,17 +214,16 @@
                     }
                     else
                     {
-                        <div class="folder-entry-grid">
+                        <div class="folder-entry-grid keyboard-list" role="list" aria-label="Files. Use arrow keys to select, Enter to open, and Shift+F10 for actions." tabindex="0" @onkeydown="HandleFileGridKeyDown" @onkeydown:preventDefault="true">
                             @for (var i = 0; i < VisibleFiles.Count; i++)
                             {
                                 var file = VisibleFiles[i];
                                 var key = AccessKeys[i];
                                 <div @key="file.Path" class="file-card" @oncontextmenu:preventDefault="true" @oncontextmenu="args => ShowFileContextMenu(file.Path, args)">
                                     <button type="button"
-                                            class="btn btn-outline-primary folder-entry file-entry @(IsTagged(file.Path) ? "tagged" : "")"
-                                            accesskey="@key" aria-keyshortcuts="@($"Alt+Shift+{key}")"
-                                            title="@file.Path" @onclick="() => LaunchFile(file.Path)">
-                                        <span class="folder-access-key">@key</span>
+                                            class="btn btn-outline-primary folder-entry file-entry @(_selectedFileIndex == i ? "keyboard-selected" : "") @(IsTagged(file.Path) ? "tagged" : "")"
+                                            aria-label="@($"File {i + 1}: {file.Name}")" title="@file.Path" @onclick="() => LaunchFile(file.Path)">
+                                        <span class="folder-access-key">@(i + 1)</span>
                                         <span class="flex-grow-1 min-w-0">
                                             <span class="fw-semibold">@file.Name</span>
                                             @if (IsTagged(file.Path)) { <span class="badge text-bg-success ms-1">Tagged</span> }
@@ -294,16 +295,15 @@
                 }
                 else
                 {
-                    <div class="folder-entry-grid">
+                    <div class="folder-entry-grid keyboard-list" role="list" aria-label="Folders. Use arrow keys to select and Enter to open." tabindex="0" @onkeydown="HandleFolderGridKeyDown" @onkeydown:preventDefault="true">
                         @for (var i = 0; i < VisibleEntries.Count; i++)
                         {
                             var entry = VisibleEntries[i];
                             var key = AccessKeys[i];
                             <button @key="entry.Path" type="button"
-                                    class="btn btn-outline-secondary folder-entry @(entry.IsNested ? "nested" : "direct")"
-                                    accesskey="@key" aria-keyshortcuts="@($"Alt+Shift+{key}")"
-                                    title="@entry.Path" @onclick="() => ActivateFolder(entry.Path)">
-                                <span class="folder-access-key">@key</span>
+                                    class="btn btn-outline-secondary folder-entry @(_selectedFolderIndex == i ? "keyboard-selected" : "") @(entry.IsNested ? "nested" : "direct")"
+                                    aria-label="@($"Folder {i + 1}: {entry.Name}")" title="@entry.Path" @onclick="() => ActivateFolder(entry.Path)">
+                                <span class="folder-access-key">@(i + 1)</span>
                                 <span class="flex-grow-1 min-w-0">
                                     <span class="fw-semibold">@entry.Name</span>
                                     @if (entry.IsNested)
@@ -460,6 +460,8 @@
         !string.IsNullOrWhiteSpace(_currentPath) &&
         string.Equals(Path.GetDirectoryName(path), _currentPath, StringComparison.OrdinalIgnoreCase));
     private int _filePage;
+    private int _selectedFileIndex;
+    private int _selectedFolderIndex;
     private bool _showFiles;
     private const int MaxDriveSearchResults = 1000;
     private const int MaxDriveSearchDirectories = 50000;
@@ -846,6 +848,50 @@
 
     private void CloseFileContextMenu() => _contextMenuFilePath = null;
 
+    private void HandleFileGridKeyDown(KeyboardEventArgs args)
+    {
+        if (VisibleFiles.Count == 0) return;
+        switch (args.Key)
+        {
+            case "ArrowDown":
+            case "ArrowRight":
+                _selectedFileIndex = Math.Min(_selectedFileIndex + 1, VisibleFiles.Count - 1);
+                break;
+            case "ArrowUp":
+            case "ArrowLeft":
+                _selectedFileIndex = Math.Max(_selectedFileIndex - 1, 0);
+                break;
+            case "Enter":
+                LaunchFile(VisibleFiles[_selectedFileIndex].Path);
+                break;
+            case "ContextMenu":
+            case "F10" when args.ShiftKey:
+                _contextMenuFilePath = VisibleFiles[_selectedFileIndex].Path;
+                _contextMenuX = 24;
+                _contextMenuY = 24;
+                break;
+        }
+    }
+
+    private void HandleFolderGridKeyDown(KeyboardEventArgs args)
+    {
+        if (VisibleEntries.Count == 0) return;
+        switch (args.Key)
+        {
+            case "ArrowDown":
+            case "ArrowRight":
+                _selectedFolderIndex = Math.Min(_selectedFolderIndex + 1, VisibleEntries.Count - 1);
+                break;
+            case "ArrowUp":
+            case "ArrowLeft":
+                _selectedFolderIndex = Math.Max(_selectedFolderIndex - 1, 0);
+                break;
+            case "Enter":
+                _ = ActivateFolder(VisibleEntries[_selectedFolderIndex].Path);
+                break;
+        }
+    }
+
     private void RunContextMenuAction(Action action)
     {
         var path = _contextMenuFilePath;
@@ -857,11 +903,13 @@
     private void PreviousFilePage()
     {
         if (_filePage > 0) _filePage--;
+        _selectedFileIndex = 0;
     }
 
     private void NextFilePage()
     {
         if (_filePage < FilePageCount - 1) _filePage++;
+        _selectedFileIndex = 0;
     }
 
     private void ShowFiles()
@@ -883,6 +931,7 @@
     {
         _showFiles = false;
         _currentPage = 0;
+        _selectedFolderIndex = 0;
         _error = null;
         RefreshEntries();
     }
@@ -891,6 +940,7 @@
     {
         _files.Clear();
         _filePage = 0;
+        _selectedFileIndex = 0;
         if (string.IsNullOrWhiteSpace(_currentPath)) return;
 
         try
@@ -1104,12 +1154,14 @@
     {
         if (_currentPage <= 0) return;
         _currentPage--;
+        _selectedFolderIndex = 0;
     }
 
     private void NextPage()
     {
         if (_currentPage >= PageCount - 1) return;
         _currentPage++;
+        _selectedFolderIndex = 0;
     }
 
     private void GoToLocations()
