@@ -271,7 +271,7 @@
                                             <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-three-dots me-1" aria-hidden="true"></i>Actions</button>
                                             <ul class="dropdown-menu">
                                                 <li><button class="dropdown-item" type="button" @onclick="() => LaunchFile(file.Path)"><i class="bi bi-box-arrow-up-right me-1" aria-hidden="true"></i>Open</button></li>
-                                                <li><button class="dropdown-item" type="button" @onclick="() => ToggleTag(file.Path)"><i class="bi @(IsTagged(file.Path) ? "bi-tag" : "bi-tag-fill") me-1" aria-hidden="true"></i><i class="bi @(IsTagged(file.Path) ? "bi-tag" : "bi-tag-fill") me-1" aria-hidden="true"></i>@(IsTagged(file.Path) ? "Untag" : "Tag")</button></li>
+                                                <li><button class="dropdown-item" type="button" @onclick="() => ToggleTag(file.Path)"><i class="bi @(IsTagged(file.Path) ? "bi-tag" : "bi-tag-fill") me-1" aria-hidden="true"></i>@(IsTagged(file.Path) ? "Untag" : "Tag")</button></li>
                                                 <li><button class="dropdown-item text-danger" type="button" @onclick="() => DeleteFile(file.Path)"><i class="bi bi-trash me-1" aria-hidden="true"></i>Delete</button></li>
                                                 <li><button class="dropdown-item" type="button" @onclick="() => BeginMove(file.Path)"><i class="bi bi-folder-symlink me-1" aria-hidden="true"></i>Move</button></li>
                                             </ul>
@@ -297,7 +297,7 @@
                         </div>
                     }
                     <button type="button" class="btn btn-outline-secondary mt-3" accesskey="0" aria-keyshortcuts="Alt+Shift+0" @onclick="ShowFolders">
-                        Back to folders <kbd class="folder-control-key">0</kbd>
+                        <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Back to folders <kbd class="folder-control-key">0</kbd>
                     </button>
                 }
                 else if (_entries.Count == 0)
@@ -413,7 +413,7 @@
                                         <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-three-dots me-1" aria-hidden="true"></i>Actions</button>
                                         <ul class="dropdown-menu">
                                             <li><button class="dropdown-item" type="button" @onclick="() => LaunchFile(file.Path)"><i class="bi bi-box-arrow-up-right me-1" aria-hidden="true"></i>Open</button></li>
-                                            <li><button class="dropdown-item" type="button" @onclick="() => ToggleTag(file.Path)"><i class="bi @(IsTagged(file.Path) ? "bi-tag" : "bi-tag-fill") me-1" aria-hidden="true"></i><i class="bi @(IsTagged(file.Path) ? "bi-tag" : "bi-tag-fill") me-1" aria-hidden="true"></i>@(IsTagged(file.Path) ? "Untag" : "Tag")</button></li>
+                                            <li><button class="dropdown-item" type="button" @onclick="() => ToggleTag(file.Path)"><i class="bi @(IsTagged(file.Path) ? "bi-tag" : "bi-tag-fill") me-1" aria-hidden="true"></i>@(IsTagged(file.Path) ? "Untag" : "Tag")</button></li>
                                             <li><button class="dropdown-item text-danger" type="button" @onclick="() => DeleteFile(file.Path)"><i class="bi bi-trash me-1" aria-hidden="true"></i>Delete</button></li>
                                             <li><button class="dropdown-item" type="button" @onclick="() => BeginMove(file.Path)"><i class="bi bi-folder-symlink me-1" aria-hidden="true"></i>Move</button></li>
                                         </ul>
