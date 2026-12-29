@@ -119,7 +119,7 @@ namespace RazorClassLibrary.Components
             }
         }
 
-        public Task FocusAsync() => _inputElement.FocusAsync();
+        public async Task FocusAsync() => await _inputElement.FocusAsync();
 
         public void Dispose()
         {
