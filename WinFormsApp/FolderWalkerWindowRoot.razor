@@ -140,6 +140,13 @@
                         <label class="form-label small mb-1" for="file-to">Modified to</label>
                         <input id="file-to" type="date" class="form-control form-control-sm" @bind="_modifiedTo" />
                     </div>
+                    <div>
+                        <label class="form-label small mb-1" for="file-sort">Sort files</label>
+                        <select id="file-sort" class="form-select form-select-sm" @bind="_sortFilesByRecent" @bind:after="OnFileSortChanged">
+                            <option value="false">Name (A to Z)</option>
+                            <option value="true">Most recent first</option>
+                        </select>
+                    </div>
                     <div class="form-check mb-1">
                         <input id="tagged-only" class="form-check-input" type="checkbox" @bind="_taggedOnly" />
                         <label class="form-check-label" for="tagged-only">Tagged only</label>
@@ -225,19 +232,18 @@
     {
         <section class="card">
             <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-                <div class="fw-semibold">
-                    @if (_files.Count > 0)
-                    {
-                        <span accesskey="9" aria-keyshortcuts="Alt+Shift+9" tabindex="0"
-                              title="Alt+Shift+9: Switch to keyboard file navigation" @onfocus="ShowFiles">
-                            @(_showFiles ? "Files" : "Folders") <kbd class="folder-control-key">9</kbd>
-                        </span>
-                    }
-                    else
-                    {
-                        @(_showFiles ? "Files" : "Folders")
-                    }
-                </div>
+                @if (_showFiles)
+                {
+                    <div class="fw-semibold">Files</div>
+                }
+                else if (_entries.Count > 0)
+                {
+                    <button type="button" class="btn btn-link p-0 text-decoration-none fw-semibold" accesskey="8" aria-keyshortcuts="Alt+Shift+8" title="Alt+Shift+8: Move keyboard focus to folders" @onclick="FocusFolderGrid">Folders <kbd class="folder-control-key">8</kbd></button>
+                }
+                else
+                {
+                    <div class="fw-semibold">Folders</div>
+                }
                 <div class="small text-secondary">@(_showFiles ? "Blue = files · Select a file to open it" : "Green = current level · Blue = one level below")</div>
             </div>
             <div class="card-body">
@@ -270,11 +276,11 @@
                                              @onkeydown="HandleFileContextMenuKeyDown" @onkeydown:preventDefault="true" @onkeydown:stopPropagation="true"
                                              @onclick:stopPropagation="true">
                                             <div class="small fw-semibold px-2 pb-1">File actions · use ↑ / ↓, Enter or Escape</div>
-                                            <button @ref="_firstFileContextMenuItem" type="button" role="menuitem" tabindex="0" class="dropdown-item @(_contextMenuSelectedIndex == 0 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => LaunchFile(file.Path))"><i class="bi bi-box-arrow-up-right me-1" aria-hidden="true"></i>Open</button>
-                                            <button type="button" role="menuitem" tabindex="-1" class="dropdown-item @(_contextMenuSelectedIndex == 1 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => ToggleTag(file.Path))"><i class="bi @(IsTagged(file.Path) ? "bi-tag" : "bi-tag-fill") me-1" aria-hidden="true"></i>@(IsTagged(file.Path) ? "Untag" : "Tag")</button>
-                                            <button type="button" role="menuitem" tabindex="-1" class="dropdown-item text-danger @(_contextMenuSelectedIndex == 2 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => DeleteFile(file.Path))"><i class="bi bi-trash me-1" aria-hidden="true"></i>Delete</button>
-                                            <button type="button" role="menuitem" tabindex="-1" class="dropdown-item @(_contextMenuSelectedIndex == 3 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => BeginMove(file.Path))"><i class="bi bi-folder-symlink me-1" aria-hidden="true"></i>Move</button>
-                                            <button type="button" role="menuitem" tabindex="-1" class="dropdown-item @(_contextMenuSelectedIndex == 4 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => BeginRename(file.Path))"><i class="bi bi-pencil me-1" aria-hidden="true"></i>Rename</button>
+                                            <button @ref="_fileMenuItems[0]" type="button" role="menuitem" tabindex="0" class="dropdown-item @(_contextMenuSelectedIndex == 0 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => LaunchFile(file.Path))"><i class="bi bi-box-arrow-up-right me-1" aria-hidden="true"></i>Open</button>
+                                            <button @ref="_fileMenuItems[1]" type="button" role="menuitem" tabindex="-1" class="dropdown-item @(_contextMenuSelectedIndex == 1 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => ToggleTag(file.Path))"><i class="bi @(IsTagged(file.Path) ? "bi-tag" : "bi-tag-fill") me-1" aria-hidden="true"></i>@(IsTagged(file.Path) ? "Untag" : "Tag")</button>
+                                            <button @ref="_fileMenuItems[2]" type="button" role="menuitem" tabindex="-1" class="dropdown-item text-danger @(_contextMenuSelectedIndex == 2 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => DeleteFile(file.Path))"><i class="bi bi-trash me-1" aria-hidden="true"></i>Delete</button>
+                                            <button @ref="_fileMenuItems[3]" type="button" role="menuitem" tabindex="-1" class="dropdown-item @(_contextMenuSelectedIndex == 3 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => BeginMove(file.Path))"><i class="bi bi-folder-symlink me-1" aria-hidden="true"></i>Move</button>
+                                            <button @ref="_fileMenuItems[4]" type="button" role="menuitem" tabindex="-1" class="dropdown-item @(_contextMenuSelectedIndex == 4 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => BeginRename(file.Path))"><i class="bi bi-pencil me-1" aria-hidden="true"></i>Rename</button>
                                         </div>
                                     }
 
@@ -314,13 +320,13 @@
                     @if (!string.IsNullOrWhiteSpace(_moveSourcePath))
                     {
                         <div class="input-group mt-3">
-                            <input class="form-control" aria-label="Destination folder" placeholder="Full destination folder path" @bind="_moveDestination" />
+                            <input @ref="_moveDestinationInput" class="form-control" aria-label="Destination folder" placeholder="Full destination folder path" @bind="_moveDestination" />
                             <button class="btn btn-primary" type="button" @onclick="MoveFile"><i class="bi bi-folder-symlink me-1" aria-hidden="true"></i>Move file</button>
                             <button class="btn btn-outline-secondary" type="button" @onclick="CancelMove"><i class="bi bi-x-circle me-1" aria-hidden="true"></i>Cancel</button>
                         </div>
                     }
                     <button type="button" class="btn btn-outline-secondary mt-3" accesskey="0" aria-keyshortcuts="Alt+Shift+0" @onclick="ShowFolders">
-                        <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Back to folders <kbd class="folder-control-key">0</kbd>
+                        <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Back to filters <kbd class="folder-control-key">0</kbd>
                     </button>
                 }
                 else if (_entries.Count == 0)
@@ -337,9 +343,9 @@
                     {
                         <p class="text-secondary">No matching folders at this level.</p>
                         <p>Would you like to search the whole drive instead?</p>
-                        <button type="button" class="btn btn-outline-primary" accesskey="8" aria-keyshortcuts="Alt+Shift+8"
+                        <button type="button" class="btn btn-outline-primary"
                                 @onclick="SearchWholeDriveAsync" disabled="@_isDriveSearchRunning">
-                            Search whole drive <kbd class="folder-control-key">8</kbd>
+                            Search whole drive
                         </button>
                     }
                     else
@@ -353,12 +359,13 @@
                 }
                 else
                 {
-                    <div class="folder-entry-grid keyboard-list" role="list" aria-label="Folders. Use arrow keys to select and Enter to open." tabindex="0" @onkeydown="HandleFolderGridKeyDown">
+                    <div @ref="_folderGrid" class="folder-entry-grid keyboard-list" role="list" aria-label="Folders. Use arrow keys to select and Enter to open." tabindex="0" @onkeydown="HandleFolderGridKeyDown" @onfocus="OnFolderGridFocused" @onblur="OnFolderGridBlurred">
                         @for (var i = 0; i < VisibleEntries.Count; i++)
                         {
                             var entry = VisibleEntries[i];
-                            <button @key="entry.Path" type="button"
-                                    class="btn btn-outline-secondary folder-entry @(_selectedFolderIndex == i ? "keyboard-selected" : "") @(entry.IsNested ? "nested" : "direct")"
+                            <div @key="entry.Path" class="folder-item" @oncontextmenu:preventDefault="true" @oncontextmenu="args => ShowFolderContextMenu(entry.Path)">
+                            <button type="button"
+                                    class="btn btn-outline-secondary folder-entry @(_folderGridHasKeyboardFocus && _selectedFolderIndex == i ? "keyboard-selected" : "") @(entry.IsNested ? "nested" : "direct")"
                                     tabindex="-1" aria-label="@($"Folder {i + 1}: {entry.Name}")" title="@entry.Path" @onclick="() => ActivateFolder(entry.Path)">
                                 <span class="folder-access-key">@(i + 1)</span>
                                 <span class="flex-grow-1 min-w-0">
@@ -374,8 +381,37 @@
                                     }
                                 </span>
                             </button>
+                            @if (_contextMenuFolderPath == entry.Path)
+                            {
+                                <div class="file-context-menu" role="menu" aria-label="Folder actions for @entry.Name"
+                                     @onkeydown="HandleFolderContextMenuKeyDown" @onkeydown:preventDefault="true" @onkeydown:stopPropagation="true" @onclick:stopPropagation="true">
+                                    <div class="small fw-semibold px-2 pb-1">Folder actions: use arrow keys, Enter, or Escape</div>
+                                    <button @ref="_folderMenuItems[0]" type="button" role="menuitem" tabindex="0" class="dropdown-item @(_folderContextMenuSelectedIndex == 0 ? "context-menu-selected" : "")" @onclick="() => RunFolderContextMenuAction(() => BeginFolderMove(entry.Path))"><i class="bi bi-folder-symlink me-1" aria-hidden="true"></i>Move</button>
+                                    <button @ref="_folderMenuItems[1]" type="button" role="menuitem" tabindex="-1" class="dropdown-item text-danger @(_folderContextMenuSelectedIndex == 1 ? "context-menu-selected" : "")" @onclick="() => RunFolderContextMenuAction(() => DeleteFolder(entry.Path))"><i class="bi bi-trash me-1" aria-hidden="true"></i>Delete</button>
+                                    <button @ref="_folderMenuItems[2]" type="button" role="menuitem" tabindex="-1" class="dropdown-item @(_folderContextMenuSelectedIndex == 2 ? "context-menu-selected" : "")" @onclick="() => RunFolderContextMenuAction(() => BeginFolderRename(entry.Path))"><i class="bi bi-pencil me-1" aria-hidden="true"></i>Rename</button>
+                                    <button @ref="_folderMenuItems[3]" type="button" role="menuitem" tabindex="-1" class="dropdown-item @(_folderContextMenuSelectedIndex == 3 ? "context-menu-selected" : "")" @onclick="() => RunFolderContextMenuAction(() => ShowFolderSize(entry.Path))"><i class="bi bi-hdd me-1" aria-hidden="true"></i>Show size</button>
+                                </div>
+                            }
+                            </div>
                         }
                     </div>
+                    @if (!string.IsNullOrWhiteSpace(_folderRenameSourcePath))
+                    {
+                        <div class="input-group mt-3">
+                            <span class="input-group-text"><i class="bi bi-pencil me-1" aria-hidden="true"></i>New folder name</span>
+                            <input class="form-control" aria-label="New folder name" @bind="_folderRenameName" @bind:event="oninput" />
+                            <button class="btn btn-primary" type="button" @onclick="RenameFolder">Rename folder</button>
+                            <button class="btn btn-outline-secondary" type="button" @onclick="CancelFolderAction">Cancel</button>
+                        </div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(_folderMoveSourcePath))
+                    {
+                        <div class="input-group mt-3">
+                            <input @ref="_folderMoveDestinationInput" class="form-control" aria-label="Folder destination" placeholder="Full destination folder path" @bind="_folderMoveDestination" />
+                            <button class="btn btn-primary" type="button" @onclick="MoveFolder">Move folder</button>
+                            <button class="btn btn-outline-secondary" type="button" @onclick="CancelFolderAction">Cancel</button>
+                        </div>
+                    }
                     <div class="folder-pagination">
                         <span class="small text-secondary">Page @(_currentPage + 1) of @PageCount · Showing @(_currentPage * PageSize + 1)–@Math.Min((_currentPage + 1) * PageSize, _entries.Count) of @_entries.Count folders</span>
                         <div class="d-flex gap-2">
@@ -387,9 +423,9 @@
             </div>
             @if (!_showFiles && _files.Count > 0)
             {
-                <section class="mt-4 pt-3 border-top">
-                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-                        <h2 class="h5 mb-0">Files in this folder</h2>
+                <section class="mt-3 pt-2 border-top">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2 py-1">
+                        <h2 class="h6 fw-semibold mb-0"><button type="button" class="btn btn-link p-0 text-decoration-none fw-semibold" accesskey="9" aria-keyshortcuts="Alt+Shift+9" title="Alt+Shift+9: Switch to keyboard file navigation" @onclick="ShowFiles">Files in this folder <kbd class="folder-control-key">9</kbd></button></h2>
                         <div class="d-flex align-items-center gap-2">
                             <span class="small text-secondary">@_files.Count matching file(s)</span>
                         </div>
@@ -420,11 +456,11 @@
                                              @onkeydown="HandleFileContextMenuKeyDown" @onkeydown:preventDefault="true" @onkeydown:stopPropagation="true"
                                              @onclick:stopPropagation="true">
                                             <div class="small fw-semibold px-2 pb-1">File actions · use ↑ / ↓, Enter or Escape</div>
-                                            <button @ref="_firstFileContextMenuItem" type="button" role="menuitem" tabindex="0" class="dropdown-item @(_contextMenuSelectedIndex == 0 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => LaunchFile(file.Path))"><i class="bi bi-box-arrow-up-right me-1" aria-hidden="true"></i>Open</button>
-                                            <button type="button" role="menuitem" tabindex="-1" class="dropdown-item @(_contextMenuSelectedIndex == 1 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => ToggleTag(file.Path))"><i class="bi @(IsTagged(file.Path) ? "bi-tag" : "bi-tag-fill") me-1" aria-hidden="true"></i>@(IsTagged(file.Path) ? "Untag" : "Tag")</button>
-                                            <button type="button" role="menuitem" tabindex="-1" class="dropdown-item text-danger @(_contextMenuSelectedIndex == 2 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => DeleteFile(file.Path))"><i class="bi bi-trash me-1" aria-hidden="true"></i>Delete</button>
-                                            <button type="button" role="menuitem" tabindex="-1" class="dropdown-item @(_contextMenuSelectedIndex == 3 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => BeginMove(file.Path))"><i class="bi bi-folder-symlink me-1" aria-hidden="true"></i>Move</button>
-                                            <button type="button" role="menuitem" tabindex="-1" class="dropdown-item @(_contextMenuSelectedIndex == 4 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => BeginRename(file.Path))"><i class="bi bi-pencil me-1" aria-hidden="true"></i>Rename</button>
+                                            <button @ref="_fileMenuItems[0]" type="button" role="menuitem" tabindex="0" class="dropdown-item @(_contextMenuSelectedIndex == 0 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => LaunchFile(file.Path))"><i class="bi bi-box-arrow-up-right me-1" aria-hidden="true"></i>Open</button>
+                                            <button @ref="_fileMenuItems[1]" type="button" role="menuitem" tabindex="-1" class="dropdown-item @(_contextMenuSelectedIndex == 1 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => ToggleTag(file.Path))"><i class="bi @(IsTagged(file.Path) ? "bi-tag" : "bi-tag-fill") me-1" aria-hidden="true"></i>@(IsTagged(file.Path) ? "Untag" : "Tag")</button>
+                                            <button @ref="_fileMenuItems[2]" type="button" role="menuitem" tabindex="-1" class="dropdown-item text-danger @(_contextMenuSelectedIndex == 2 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => DeleteFile(file.Path))"><i class="bi bi-trash me-1" aria-hidden="true"></i>Delete</button>
+                                            <button @ref="_fileMenuItems[3]" type="button" role="menuitem" tabindex="-1" class="dropdown-item @(_contextMenuSelectedIndex == 3 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => BeginMove(file.Path))"><i class="bi bi-folder-symlink me-1" aria-hidden="true"></i>Move</button>
+                                            <button @ref="_fileMenuItems[4]" type="button" role="menuitem" tabindex="-1" class="dropdown-item @(_contextMenuSelectedIndex == 4 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => BeginRename(file.Path))"><i class="bi bi-pencil me-1" aria-hidden="true"></i>Rename</button>
                                         </div>
                                     }
 
@@ -463,7 +499,7 @@
                     @if (!string.IsNullOrWhiteSpace(_moveSourcePath))
                     {
                         <div class="input-group mt-3">
-                            <input class="form-control" aria-label="Destination folder" placeholder="Full destination folder path" @bind="_moveDestination" />
+                            <input @ref="_moveDestinationInput" class="form-control" aria-label="Destination folder" placeholder="Full destination folder path" @bind="_moveDestination" />
                             <button class="btn btn-primary" type="button" @onclick="MoveFile"><i class="bi bi-folder-symlink me-1" aria-hidden="true"></i>Move file</button>
                             <button class="btn btn-outline-secondary" type="button" @onclick="CancelMove"><i class="bi bi-x-circle me-1" aria-hidden="true"></i>Cancel</button>
                         </div>
@@ -524,16 +560,31 @@
     private string _extensionFilter = string.Empty;
     private DateTime? _modifiedFrom;
     private DateTime? _modifiedTo;
+    private bool _sortFilesByRecent;
     private bool _taggedOnly;
     private bool _confirmFileActions;
     private string? _moveSourcePath;
     private string? _renameSourcePath;
     private string _renameFileName = string.Empty;
     private string? _contextMenuFilePath;
-    private ElementReference _firstFileContextMenuItem;
+    private readonly ElementReference[] _fileMenuItems = new ElementReference[5];
+    private int _focusMenuItemAfterRender = -1;
     private bool _focusFileContextMenuAfterRender;
     private int _contextMenuSelectedIndex;
     private string _moveDestination = string.Empty;
+    private ElementReference _moveDestinationInput;
+    private bool _focusMoveDestinationAfterRender;
+    private string? _contextMenuFolderPath;
+    private readonly ElementReference[] _folderMenuItems = new ElementReference[4];
+    private bool _focusFolderContextMenuAfterRender;
+    private bool _focusFolderMoveAfterRender;
+    private int _folderContextMenuSelectedIndex;
+    private int _focusFolderMenuItemAfterRender = -1;
+    private string? _folderMoveSourcePath;
+    private string _folderMoveDestination = string.Empty;
+    private ElementReference _folderMoveDestinationInput;
+    private string? _folderRenameSourcePath;
+    private string _folderRenameName = string.Empty;
     private string _bulkMoveDestination = string.Empty;
     private int CurrentFolderTagCount => _taggedPaths.Count(path =>
         !string.IsNullOrWhiteSpace(_currentPath) &&
@@ -541,10 +592,13 @@
     private int _filePage;
     private int _selectedFileIndex;
     private int _selectedFolderIndex;
+    private ElementReference _folderGrid;
     private ElementReference _fileGrid;
     private DebounceInput _folderFilter = default!;
     private bool _focusFolderFilterAfterRender;
+    private bool _focusFolderGridAfterRender;
     private bool _focusFileGridAfterRender;
+    private bool _folderGridHasKeyboardFocus;
     private bool _fileGridHasKeyboardFocus;
     private bool _showFiles;
     private const int MaxDriveSearchResults = 1000;
@@ -606,16 +660,68 @@
             await _folderFilter.FocusAsync();
         }
 
+        if (_focusFolderGridAfterRender)
+        {
+            _focusFolderGridAfterRender = false;
+            await _folderGrid.FocusAsync();
+        }
+
+        if (_focusMoveDestinationAfterRender)
+        {
+            _focusMoveDestinationAfterRender = false;
+            await _moveDestinationInput.FocusAsync();
+        }
+
+        if (_focusFolderMoveAfterRender)
+        {
+            _focusFolderMoveAfterRender = false;
+            await _folderMoveDestinationInput.FocusAsync();
+        }
+
+        if (_focusFolderContextMenuAfterRender)
+        {
+            _focusFolderContextMenuAfterRender = false;
+            await _folderMenuItems[0].FocusAsync();
+            return;
+        }
+
+        if (_focusFolderMenuItemAfterRender >= 0)
+        {
+            var index = _focusFolderMenuItemAfterRender;
+            _focusFolderMenuItemAfterRender = -1;
+            if (_contextMenuFolderPath is not null && index < _folderMenuItems.Length)
+                await _folderMenuItems[index].FocusAsync();
+        }
+
         if (_focusFileContextMenuAfterRender)
         {
             _focusFileContextMenuAfterRender = false;
-            await _firstFileContextMenuItem.FocusAsync();
+            await _fileMenuItems[0].FocusAsync();
+            return;
+        }
+
+        if (_focusMenuItemAfterRender >= 0)
+        {
+            var index = _focusMenuItemAfterRender;
+            _focusMenuItemAfterRender = -1;
+            if (_contextMenuFilePath is not null && index < _fileMenuItems.Length)
+                await _fileMenuItems[index].FocusAsync();
         }
     }
 
     private void OnFileGridFocused() => _fileGridHasKeyboardFocus = true;
 
     private void OnFileGridBlurred() => _fileGridHasKeyboardFocus = false;
+
+    private void OnFolderGridFocused() => _folderGridHasKeyboardFocus = true;
+
+    private void OnFolderGridBlurred() => _folderGridHasKeyboardFocus = false;
+
+    private void FocusFolderGrid()
+    {
+        _selectedFolderIndex = 0;
+        _focusFolderGridAfterRender = true;
+    }
 
     private async Task LoadLocationsAsync()
     {
@@ -952,11 +1058,12 @@
 
     private void ShowFileContextMenu(string path, MouseEventArgs args)
     {
-        OpenFileContextMenu(path, focus: false);
+        OpenFileContextMenu(path, focus: true);
     }
 
     private void OpenFileContextMenu(string path, bool focus)
     {
+        CloseFolderContextMenu();
         _contextMenuFilePath = path;
         _contextMenuSelectedIndex = 0;
         _focusFileContextMenuAfterRender = focus;
@@ -966,19 +1073,31 @@
     {
         _contextMenuFilePath = null;
         _focusFileContextMenuAfterRender = false;
+        _focusMenuItemAfterRender = -1;
+        CloseFolderContextMenu();
     }
 
     private void HandleFileContextMenuKeyDown(KeyboardEventArgs args)
     {
+        var target = args.Key.ToUpperInvariant() switch { "O" => 0, "T" => 1, "D" => 2, "M" => 3, "R" => 4, _ => -1 };
+        if (target >= 0)
+        {
+            _contextMenuSelectedIndex = target;
+            _focusMenuItemAfterRender = target;
+            return;
+        }
+
         switch (args.Key)
         {
             case "ArrowDown":
             case "ArrowRight":
                 _contextMenuSelectedIndex = (_contextMenuSelectedIndex + 1) % 5;
+                _focusMenuItemAfterRender = _contextMenuSelectedIndex;
                 break;
             case "ArrowUp":
             case "ArrowLeft":
                 _contextMenuSelectedIndex = (_contextMenuSelectedIndex + 4) % 5;
+                _focusMenuItemAfterRender = _contextMenuSelectedIndex;
                 break;
             case "Enter":
                 var path = _contextMenuFilePath;
@@ -1037,7 +1156,192 @@
             case "Enter":
                 _ = ActivateFolder(VisibleEntries[_selectedFolderIndex].Path);
                 break;
+            case "a":
+            case "A":
+                ShowFolderContextMenu(VisibleEntries[_selectedFolderIndex].Path);
+                break;
         }
+    }
+
+    private void ShowFolderContextMenu(string path)
+    {
+        _contextMenuFilePath = null;
+        _contextMenuFolderPath = path;
+        _folderContextMenuSelectedIndex = 0;
+        _focusFolderContextMenuAfterRender = true;
+    }
+
+    private void CloseFolderContextMenu()
+    {
+        _contextMenuFolderPath = null;
+        _focusFolderContextMenuAfterRender = false;
+        _focusFolderMenuItemAfterRender = -1;
+    }
+
+    private void HandleFolderContextMenuKeyDown(KeyboardEventArgs args)
+    {
+        var target = args.Key.ToUpperInvariant() switch { "M" => 0, "D" => 1, "R" => 2, "S" => 3, _ => -1 };
+        if (target >= 0)
+        {
+            _folderContextMenuSelectedIndex = target;
+            _focusFolderMenuItemAfterRender = target;
+            return;
+        }
+
+        switch (args.Key)
+        {
+            case "ArrowDown":
+            case "ArrowRight":
+                _folderContextMenuSelectedIndex = (_folderContextMenuSelectedIndex + 1) % 4;
+                _focusFolderMenuItemAfterRender = _folderContextMenuSelectedIndex;
+                break;
+            case "ArrowUp":
+            case "ArrowLeft":
+                _folderContextMenuSelectedIndex = (_folderContextMenuSelectedIndex + 3) % 4;
+                _focusFolderMenuItemAfterRender = _folderContextMenuSelectedIndex;
+                break;
+            case "Enter":
+                var path = _contextMenuFolderPath;
+                if (string.IsNullOrWhiteSpace(path)) return;
+                switch (_folderContextMenuSelectedIndex)
+                {
+                    case 0: RunFolderContextMenuAction(() => BeginFolderMove(path)); break;
+                    case 1: RunFolderContextMenuAction(() => DeleteFolder(path)); break;
+                    case 2: RunFolderContextMenuAction(() => BeginFolderRename(path)); break;
+                    case 3: RunFolderContextMenuAction(() => ShowFolderSize(path)); break;
+                }
+                break;
+            case "Escape":
+                CloseFolderContextMenu();
+                break;
+        }
+    }
+
+    private void RunFolderContextMenuAction(Action action)
+    {
+        CloseFolderContextMenu();
+        action();
+    }
+
+    private void BeginFolderMove(string path)
+    {
+        CancelFolderAction();
+        _folderMoveSourcePath = Path.GetFullPath(path);
+        _folderMoveDestination = string.Empty;
+        _focusFolderMoveAfterRender = true;
+        _error = null;
+        _status = "Enter the destination folder path, then select Move folder.";
+    }
+
+    private void MoveFolder()
+    {
+        if (!_confirmFileActions) { _error = "Tick 'Confirm delete/move' before moving a folder."; return; }
+        if (string.IsNullOrWhiteSpace(_folderMoveSourcePath) || string.IsNullOrWhiteSpace(_folderMoveDestination)) return;
+        try
+        {
+            var source = Path.GetFullPath(_folderMoveSourcePath);
+            var destinationParent = Path.GetFullPath(_folderMoveDestination);
+            if (!Directory.Exists(source)) throw new DirectoryNotFoundException("The source folder no longer exists.");
+            if (!Directory.Exists(destinationParent)) throw new DirectoryNotFoundException("The destination folder does not exist.");
+            var destination = Path.Combine(destinationParent, Path.GetFileName(source.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)));
+            if (string.Equals(source, destinationParent, StringComparison.OrdinalIgnoreCase) ||
+                destinationParent.StartsWith(source + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                throw new IOException("A folder cannot be moved into itself or one of its subfolders.");
+            if (Directory.Exists(destination) || File.Exists(destination)) throw new IOException("A folder with that name already exists in the destination.");
+            Directory.Move(source, destination);
+            _confirmFileActions = false;
+            _status = $"Moved folder to {destination}.";
+            _error = null;
+            CancelFolderAction();
+            RefreshEntries();
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or System.Security.SecurityException)
+        { _error = $"The folder could not be moved: {exception.Message}"; }
+    }
+
+    private void DeleteFolder(string path)
+    {
+        if (!_confirmFileActions) { _error = "Tick 'Confirm delete/move' before deleting a folder."; return; }
+        try
+        {
+            var fullPath = Path.GetFullPath(path);
+            SendPathToRecycleBin(fullPath);
+            _confirmFileActions = false;
+            _status = $"Moved folder '{Path.GetFileName(fullPath)}' to the Recycle Bin.";
+            _error = null;
+            RefreshEntries();
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or System.Security.SecurityException or InvalidOperationException or OperationCanceledException)
+        { _error = $"The folder could not be deleted: {exception.Message}"; }
+    }
+
+    private void BeginFolderRename(string path)
+    {
+        CancelFolderAction();
+        _folderRenameSourcePath = Path.GetFullPath(path);
+        _folderRenameName = Path.GetFileName(path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+        _error = null;
+        _status = "Enter a new folder name, then select Rename folder.";
+    }
+
+    private void RenameFolder()
+    {
+        if (string.IsNullOrWhiteSpace(_folderRenameSourcePath) || string.IsNullOrWhiteSpace(_folderRenameName)) return;
+        try
+        {
+            var source = Path.GetFullPath(_folderRenameSourcePath);
+            var newName = _folderRenameName.Trim();
+            if (newName is "." or ".." || newName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 ||
+                newName.Contains(Path.DirectorySeparatorChar) || newName.Contains(Path.AltDirectorySeparatorChar))
+                throw new ArgumentException("Enter a valid folder name without a path.");
+            var destination = Path.Combine(Path.GetDirectoryName(source)!, newName);
+            if (string.Equals(source, destination, StringComparison.OrdinalIgnoreCase))
+            {
+                _status = "The folder name has not changed.";
+                CancelFolderAction();
+                return;
+            }
+            if (Directory.Exists(destination) || File.Exists(destination)) throw new IOException("An item with that name already exists in this folder.");
+            Directory.Move(source, destination);
+            _status = $"Renamed folder to {newName}.";
+            _error = null;
+            CancelFolderAction();
+            RefreshEntries();
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or System.Security.SecurityException)
+        { _error = $"The folder could not be renamed: {exception.Message}"; }
+    }
+
+    private void CancelFolderAction()
+    {
+        _folderMoveSourcePath = null;
+        _folderMoveDestination = string.Empty;
+        _folderRenameSourcePath = null;
+        _folderRenameName = string.Empty;
+        _focusFolderMoveAfterRender = false;
+    }
+
+    private void ShowFolderSize(string path)
+    {
+        try
+        {
+            long total = 0;
+            var pending = new Stack<string>();
+            pending.Push(Path.GetFullPath(path));
+            while (pending.Count > 0)
+            {
+                var folder = pending.Pop();
+                foreach (var file in Directory.EnumerateFiles(folder)) total = checked(total + new FileInfo(file).Length);
+                foreach (var child in Directory.EnumerateDirectories(folder))
+                {
+                    if ((File.GetAttributes(child) & FileAttributes.ReparsePoint) == 0) pending.Push(child);
+                }
+            }
+            _status = $"Folder size for {Path.GetFileName(path)}: {FormatFileSize(total)}.";
+            _error = null;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Security.SecurityException or OverflowException)
+        { _error = $"The folder size could not be calculated: {exception.Message}"; }
     }
 
     private void RunContextMenuAction(Action action)
@@ -1090,6 +1394,12 @@
         RefreshEntries();
     }
 
+    private Task OnFileSortChanged()
+    {
+        RefreshFiles();
+        return Task.CompletedTask;
+    }
+
     private void RefreshFiles()
     {
         _files.Clear();
@@ -1113,10 +1423,12 @@
                 var modified = File.GetLastWriteTime(path);
                 if (_modifiedFrom.HasValue && modified.Date < _modifiedFrom.Value.Date) continue;
                 if (_modifiedTo.HasValue && modified.Date > _modifiedTo.Value.Date) continue;
-                _files.Add(new FileEntry(name, path, new FileInfo(path).Length));
+                _files.Add(new FileEntry(name, path, new FileInfo(path).Length, modified));
             }
 
-            _files.Sort((a, b) => StringComparer.OrdinalIgnoreCase.Compare(a.Name, b.Name));
+            _files.Sort(_sortFilesByRecent
+                ? (a, b) => b.LastWriteTime.CompareTo(a.LastWriteTime)
+                : (a, b) => StringComparer.OrdinalIgnoreCase.Compare(a.Name, b.Name));
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Security.SecurityException)
         {
@@ -1186,11 +1498,13 @@
         {
             foreach (var file in tagged)
             {
-                if (File.Exists(file.Path)) File.Delete(file.Path);
+                if (File.Exists(file.Path))
+                    SendPathToRecycleBin(file.Path);
                 _taggedPaths.Remove(Path.GetFullPath(file.Path));
             }
             SaveTaggedPaths();
-            _status = $"Deleted {tagged.Count} tagged matching file(s).";
+            _confirmFileActions = false;
+            _status = $"Moved {tagged.Count} tagged matching file(s) to the Recycle Bin.";
             RefreshFiles();
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Security.SecurityException)
@@ -1219,6 +1533,7 @@
                 _taggedPaths.Add(Path.GetFullPath(destination));
             }
             SaveTaggedPaths();
+            _confirmFileActions = false;
             _status = $"Moved {tagged.Count} tagged matching file(s).";
             RefreshFiles();
         }
@@ -1238,10 +1553,11 @@
         if (!_confirmFileActions) { _error = "Tick 'Confirm delete/move' before deleting a file."; return; }
         try
         {
-            File.Delete(path);
+            SendPathToRecycleBin(path);
             _taggedPaths.Remove(Path.GetFullPath(path));
             SaveTaggedPaths();
-            _status = $"Deleted {Path.GetFileName(path)}.";
+            _confirmFileActions = false;
+            _status = $"Moved {Path.GetFileName(path)} to the Recycle Bin.";
             RefreshFiles();
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Security.SecurityException)
@@ -1253,6 +1569,7 @@
         CancelRename();
         _moveSourcePath = path;
         _moveDestination = _currentPath ?? string.Empty;
+        _focusMoveDestinationAfterRender = true;
         _status = "Enter the destination folder path, then select Move file.";
     }
 
@@ -1320,6 +1637,7 @@
             File.Move(_moveSourcePath, destination);
             if (_taggedPaths.Remove(Path.GetFullPath(_moveSourcePath))) _taggedPaths.Add(destination);
             SaveTaggedPaths();
+            _confirmFileActions = false;
             _status = $"Moved file to {destination}.";
             CancelMove();
             RefreshFiles();
@@ -1335,6 +1653,37 @@
         < 1024L * 1024 * 1024 => $"{bytes / (1024d * 1024):N1} MB",
         _ => $"{bytes / (1024d * 1024 * 1024):N2} GB"
     };
+
+    private static void SendPathToRecycleBin(string path)
+    {
+        var operation = new ShellFileOperation
+        {
+            Function = 3,
+            From = Path.GetFullPath(path) + "\0\0",
+            Flags = 0x0040 | 0x0010 | 0x0004 | 0x0400
+        };
+        var result = ShellFileOperationNative(ref operation);
+        if (result != 0)
+            throw new System.ComponentModel.Win32Exception(result);
+        if (operation.AnyOperationsAborted)
+            throw new OperationCanceledException("Windows cancelled the recycle operation.");
+    }
+
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential, CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private struct ShellFileOperation
+    {
+        public nint WindowHandle;
+        public uint Function;
+        [System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.LPWStr)] public string From;
+        [System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.LPWStr)] public string? To;
+        public ushort Flags;
+        [System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)] public bool AnyOperationsAborted;
+        public nint NameMappings;
+        [System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.LPWStr)] public string? ProgressTitle;
+    }
+
+    [System.Runtime.InteropServices.DllImport("shell32.dll", EntryPoint = "SHFileOperationW", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private static extern int ShellFileOperationNative(ref ShellFileOperation operation);
 
     private void LaunchFile(string path)
     {
@@ -1563,5 +1912,5 @@
 
     private sealed record FolderLocation(string Name, string Path);
     private sealed record FolderEntry(string Name, string Path, bool IsNested);
-    private sealed record FileEntry(string Name, string Path, long Size);
+    private sealed record FileEntry(string Name, string Path, long Size, DateTime LastWriteTime);
 }
