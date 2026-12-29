@@ -1216,6 +1216,7 @@
         _entries.Clear();
         _files.Clear();
         _currentPage = Math.Max(0, _currentPage);
+        _selectedFolderIndex = 0;
         if (_showLocations || string.IsNullOrWhiteSpace(_currentPath)) return;
         try
         {
