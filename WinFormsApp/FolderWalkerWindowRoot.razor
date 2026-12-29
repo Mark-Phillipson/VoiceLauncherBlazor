@@ -339,7 +339,7 @@
                         @for (var i = 0; i < VisibleFiles.Count; i++)
                         {
                             var file = VisibleFiles[i];
-                            var key = AccessKeys[i];
+                            var key = AccessKeys[(i + PageSize) % AccessKeys.Length];
                             <div @key="file.Path" class="file-card">
                                 <button type="button"
                                         class="btn btn-outline-primary folder-entry file-entry @(IsTagged(file.Path) ? "tagged" : "")"
@@ -433,7 +433,7 @@
     ];
     private readonly List<FolderLocation> _locations = [];
     private readonly List<FolderEntry> _entries = [];
-    private const int PageSize = 24;
+    private const int PageSize = 22;
     private readonly List<FileEntry> _files = [];
     private readonly HashSet<string> _taggedPaths = new(StringComparer.OrdinalIgnoreCase);
     private string _extensionFilter = string.Empty;
