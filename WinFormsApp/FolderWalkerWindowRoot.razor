@@ -148,6 +148,10 @@
                     <span class="small text-secondary">Tagged: @_taggedPaths.Count total · In this folder: @CurrentFolderTagCount</span>
                 </div>
                 <div class="d-flex flex-wrap gap-2 mt-2">
+                    <button type="button" class="btn btn-sm btn-outline-primary" accesskey="9" aria-keyshortcuts="Alt+Shift+9"
+                            title="Alt+Shift+9: Switch to keyboard file navigation" @onclick="ShowFiles">
+                        Keyboard navigation <kbd class="folder-control-key">9</kbd>
+                    </button>
                     <button class="btn btn-sm btn-outline-success" type="button" @onclick="TagAllVisible">Tag all matching files</button>
                     <button class="btn btn-sm btn-outline-secondary" type="button" @onclick="UntagAllVisible">Untag all matching files</button>
                     <button class="btn btn-sm btn-outline-danger" type="button" @onclick="DeleteTaggedVisible">Delete tagged matching files</button>
@@ -156,7 +160,7 @@
                         <span class="input-group-text"><kbd>D</kbd></span>
                         <button class="btn btn-outline-primary" type="button" @onclick="MoveTaggedVisible">Move tagged</button>
                     </div>
-                    <label class="form-check-label small align-self-center" for="confirm-file-actions"><input id="confirm-file-actions" class="form-check-input me-1" type="checkbox" accesskey="c" aria-keyshortcuts="Alt+Shift+C" title="Alt+Shift+C: Confirm delete/move" @bind="_confirmFileActions" /> Confirm delete/move <kbd class="folder-control-key">C</kbd></label>
+                    <label class="form-check-label small align-self-center" for="confirm-file-actions"><input id="confirm-file-actions" class="form-check-input me-1" type="checkbox" accesskey="x" aria-keyshortcuts="Alt+Shift+X" title="Alt+Shift+X: Confirm delete/move" @bind="_confirmFileActions" /> Confirm delete/move <kbd class="folder-control-key">X</kbd></label>
                 </div>
             }
             @if (!string.IsNullOrWhiteSpace(_currentPath))
@@ -369,11 +373,6 @@
                         <h2 class="h5 mb-0">Files in this folder</h2>
                         <div class="d-flex align-items-center gap-2">
                             <span class="small text-secondary">@_files.Count matching file(s)</span>
-                            <button type="button" class="btn btn-outline-primary" accesskey="9" aria-keyshortcuts="Alt+Shift+9"
-                                    title="Switch to keyboard file navigation" aria-label="Keyboard navigation, access key 9"
-                                    @onclick="ShowFiles">
-                                Keyboard navigation <kbd class="folder-control-key">9</kbd>
-                            </button>
                         </div>
                     </div>
                     <div class="folder-entry-grid">
