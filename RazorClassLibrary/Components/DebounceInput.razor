@@ -4,6 +4,7 @@
 @* <input autocomplete="@Autocomplete" accesskey="@Accesskey" id="@Id" class="@CssClass" type="text" placeholder="@Placeholder" value="@CurrentValue" @oninput="OnInput" @onkeydown="OnKeyDown" aria-label="@AriaLabel" /> *@
 
 <input
+    @ref="_inputElement"
     autocomplete="off"
     autofocus="@AutoFocus"
     accesskey="@Accesskey"
