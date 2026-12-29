@@ -103,6 +103,11 @@
                 <div class="d-flex flex-wrap gap-2 mt-2">
                     <button class="btn btn-sm btn-outline-success" type="button" @onclick="TagAllVisible">Tag all matching files</button>
                     <button class="btn btn-sm btn-outline-secondary" type="button" @onclick="UntagAllVisible">Untag all matching files</button>
+                    <button class="btn btn-sm btn-outline-danger" type="button" @onclick="DeleteTaggedVisible">Delete tagged matching files</button>
+                    <div class="input-group input-group-sm" style="max-width: 24rem;">
+                        <input class="form-control" aria-label="Bulk move destination folder" placeholder="Destination folder for tagged files" @bind="_bulkMoveDestination" />
+                        <button class="btn btn-outline-primary" type="button" @onclick="MoveTaggedVisible">Move tagged</button>
+                    </div>
                     <label class="form-check-label small align-self-center"><input class="form-check-input me-1" type="checkbox" @bind="_confirmFileActions" /> Confirm delete/move</label>
                 </div>
             }
@@ -291,6 +296,10 @@
                                         <span class="badge text-bg-info ms-2">Subfolder</span>
                                         <span class="d-block small folder-path">@entry.Path</span>
                                     }
+                                    @if (CountTaggedUnder(entry.Path) > 0)
+                                    {
+                                        <span class="badge text-bg-success ms-1">@CountTaggedUnder(entry.Path) tagged</span>
+                                    }
                                 </span>
                             </button>
                         }
@@ -362,6 +371,7 @@
     private bool _confirmFileActions;
     private string? _moveSourcePath;
     private string _moveDestination = string.Empty;
+    private string _bulkMoveDestination = string.Empty;
     private int CurrentFolderTagCount => _taggedPaths.Count(path =>
         !string.IsNullOrWhiteSpace(_currentPath) &&
         string.Equals(Path.GetDirectoryName(path), _currentPath, StringComparison.OrdinalIgnoreCase));
@@ -861,7 +871,7 @@
     private void SaveTaggedPaths()
     {
         Directory.CreateDirectory(Path.GetDirectoryName(TagsFile)!);
-        File.WriteAllText(TagsFile, System.Text.Json.JsonSerializer.Serialize(_taggedPaths.Order(StringComparer.OrdinalIgnoreCase),
+        File.WriteAllText(TagsFile, System.Text.Json.JsonSerializer.Serialize(_taggedPaths.OrderBy(path => path, StringComparer.OrdinalIgnoreCase),
             new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
     }
 
@@ -886,6 +896,60 @@
     {
         foreach (var file in _files) _taggedPaths.Remove(Path.GetFullPath(file.Path));
         PersistBulkTags("Untagged all matching files.");
+    }
+
+    private int CountTaggedUnder(string folderPath)
+    {
+        var prefix = Path.GetFullPath(folderPath).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        return _taggedPaths.Count(path => path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private void DeleteTaggedVisible()
+    {
+        if (!_confirmFileActions) { _error = "Tick 'Confirm delete/move' before deleting files."; return; }
+        var tagged = _files.Where(file => IsTagged(file.Path)).ToList();
+        try
+        {
+            foreach (var file in tagged)
+            {
+                if (File.Exists(file.Path)) File.Delete(file.Path);
+                _taggedPaths.Remove(Path.GetFullPath(file.Path));
+            }
+            SaveTaggedPaths();
+            _status = $"Deleted {tagged.Count} tagged matching file(s).";
+            RefreshFiles();
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        { _error = $"Tagged files could not all be deleted: {exception.Message}"; }
+    }
+
+    private void MoveTaggedVisible()
+    {
+        if (!_confirmFileActions) { _error = "Tick 'Confirm delete/move' before moving files."; return; }
+        if (string.IsNullOrWhiteSpace(_bulkMoveDestination)) return;
+        try
+        {
+            var destinationFolder = Path.GetFullPath(_bulkMoveDestination);
+            if (!Directory.Exists(destinationFolder)) throw new DirectoryNotFoundException("The destination folder does not exist.");
+            var tagged = _files.Where(file => IsTagged(file.Path)).ToList();
+            foreach (var file in tagged)
+            {
+                var destination = Path.Combine(destinationFolder, file.Name);
+                if (File.Exists(destination)) throw new IOException($"A file named '{file.Name}' already exists in the destination.");
+            }
+            foreach (var file in tagged)
+            {
+                var destination = Path.Combine(destinationFolder, file.Name);
+                File.Move(file.Path, destination);
+                _taggedPaths.Remove(Path.GetFullPath(file.Path));
+                _taggedPaths.Add(Path.GetFullPath(destination));
+            }
+            SaveTaggedPaths();
+            _status = $"Moved {tagged.Count} tagged matching file(s).";
+            RefreshFiles();
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or System.Security.SecurityException)
+        { _error = $"Tagged files could not all be moved: {exception.Message}"; }
     }
 
     private void PersistBulkTags(string message)
