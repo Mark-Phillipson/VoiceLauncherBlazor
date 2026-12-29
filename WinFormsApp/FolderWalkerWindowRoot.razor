@@ -214,15 +214,14 @@
                     }
                     else
                     {
-                        <div class="folder-entry-grid keyboard-list" role="list" aria-label="Files. Use arrow keys to select, Enter to open, and Shift+F10 for actions." tabindex="0" @onkeydown="HandleFileGridKeyDown" @onkeydown:preventDefault="true">
+                        <div class="folder-entry-grid keyboard-list" role="list" aria-label="Files. Use arrow keys to select, Enter to open, and A for actions." tabindex="0" @onkeydown="HandleFileGridKeyDown">
                             @for (var i = 0; i < VisibleFiles.Count; i++)
                             {
                                 var file = VisibleFiles[i];
-                                var key = AccessKeys[i];
                                 <div @key="file.Path" class="file-card" @oncontextmenu:preventDefault="true" @oncontextmenu="args => ShowFileContextMenu(file.Path, args)">
                                     <button type="button"
                                             class="btn btn-outline-primary folder-entry file-entry @(_selectedFileIndex == i ? "keyboard-selected" : "") @(IsTagged(file.Path) ? "tagged" : "")"
-                                            aria-label="@($"File {i + 1}: {file.Name}")" title="@file.Path" @onclick="() => LaunchFile(file.Path)">
+                                            tabindex="-1" aria-label="@($"File {i + 1}: {file.Name}")" title="@file.Path" @onclick="() => LaunchFile(file.Path)">
                                         <span class="folder-access-key">@(i + 1)</span>
                                         <span class="flex-grow-1 min-w-0">
                                             <span class="fw-semibold">@file.Name</span>
@@ -295,14 +294,13 @@
                 }
                 else
                 {
-                    <div class="folder-entry-grid keyboard-list" role="list" aria-label="Folders. Use arrow keys to select and Enter to open." tabindex="0" @onkeydown="HandleFolderGridKeyDown" @onkeydown:preventDefault="true">
+                    <div class="folder-entry-grid keyboard-list" role="list" aria-label="Folders. Use arrow keys to select and Enter to open." tabindex="0" @onkeydown="HandleFolderGridKeyDown">
                         @for (var i = 0; i < VisibleEntries.Count; i++)
                         {
                             var entry = VisibleEntries[i];
-                            var key = AccessKeys[i];
                             <button @key="entry.Path" type="button"
                                     class="btn btn-outline-secondary folder-entry @(_selectedFolderIndex == i ? "keyboard-selected" : "") @(entry.IsNested ? "nested" : "direct")"
-                                    aria-label="@($"Folder {i + 1}: {entry.Name}")" title="@entry.Path" @onclick="() => ActivateFolder(entry.Path)">
+                                    tabindex="-1" aria-label="@($"Folder {i + 1}: {entry.Name}")" title="@entry.Path" @onclick="() => ActivateFolder(entry.Path)">
                                 <span class="folder-access-key">@(i + 1)</span>
                                 <span class="flex-grow-1 min-w-0">
                                     <span class="fw-semibold">@entry.Name</span>
@@ -864,8 +862,8 @@
             case "Enter":
                 LaunchFile(VisibleFiles[_selectedFileIndex].Path);
                 break;
-            case "ContextMenu":
-            case "F10" when args.ShiftKey:
+            case "a":
+            case "A":
                 _contextMenuFilePath = VisibleFiles[_selectedFileIndex].Path;
                 _contextMenuX = 24;
                 _contextMenuY = 24;
