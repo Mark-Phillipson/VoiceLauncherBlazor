@@ -148,10 +148,6 @@
                     <span class="small text-secondary">Tagged: @_taggedPaths.Count total · In this folder: @CurrentFolderTagCount</span>
                 </div>
                 <div class="d-flex flex-wrap gap-2 mt-2">
-                    <button type="button" class="btn btn-sm btn-outline-primary" accesskey="9" aria-keyshortcuts="Alt+Shift+9"
-                            title="Alt+Shift+9: Switch to keyboard file navigation" @onclick="ShowFiles">
-                        Keyboard navigation <kbd class="folder-control-key">9</kbd>
-                    </button>
                     <button class="btn btn-sm btn-outline-success" type="button" @onclick="TagAllVisible">Tag all matching files</button>
                     <button class="btn btn-sm btn-outline-secondary" type="button" @onclick="UntagAllVisible">Untag all matching files</button>
                     <button class="btn btn-sm btn-outline-danger" type="button" @onclick="DeleteTaggedVisible">Delete tagged matching files</button>
@@ -370,7 +366,10 @@
             {
                 <section class="mt-4 pt-3 border-top">
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-                        <h2 class="h5 mb-0">Files in this folder</h2>
+                        <h2 class="h5 mb-0" accesskey="9" aria-keyshortcuts="Alt+Shift+9" tabindex="0"
+                            title="Alt+Shift+9: Switch to keyboard file navigation" @onfocus="ShowFiles">
+                            Files in this folder <kbd class="folder-control-key">9</kbd>
+                        </h2>
                         <div class="d-flex align-items-center gap-2">
                             <span class="small text-secondary">@_files.Count matching file(s)</span>
                         </div>
