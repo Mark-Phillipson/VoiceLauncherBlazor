@@ -233,13 +233,13 @@
                     }
                     else
                     {
-                        <div @ref="_fileGrid" class="folder-entry-grid keyboard-list" role="list" aria-label="Files. Use arrow keys to select, Enter to open, and A for actions." tabindex="0" @onkeydown="HandleFileGridKeyDown">
+                        <div @ref="_fileGrid" class="folder-entry-grid keyboard-list" role="list" aria-label="Files. Use arrow keys to select, Enter to open, and A for actions." tabindex="0" @onkeydown="HandleFileGridKeyDown" @onfocus="OnFileGridFocused" @onblur="OnFileGridBlurred">
                             @for (var i = 0; i < VisibleFiles.Count; i++)
                             {
                                 var file = VisibleFiles[i];
                                 <div @key="file.Path" class="file-card" @oncontextmenu:preventDefault="true" @oncontextmenu="args => ShowFileContextMenu(file.Path, args)">
                                     <button type="button"
-                                            class="btn btn-outline-primary folder-entry file-entry @(_selectedFileIndex == i ? "keyboard-selected" : "") @(IsTagged(file.Path) ? "tagged" : "")"
+                                            class="btn btn-outline-primary folder-entry file-entry @(_fileGridHasKeyboardFocus && _selectedFileIndex == i ? "keyboard-selected" : "") @(IsTagged(file.Path) ? "tagged" : "")"
                                             tabindex="-1" aria-label="@($"File {i + 1}: {file.Name}")" title="@file.Path" @onclick="() => LaunchFile(file.Path)">
                                         <span class="folder-access-key">@(i + 1)</span>
                                         <span class="flex-grow-1 min-w-0">
@@ -352,8 +352,10 @@
                         <h2 class="h5 mb-0">Files in this folder</h2>
                         <div class="d-flex align-items-center gap-2">
                             <span class="small text-secondary">@_files.Count matching file(s)</span>
-                            <button type="button" class="btn btn-outline-primary" accesskey="9" aria-keyshortcuts="Alt+Shift+9" @onclick="ShowFiles">
-                                Keyboard navigation <kbd class="folder-control-key">9</kbd>
+                            <button type="button" class="btn btn-outline-primary" accesskey="9" aria-keyshortcuts="Alt+Shift+9"
+                                    title="Press Alt+Shift+9 to switch to keyboard file navigation" aria-label="Keyboard navigation, Alt plus Shift plus 9"
+                                    @onclick="ShowFiles">
+                                Keyboard navigation <kbd class="folder-control-key">Alt+Shift+9</kbd>
                             </button>
                         </div>
                     </div>
@@ -486,6 +488,7 @@
     private int _selectedFolderIndex;
     private ElementReference _fileGrid;
     private bool _focusFileGridAfterRender;
+    private bool _fileGridHasKeyboardFocus;
     private bool _showFiles;
     private const int MaxDriveSearchResults = 1000;
     private const int MaxDriveSearchDirectories = 50000;
@@ -535,9 +538,12 @@
         if (!_focusFileGridAfterRender)
             return;
 
-        _focusFileGridAfterRender = false;
         await _fileGrid.FocusAsync();
     }
+
+    private void OnFileGridFocused() => _fileGridHasKeyboardFocus = true;
+
+    private void OnFileGridBlurred() => _fileGridHasKeyboardFocus = false;
 
     private async Task LoadLocationsAsync()
     {
@@ -955,6 +961,7 @@
         }
 
         _showFiles = true;
+        _fileGridHasKeyboardFocus = false;
         _filePage = 0;
         _selectedFileIndex = 0;
         _focusFileGridAfterRender = true;
@@ -965,6 +972,7 @@
     private void ShowFolders()
     {
         _showFiles = false;
+        _fileGridHasKeyboardFocus = false;
         _currentPage = 0;
         _selectedFolderIndex = 0;
         _error = null;
