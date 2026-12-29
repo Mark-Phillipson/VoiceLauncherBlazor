@@ -40,6 +40,10 @@
     .folder-entry.nested { border-left: 4px solid var(--bs-info); background: var(--bs-tertiary-bg); }
     .folder-entry.direct { border-left: 4px solid var(--bs-success); }
     .file-entry { border-left: 4px solid var(--bs-primary); background: var(--bs-primary-bg-subtle); }
+    .file-entry.tagged { border-left-color: var(--bs-success); background: var(--bs-success-bg-subtle); }
+    .file-card { position: relative; min-width: 0; }
+    .file-card-actions { display: flex; gap: .35rem; align-items: center; }
+    .file-card-actions .dropdown-menu { z-index: 20; }
     .folder-access-key { display: inline-block; flex: 0 0 auto; min-width: 1.8rem; margin-right: .65rem; padding: .15rem .35rem; border: 1px solid var(--bs-secondary); border-radius: .25rem; text-align: center; font-weight: 700; }
     .folder-path { overflow-wrap: anywhere; color: var(--bs-secondary-color); }
     .folder-control-key { margin-left: .35rem; font-size: .75em; }
@@ -74,6 +78,34 @@
                 <button class="btn btn-outline-secondary" type="button" accesskey="4" aria-keyshortcuts="Alt+Shift+4" @onclick="ManageStartingLocations">Manage starting locations <kbd class="folder-control-key">4</kbd></button>
                 <button class="btn btn-outline-primary" type="button" accesskey="5" aria-keyshortcuts="Alt+Shift+5" @onclick="GoToLocations">Starting folders <kbd class="folder-control-key">5</kbd></button>
             </div>
+            @if (_showFiles)
+            {
+                <div class="d-flex flex-wrap align-items-end gap-2 mt-3">
+                    <div style="min-width: 9rem;">
+                        <label class="form-label small mb-1" for="file-extension">File type</label>
+                        <input id="file-extension" class="form-control form-control-sm" placeholder=".pdf, .docx…" @bind="_extensionFilter" @bind:event="oninput" />
+                    </div>
+                    <div>
+                        <label class="form-label small mb-1" for="file-from">Modified from</label>
+                        <input id="file-from" type="date" class="form-control form-control-sm" @bind="_modifiedFrom" />
+                    </div>
+                    <div>
+                        <label class="form-label small mb-1" for="file-to">Modified to</label>
+                        <input id="file-to" type="date" class="form-control form-control-sm" @bind="_modifiedTo" />
+                    </div>
+                    <div class="form-check mb-1">
+                        <input id="tagged-only" class="form-check-input" type="checkbox" @bind="_taggedOnly" />
+                        <label class="form-check-label" for="tagged-only">Tagged only</label>
+                    </div>
+                    <button class="btn btn-sm btn-outline-primary" type="button" @onclick="RefreshFiles">Apply filters</button>
+                    <span class="small text-secondary">Tagged: @_taggedPaths.Count total · In this folder: @CurrentFolderTagCount</span>
+                </div>
+                <div class="d-flex flex-wrap gap-2 mt-2">
+                    <button class="btn btn-sm btn-outline-success" type="button" @onclick="TagAllVisible">Tag all matching files</button>
+                    <button class="btn btn-sm btn-outline-secondary" type="button" @onclick="UntagAllVisible">Untag all matching files</button>
+                    <label class="form-check-label small align-self-center"><input class="form-check-input me-1" type="checkbox" @bind="_confirmFileActions" /> Confirm delete/move</label>
+                </div>
+            }
             @if (!string.IsNullOrWhiteSpace(_currentPath))
             {
                 <div class="mt-3 small">
@@ -157,16 +189,32 @@
                             {
                                 var file = VisibleFiles[i];
                                 var key = AccessKeys[i];
-                                <button @key="file.Path" type="button"
-                                        class="btn btn-outline-primary folder-entry file-entry"
-                                        accesskey="@key" aria-keyshortcuts="@($"Alt+Shift+{key}")"
-                                        title="@file.Path" @onclick="() => LaunchFile(file.Path)">
-                                    <span class="folder-access-key">@key</span>
-                                    <span class="flex-grow-1 min-w-0">
-                                        <span class="fw-semibold">@file.Name</span>
-                                        <span class="d-block small folder-path">@file.Path</span>
-                                    </span>
-                                </button>
+                                <div @key="file.Path" class="file-card">
+                                    <button type="button"
+                                            class="btn btn-outline-primary folder-entry file-entry @(IsTagged(file.Path) ? "tagged" : "")"
+                                            accesskey="@key" aria-keyshortcuts="@($"Alt+Shift+{key}")"
+                                            title="@file.Path" @onclick="() => LaunchFile(file.Path)">
+                                        <span class="folder-access-key">@key</span>
+                                        <span class="flex-grow-1 min-w-0">
+                                            <span class="fw-semibold">@file.Name</span>
+                                            @if (IsTagged(file.Path)) { <span class="badge text-bg-success ms-1">Tagged</span> }
+                                            <span class="d-block small folder-path">@FormatFileSize(file.Size)</span>
+                                            <span class="d-block small folder-path">@file.Path</span>
+                                        </span>
+                                    </button>
+                                    <div class="file-card-actions mt-1">
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => ToggleTag(file.Path)">@(IsTagged(file.Path) ? "Untag" : "Tag")</button>
+                                        <div class="dropdown">
+                                            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Actions</button>
+                                            <ul class="dropdown-menu">
+                                                <li><button class="dropdown-item" type="button" @onclick="() => LaunchFile(file.Path)">Open</button></li>
+                                                <li><button class="dropdown-item" type="button" @onclick="() => ToggleTag(file.Path)">@(IsTagged(file.Path) ? "Untag" : "Tag")</button></li>
+                                                <li><button class="dropdown-item text-danger" type="button" @onclick="() => DeleteFile(file.Path)">Delete</button></li>
+                                                <li><button class="dropdown-item" type="button" @onclick="() => BeginMove(file.Path)">Move</button></li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
                             }
                         </div>
                         <div class="folder-pagination">
@@ -175,6 +223,14 @@
                                 <button type="button" class="btn btn-outline-secondary" accesskey="[" aria-keyshortcuts="Alt+Shift+[" @onclick="PreviousFilePage" disabled="@(_filePage == 0)">Previous page <kbd class="folder-control-key">[</kbd></button>
                                 <button type="button" class="btn btn-outline-secondary" accesskey="]" aria-keyshortcuts="Alt+Shift+]" @onclick="NextFilePage" disabled="@(_filePage >= FilePageCount - 1)">Next page <kbd class="folder-control-key">]</kbd></button>
                             </div>
+                        </div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(_moveSourcePath))
+                    {
+                        <div class="input-group mt-3">
+                            <input class="form-control" aria-label="Destination folder" placeholder="Full destination folder path" @bind="_moveDestination" />
+                            <button class="btn btn-primary" type="button" @onclick="MoveFile">Move file</button>
+                            <button class="btn btn-outline-secondary" type="button" @onclick="CancelMove">Cancel</button>
                         </div>
                     }
                     <button type="button" class="btn btn-outline-secondary mt-3" accesskey="0" aria-keyshortcuts="Alt+Shift+0" @onclick="ShowFolders">
@@ -298,6 +354,17 @@
     private readonly List<FolderEntry> _entries = [];
     private const int PageSize = 24;
     private readonly List<FileEntry> _files = [];
+    private readonly HashSet<string> _taggedPaths = new(StringComparer.OrdinalIgnoreCase);
+    private string _extensionFilter = string.Empty;
+    private DateTime? _modifiedFrom;
+    private DateTime? _modifiedTo;
+    private bool _taggedOnly;
+    private bool _confirmFileActions;
+    private string? _moveSourcePath;
+    private string _moveDestination = string.Empty;
+    private int CurrentFolderTagCount => _taggedPaths.Count(path =>
+        !string.IsNullOrWhiteSpace(_currentPath) &&
+        string.Equals(Path.GetDirectoryName(path), _currentPath, StringComparison.OrdinalIgnoreCase));
     private int _filePage;
     private bool _showFiles;
     private const int MaxDriveSearchResults = 1000;
@@ -338,6 +405,7 @@
     protected override async Task OnInitializedAsync()
     {
         LoadIgnoredPaths();
+        LoadTaggedPaths();
         LoadSavedAction();
         await LoadLocationsAsync();
         await InvokeAsync(StateHasChanged);
@@ -750,8 +818,18 @@
             foreach (var path in Directory.EnumerateFiles(_currentPath))
             {
                 var name = Path.GetFileName(path);
-                if (name.Contains(_filter, StringComparison.OrdinalIgnoreCase))
-                    _files.Add(new FileEntry(name, path));
+                if (!name.Contains(_filter, StringComparison.OrdinalIgnoreCase)) continue;
+                if (!string.IsNullOrWhiteSpace(_extensionFilter))
+                {
+                    var extensions = _extensionFilter.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                        .Select(x => x.StartsWith('.') ? x : "." + x);
+                    if (!extensions.Contains(Path.GetExtension(name), StringComparer.OrdinalIgnoreCase)) continue;
+                }
+                if (_taggedOnly && !IsTagged(path)) continue;
+                var modified = File.GetLastWriteTime(path);
+                if (_modifiedFrom.HasValue && modified.Date < _modifiedFrom.Value.Date) continue;
+                if (_modifiedTo.HasValue && modified.Date > _modifiedTo.Value.Date) continue;
+                _files.Add(new FileEntry(name, path, new FileInfo(path).Length));
             }
 
             _files.Sort((a, b) => StringComparer.OrdinalIgnoreCase.Compare(a.Name, b.Name));
@@ -761,6 +839,114 @@
             _error = $"Files could not be listed: {exception.Message}";
         }
     }
+
+    private static string TagsFile => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "VoiceLauncherBlazor", "folder-walker-tags.json");
+
+    private void LoadTaggedPaths()
+    {
+        try
+        {
+            if (!File.Exists(TagsFile)) return;
+            foreach (var path in System.Text.Json.JsonSerializer.Deserialize<string[]>(File.ReadAllText(TagsFile)) ?? [])
+                if (!string.IsNullOrWhiteSpace(path)) _taggedPaths.Add(Path.GetFullPath(path));
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Text.Json.JsonException or ArgumentException)
+        {
+            _error = $"Saved file tags could not be read: {exception.Message}";
+        }
+    }
+
+    private void SaveTaggedPaths()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(TagsFile)!);
+        File.WriteAllText(TagsFile, System.Text.Json.JsonSerializer.Serialize(_taggedPaths.Order(StringComparer.OrdinalIgnoreCase),
+            new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
+    }
+
+    private bool IsTagged(string path) => _taggedPaths.Contains(Path.GetFullPath(path));
+
+    private void ToggleTag(string path)
+    {
+        var fullPath = Path.GetFullPath(path);
+        if (!_taggedPaths.Add(fullPath)) _taggedPaths.Remove(fullPath);
+        try { SaveTaggedPaths(); _error = null; _status = IsTagged(fullPath) ? "File tagged." : "File untagged."; }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { _error = $"Tags could not be saved: {exception.Message}"; }
+        RefreshFiles();
+    }
+
+    private void TagAllVisible()
+    {
+        foreach (var file in _files) _taggedPaths.Add(Path.GetFullPath(file.Path));
+        PersistBulkTags("Tagged all matching files.");
+    }
+
+    private void UntagAllVisible()
+    {
+        foreach (var file in _files) _taggedPaths.Remove(Path.GetFullPath(file.Path));
+        PersistBulkTags("Untagged all matching files.");
+    }
+
+    private void PersistBulkTags(string message)
+    {
+        try { SaveTaggedPaths(); _status = message; _error = null; }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { _error = $"Tags could not be saved: {exception.Message}"; }
+        RefreshFiles();
+    }
+
+    private void DeleteFile(string path)
+    {
+        if (!_confirmFileActions) { _error = "Tick 'Confirm delete/move' before deleting a file."; return; }
+        try
+        {
+            File.Delete(path);
+            _taggedPaths.Remove(Path.GetFullPath(path));
+            SaveTaggedPaths();
+            _status = $"Deleted {Path.GetFileName(path)}.";
+            RefreshFiles();
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        { _error = $"The file could not be deleted: {exception.Message}"; }
+    }
+
+    private void BeginMove(string path)
+    {
+        _moveSourcePath = path;
+        _moveDestination = _currentPath ?? string.Empty;
+        _status = "Enter the destination folder path, then select Move file.";
+    }
+
+    private void CancelMove() { _moveSourcePath = null; _moveDestination = string.Empty; }
+
+    private void MoveFile()
+    {
+        if (!_confirmFileActions) { _error = "Tick 'Confirm delete/move' before moving a file."; return; }
+        if (string.IsNullOrWhiteSpace(_moveSourcePath) || string.IsNullOrWhiteSpace(_moveDestination)) return;
+        try
+        {
+            var destinationFolder = Path.GetFullPath(_moveDestination);
+            if (!Directory.Exists(destinationFolder)) throw new DirectoryNotFoundException("The destination folder does not exist.");
+            var destination = Path.Combine(destinationFolder, Path.GetFileName(_moveSourcePath));
+            if (File.Exists(destination)) throw new IOException("A file with that name already exists in the destination.");
+            File.Move(_moveSourcePath, destination);
+            if (_taggedPaths.Remove(Path.GetFullPath(_moveSourcePath))) _taggedPaths.Add(destination);
+            SaveTaggedPaths();
+            _status = $"Moved file to {destination}.";
+            CancelMove();
+            RefreshFiles();
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or System.Security.SecurityException)
+        { _error = $"The file could not be moved: {exception.Message}"; }
+    }
+
+    private static string FormatFileSize(long bytes) => bytes switch
+    {
+        < 1024 => $"{bytes:N0} bytes",
+        < 1024 * 1024 => $"{bytes / 1024d:N1} KB",
+        < 1024L * 1024 * 1024 => $"{bytes / (1024d * 1024):N1} MB",
+        _ => $"{bytes / (1024d * 1024 * 1024):N2} GB"
+    };
 
     private void LaunchFile(string path)
     {
@@ -987,5 +1173,5 @@
 
     private sealed record FolderLocation(string Name, string Path);
     private sealed record FolderEntry(string Name, string Path, bool IsNested);
-    private sealed record FileEntry(string Name, string Path);
+    private sealed record FileEntry(string Name, string Path, long Size);
 }
