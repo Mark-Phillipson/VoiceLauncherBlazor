@@ -306,7 +306,7 @@
                     {
                         <div class="input-group mt-3">
                             <span class="input-group-text"><i class="bi bi-pencil me-1" aria-hidden="true"></i>New name</span>
-                            <input class="form-control" aria-label="New file name" placeholder="Enter the new file name, including extension" @bind="_renameFileName" @bind:event="oninput" />
+                            <input class="form-control" aria-label="New file name" placeholder="Enter the new file name, including extension" autofocus onfocus="this.setSelectionRange(0, this.value.lastIndexOf('.') > 0 ? this.value.lastIndexOf('.') : this.value.length)" @bind="_renameFileName" @bind:event="oninput" />
                             <button class="btn btn-primary" type="button" @onclick="RenameFile"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>Rename file</button>
                             <button class="btn btn-outline-secondary" type="button" @onclick="CancelRename"><i class="bi bi-x-circle me-1" aria-hidden="true"></i>Cancel</button>
                         </div>
@@ -455,7 +455,7 @@
                     {
                         <div class="input-group mt-3">
                             <span class="input-group-text"><i class="bi bi-pencil me-1" aria-hidden="true"></i>New name</span>
-                            <input class="form-control" aria-label="New file name" placeholder="Enter the new file name, including extension" @bind="_renameFileName" @bind:event="oninput" />
+                            <input class="form-control" aria-label="New file name" placeholder="Enter the new file name, including extension" autofocus onfocus="this.setSelectionRange(0, this.value.lastIndexOf('.') > 0 ? this.value.lastIndexOf('.') : this.value.length)" @bind="_renameFileName" @bind:event="oninput" />
                             <button class="btn btn-primary" type="button" @onclick="RenameFile"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>Rename file</button>
                             <button class="btn btn-outline-secondary" type="button" @onclick="CancelRename"><i class="bi bi-x-circle me-1" aria-hidden="true"></i>Cancel</button>
                         </div>
