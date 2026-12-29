@@ -66,7 +66,10 @@
         margin-top: .5rem;
     }
     .file-card-actions .dropdown-menu { z-index: 20; }
-    .file-context-menu { position: fixed; z-index: 1080; min-width: 10rem; padding: .35rem 0; border: 1px solid var(--bs-border-color); border-radius: var(--bs-border-radius); background: var(--bs-body-bg); box-shadow: 0 .25rem .75rem rgba(0,0,0,.2); }
+    .file-context-menu { position: relative; z-index: 2; min-width: 12rem; margin-top: .5rem; padding: .35rem; border: 2px solid var(--bs-primary); border-radius: var(--bs-border-radius); background: var(--bs-body-bg); box-shadow: 0 .25rem .75rem rgba(0,0,0,.25); }
+    .file-context-menu:focus { outline: 3px solid var(--bs-warning); outline-offset: 2px; }
+    .file-context-menu .dropdown-item { padding: .55rem .75rem; border-radius: .2rem; }
+    .file-context-menu .dropdown-item.context-menu-selected { color: var(--bs-white); background: var(--bs-primary); font-weight: 700; }
     .folder-entry-grid.keyboard-list { outline: none; }
     /* High-visibility keyboard selection: strong shape and luminance contrast,
        so the active card is easy to locate without relying on colour alone. */
@@ -249,6 +252,30 @@
                                             <span class="d-block small folder-path">@FormatFileSize(file.Size)</span>
                                         </span>
                                     </button>
+                                    @if (_contextMenuFilePath == file.Path)
+
+                                    {
+
+                                        <div @ref="_fileContextMenu" class="file-context-menu" role="menu" aria-label="File actions for @file.Name"
+
+                                             tabindex="0" @onkeydown="HandleFileContextMenuKeyDown" @onkeydown:stopPropagation="true"
+
+                                             @onclick:stopPropagation="true">
+
+                                            <div class="small fw-semibold px-2 pb-1">File actions · use ↑ / ↓, Enter or Escape</div>
+
+                                            <button type="button" role="menuitem" tabindex="-1" class="dropdown-item @(_contextMenuSelectedIndex == 0 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => LaunchFile(file.Path))">Open</button>
+
+                                            <button type="button" role="menuitem" tabindex="-1" class="dropdown-item @(_contextMenuSelectedIndex == 1 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => ToggleTag(file.Path))">@(IsTagged(file.Path) ? "Untag" : "Tag")</button>
+
+                                            <button type="button" role="menuitem" tabindex="-1" class="dropdown-item text-danger @(_contextMenuSelectedIndex == 2 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => DeleteFile(file.Path))">Delete</button>
+
+                                            <button type="button" role="menuitem" tabindex="-1" class="dropdown-item @(_contextMenuSelectedIndex == 3 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => BeginMove(file.Path))">Move</button>
+
+                                        </div>
+
+                                    }
+
                                     <div class="file-card-actions mt-1">
                                         <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => ToggleTag(file.Path)">@(IsTagged(file.Path) ? "Untag" : "Tag")</button>
                                         <div class="dropdown">
@@ -380,6 +407,30 @@
                                         <span class="d-block small folder-path">@FormatFileSize(file.Size)</span>
                                     </span>
                                 </button>
+                                @if (_contextMenuFilePath == file.Path)
+
+                                {
+
+                                    <div @ref="_fileContextMenu" class="file-context-menu" role="menu" aria-label="File actions for @file.Name"
+
+                                         tabindex="0" @onkeydown="HandleFileContextMenuKeyDown" @onkeydown:stopPropagation="true"
+
+                                         @onclick:stopPropagation="true">
+
+                                        <div class="small fw-semibold px-2 pb-1">File actions · use ↑ / ↓, Enter or Escape</div>
+
+                                        <button type="button" role="menuitem" tabindex="-1" class="dropdown-item @(_contextMenuSelectedIndex == 0 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => LaunchFile(file.Path))">Open</button>
+
+                                        <button type="button" role="menuitem" tabindex="-1" class="dropdown-item @(_contextMenuSelectedIndex == 1 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => ToggleTag(file.Path))">@(IsTagged(file.Path) ? "Untag" : "Tag")</button>
+
+                                        <button type="button" role="menuitem" tabindex="-1" class="dropdown-item text-danger @(_contextMenuSelectedIndex == 2 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => DeleteFile(file.Path))">Delete</button>
+
+                                        <button type="button" role="menuitem" tabindex="-1" class="dropdown-item @(_contextMenuSelectedIndex == 3 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => BeginMove(file.Path))">Move</button>
+
+                                    </div>
+
+                                }
+
                                 <div class="file-card-actions mt-1">
                                     <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => ToggleTag(file.Path)">@(IsTagged(file.Path) ? "Untag" : "Tag")</button>
                                     <div class="dropdown">
@@ -413,16 +464,6 @@
                 </section>
             }
         </section>
-    }
-
-    @if (!string.IsNullOrWhiteSpace(_contextMenuFilePath))
-    {
-        <div class="file-context-menu" style="left:@($"{_contextMenuX}px"); top:@($"{_contextMenuY}px");" @onclick:stopPropagation="true">
-            <button type="button" class="dropdown-item" @onclick="() => RunContextMenuAction(() => LaunchFile(_contextMenuFilePath))">Open</button>
-            <button type="button" class="dropdown-item" @onclick="() => RunContextMenuAction(() => ToggleTag(_contextMenuFilePath))">@(IsTagged(_contextMenuFilePath) ? "Untag" : "Tag")</button>
-            <button type="button" class="dropdown-item text-danger" @onclick="() => RunContextMenuAction(() => DeleteFile(_contextMenuFilePath))">Delete</button>
-            <button type="button" class="dropdown-item" @onclick="() => RunContextMenuAction(() => BeginMove(_contextMenuFilePath))">Move</button>
-        </div>
     }
 
     <details class="card mt-3">
@@ -480,8 +521,9 @@
     private bool _confirmFileActions;
     private string? _moveSourcePath;
     private string? _contextMenuFilePath;
-    private double _contextMenuX;
-    private double _contextMenuY;
+    private ElementReference _fileContextMenu;
+    private bool _focusFileContextMenuAfterRender;
+    private int _contextMenuSelectedIndex;
     private string _moveDestination = string.Empty;
     private string _bulkMoveDestination = string.Empty;
     private int CurrentFolderTagCount => _taggedPaths.Count(path =>
@@ -553,6 +595,12 @@
         {
             _focusFolderFilterAfterRender = false;
             await _folderFilter.FocusAsync();
+        }
+
+        if (_focusFileContextMenuAfterRender)
+        {
+            _focusFileContextMenuAfterRender = false;
+            await _fileContextMenu.FocusAsync();
         }
     }
 
@@ -895,12 +943,50 @@
 
     private void ShowFileContextMenu(string path, MouseEventArgs args)
     {
-        _contextMenuFilePath = path;
-        _contextMenuX = args.ClientX;
-        _contextMenuY = args.ClientY;
+        OpenFileContextMenu(path, focus: false);
     }
 
-    private void CloseFileContextMenu() => _contextMenuFilePath = null;
+    private void OpenFileContextMenu(string path, bool focus)
+    {
+        _contextMenuFilePath = path;
+        _contextMenuSelectedIndex = 0;
+        _focusFileContextMenuAfterRender = focus;
+    }
+
+    private void CloseFileContextMenu()
+    {
+        _contextMenuFilePath = null;
+        _focusFileContextMenuAfterRender = false;
+    }
+
+    private void HandleFileContextMenuKeyDown(KeyboardEventArgs args)
+    {
+        switch (args.Key)
+        {
+            case "ArrowDown":
+            case "ArrowRight":
+                _contextMenuSelectedIndex = (_contextMenuSelectedIndex + 1) % 4;
+                break;
+            case "ArrowUp":
+            case "ArrowLeft":
+                _contextMenuSelectedIndex = (_contextMenuSelectedIndex + 3) % 4;
+                break;
+            case "Enter":
+                var path = _contextMenuFilePath;
+                if (string.IsNullOrWhiteSpace(path)) return;
+                switch (_contextMenuSelectedIndex)
+                {
+                    case 0: RunContextMenuAction(() => LaunchFile(path)); break;
+                    case 1: RunContextMenuAction(() => ToggleTag(path)); break;
+                    case 2: RunContextMenuAction(() => DeleteFile(path)); break;
+                    case 3: RunContextMenuAction(() => BeginMove(path)); break;
+                }
+                break;
+            case "Escape":
+                CloseFileContextMenu();
+                break;
+        }
+    }
 
     private void HandleFileGridKeyDown(KeyboardEventArgs args)
     {
@@ -920,9 +1006,7 @@
                 break;
             case "a":
             case "A":
-                _contextMenuFilePath = VisibleFiles[_selectedFileIndex].Path;
-                _contextMenuX = 24;
-                _contextMenuY = 24;
+                OpenFileContextMenu(VisibleFiles[_selectedFileIndex].Path, focus: true);
                 break;
         }
     }
