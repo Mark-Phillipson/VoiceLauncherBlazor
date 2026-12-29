@@ -233,7 +233,7 @@
                     }
                     else
                     {
-                        <div class="folder-entry-grid keyboard-list" role="list" aria-label="Files. Use arrow keys to select, Enter to open, and A for actions." tabindex="0" @onkeydown="HandleFileGridKeyDown">
+                        <div @ref="_fileGrid" class="folder-entry-grid keyboard-list" role="list" aria-label="Files. Use arrow keys to select, Enter to open, and A for actions." tabindex="0" @onkeydown="HandleFileGridKeyDown">
                             @for (var i = 0; i < VisibleFiles.Count; i++)
                             {
                                 var file = VisibleFiles[i];
@@ -350,7 +350,12 @@
                 <section class="mt-4 pt-3 border-top">
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                         <h2 class="h5 mb-0">Files in this folder</h2>
-                        <span class="small text-secondary">@_files.Count matching file(s)</span>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="small text-secondary">@_files.Count matching file(s)</span>
+                            <button type="button" class="btn btn-outline-primary" accesskey="9" aria-keyshortcuts="Alt+Shift+9" @onclick="ShowFiles">
+                                Keyboard navigation <kbd class="folder-control-key">9</kbd>
+                            </button>
+                        </div>
                     </div>
                     <div class="folder-entry-grid">
                         @for (var i = 0; i < VisibleFiles.Count; i++)
@@ -479,6 +484,8 @@
     private int _filePage;
     private int _selectedFileIndex;
     private int _selectedFolderIndex;
+    private ElementReference _fileGrid;
+    private bool _focusFileGridAfterRender;
     private bool _showFiles;
     private const int MaxDriveSearchResults = 1000;
     private const int MaxDriveSearchDirectories = 50000;
@@ -521,6 +528,15 @@
         LoadTaggedPaths();
         await LoadLocationsAsync();
         await InvokeAsync(StateHasChanged);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focusFileGridAfterRender)
+            return;
+
+        _focusFileGridAfterRender = false;
+        await _fileGrid.FocusAsync();
     }
 
     private async Task LoadLocationsAsync()
@@ -940,6 +956,8 @@
 
         _showFiles = true;
         _filePage = 0;
+        _selectedFileIndex = 0;
+        _focusFileGridAfterRender = true;
         _error = null;
         _status = null;
     }
