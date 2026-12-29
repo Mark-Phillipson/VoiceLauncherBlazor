@@ -66,6 +66,7 @@
         margin-top: .5rem;
     }
     .file-card-actions .dropdown-menu { z-index: 20; }
+    .file-context-menu { position: fixed; z-index: 1080; min-width: 10rem; padding: .35rem 0; border: 1px solid var(--bs-border-color); border-radius: var(--bs-border-radius); background: var(--bs-body-bg); box-shadow: 0 .25rem .75rem rgba(0,0,0,.2); }
     .folder-access-key { display: inline-block; flex: 0 0 auto; min-width: 1.8rem; margin-right: .65rem; padding: .15rem .35rem; border: 1px solid var(--bs-secondary); border-radius: .25rem; text-align: center; font-weight: 700; }
     .folder-path { overflow-wrap: anywhere; color: var(--bs-secondary-color); }
     .folder-control-key { margin-left: .35rem; font-size: .75em; }
@@ -216,7 +217,7 @@
                             {
                                 var file = VisibleFiles[i];
                                 var key = AccessKeys[i];
-                                <div @key="file.Path" class="file-card">
+                                <div @key="file.Path" class="file-card" @oncontextmenu:preventDefault="true" @oncontextmenu="args => ShowFileContextMenu(file.Path, args)">
                                     <button type="button"
                                             class="btn btn-outline-primary folder-entry file-entry @(IsTagged(file.Path) ? "tagged" : "")"
                                             accesskey="@key" aria-keyshortcuts="@($"Alt+Shift+{key}")"
@@ -386,6 +387,16 @@
         </section>
     }
 
+    @if (!string.IsNullOrWhiteSpace(_contextMenuFilePath))
+    {
+        <div class="file-context-menu" style="left:@($"{_contextMenuX}px"); top:@($"{_contextMenuY}px");" @onclick:stopPropagation="true">
+            <button type="button" class="dropdown-item" @onclick="() => RunContextMenuAction(() => LaunchFile(_contextMenuFilePath))">Open</button>
+            <button type="button" class="dropdown-item" @onclick="() => RunContextMenuAction(() => ToggleTag(_contextMenuFilePath))">@(IsTagged(_contextMenuFilePath) ? "Untag" : "Tag")</button>
+            <button type="button" class="dropdown-item text-danger" @onclick="() => RunContextMenuAction(() => DeleteFile(_contextMenuFilePath))">Delete</button>
+            <button type="button" class="dropdown-item" @onclick="() => RunContextMenuAction(() => BeginMove(_contextMenuFilePath))">Move</button>
+        </div>
+    }
+
     <details class="card mt-3">
         <summary class="card-header fw-semibold" style="cursor:pointer;" accesskey="-" aria-keyshortcuts="Alt+Shift+-">Settings · ignored folders (@_ignoredPaths.Count) <kbd class="folder-control-key">-</kbd></summary>
         <div class="card-body">
@@ -440,6 +451,9 @@
     private bool _taggedOnly;
     private bool _confirmFileActions;
     private string? _moveSourcePath;
+    private string? _contextMenuFilePath;
+    private double _contextMenuX;
+    private double _contextMenuY;
     private string _moveDestination = string.Empty;
     private string _bulkMoveDestination = string.Empty;
     private int CurrentFolderTagCount => _taggedPaths.Count(path =>
@@ -822,6 +836,23 @@
     }
 
     private Task ManageStartingLocations() => StartingLocationsRequested.InvokeAsync();
+
+    private void ShowFileContextMenu(string path, MouseEventArgs args)
+    {
+        _contextMenuFilePath = path;
+        _contextMenuX = args.ClientX;
+        _contextMenuY = args.ClientY;
+    }
+
+    private void CloseFileContextMenu() => _contextMenuFilePath = null;
+
+    private void RunContextMenuAction(Action action)
+    {
+        var path = _contextMenuFilePath;
+        _contextMenuFilePath = null;
+        if (string.IsNullOrWhiteSpace(path)) return;
+        action();
+    }
 
     private void PreviousFilePage()
     {
