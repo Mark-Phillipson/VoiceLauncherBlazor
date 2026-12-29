@@ -68,7 +68,26 @@
     .file-card-actions .dropdown-menu { z-index: 20; }
     .file-context-menu { position: fixed; z-index: 1080; min-width: 10rem; padding: .35rem 0; border: 1px solid var(--bs-border-color); border-radius: var(--bs-border-radius); background: var(--bs-body-bg); box-shadow: 0 .25rem .75rem rgba(0,0,0,.2); }
     .folder-entry-grid.keyboard-list { outline: none; }
-    .folder-entry.keyboard-selected { outline: 3px solid var(--bs-primary); outline-offset: 2px; }
+    /* High-visibility keyboard selection: strong shape and luminance contrast,
+       so the active card is easy to locate without relying on colour alone. */
+    .folder-entry.keyboard-selected {
+        position: relative;
+        z-index: 1;
+        color: #171717 !important;
+        background: #fff2a8 !important;
+        border: 4px solid #171717 !important;
+        outline: 4px solid #f0b400 !important;
+        outline-offset: 3px;
+        box-shadow: 0 0 0 7px #171717 !important;
+        font-weight: 700;
+    }
+    .folder-entry.keyboard-selected .folder-path { color: #343434 !important; }
+    .folder-entry.keyboard-selected .folder-access-key {
+        color: #171717;
+        background: #ffffff;
+        border: 2px solid #171717;
+        font-weight: 800;
+    }
     .folder-access-key { display: inline-block; flex: 0 0 auto; min-width: 1.8rem; margin-right: .65rem; padding: .15rem .35rem; border: 1px solid var(--bs-secondary); border-radius: .25rem; text-align: center; font-weight: 700; }
     .folder-path { overflow-wrap: anywhere; color: var(--bs-secondary-color); }
     .folder-control-key { margin-left: .35rem; font-size: .75em; }
