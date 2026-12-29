@@ -253,27 +253,16 @@
                                         </span>
                                     </button>
                                     @if (_contextMenuFilePath == file.Path)
-
                                     {
-
                                         <div @ref="_fileContextMenu" class="file-context-menu" role="menu" aria-label="File actions for @file.Name"
-
                                              tabindex="0" @onkeydown="HandleFileContextMenuKeyDown" @onkeydown:stopPropagation="true"
-
                                              @onclick:stopPropagation="true">
-
                                             <div class="small fw-semibold px-2 pb-1">File actions · use ↑ / ↓, Enter or Escape</div>
-
                                             <button type="button" role="menuitem" tabindex="-1" class="dropdown-item @(_contextMenuSelectedIndex == 0 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => LaunchFile(file.Path))">Open</button>
-
                                             <button type="button" role="menuitem" tabindex="-1" class="dropdown-item @(_contextMenuSelectedIndex == 1 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => ToggleTag(file.Path))">@(IsTagged(file.Path) ? "Untag" : "Tag")</button>
-
                                             <button type="button" role="menuitem" tabindex="-1" class="dropdown-item text-danger @(_contextMenuSelectedIndex == 2 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => DeleteFile(file.Path))">Delete</button>
-
                                             <button type="button" role="menuitem" tabindex="-1" class="dropdown-item @(_contextMenuSelectedIndex == 3 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => BeginMove(file.Path))">Move</button>
-
                                         </div>
-
                                     }
 
                                     <div class="file-card-actions mt-1">
@@ -407,29 +396,18 @@
                                         <span class="d-block small folder-path">@FormatFileSize(file.Size)</span>
                                     </span>
                                 </button>
-                                @if (_contextMenuFilePath == file.Path)
-
-                                {
-
-                                    <div @ref="_fileContextMenu" class="file-context-menu" role="menu" aria-label="File actions for @file.Name"
-
-                                         tabindex="0" @onkeydown="HandleFileContextMenuKeyDown" @onkeydown:stopPropagation="true"
-
-                                         @onclick:stopPropagation="true">
-
-                                        <div class="small fw-semibold px-2 pb-1">File actions · use ↑ / ↓, Enter or Escape</div>
-
-                                        <button type="button" role="menuitem" tabindex="-1" class="dropdown-item @(_contextMenuSelectedIndex == 0 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => LaunchFile(file.Path))">Open</button>
-
-                                        <button type="button" role="menuitem" tabindex="-1" class="dropdown-item @(_contextMenuSelectedIndex == 1 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => ToggleTag(file.Path))">@(IsTagged(file.Path) ? "Untag" : "Tag")</button>
-
-                                        <button type="button" role="menuitem" tabindex="-1" class="dropdown-item text-danger @(_contextMenuSelectedIndex == 2 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => DeleteFile(file.Path))">Delete</button>
-
-                                        <button type="button" role="menuitem" tabindex="-1" class="dropdown-item @(_contextMenuSelectedIndex == 3 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => BeginMove(file.Path))">Move</button>
-
-                                    </div>
-
-                                }
+                                    @if (_contextMenuFilePath == file.Path)
+                                    {
+                                        <div @ref="_fileContextMenu" class="file-context-menu" role="menu" aria-label="File actions for @file.Name"
+                                             tabindex="0" @onkeydown="HandleFileContextMenuKeyDown" @onkeydown:stopPropagation="true"
+                                             @onclick:stopPropagation="true">
+                                            <div class="small fw-semibold px-2 pb-1">File actions · use ↑ / ↓, Enter or Escape</div>
+                                            <button type="button" role="menuitem" tabindex="-1" class="dropdown-item @(_contextMenuSelectedIndex == 0 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => LaunchFile(file.Path))">Open</button>
+                                            <button type="button" role="menuitem" tabindex="-1" class="dropdown-item @(_contextMenuSelectedIndex == 1 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => ToggleTag(file.Path))">@(IsTagged(file.Path) ? "Untag" : "Tag")</button>
+                                            <button type="button" role="menuitem" tabindex="-1" class="dropdown-item text-danger @(_contextMenuSelectedIndex == 2 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => DeleteFile(file.Path))">Delete</button>
+                                            <button type="button" role="menuitem" tabindex="-1" class="dropdown-item @(_contextMenuSelectedIndex == 3 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => BeginMove(file.Path))">Move</button>
+                                        </div>
+                                    }
 
                                 <div class="file-card-actions mt-1">
                                     <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => ToggleTag(file.Path)">@(IsTagged(file.Path) ? "Untag" : "Tag")</button>
