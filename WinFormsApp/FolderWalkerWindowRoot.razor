@@ -353,9 +353,9 @@
                         <div class="d-flex align-items-center gap-2">
                             <span class="small text-secondary">@_files.Count matching file(s)</span>
                             <button type="button" class="btn btn-outline-primary" accesskey="9" aria-keyshortcuts="Alt+Shift+9"
-                                    title="Press Alt+Shift+9 to switch to keyboard file navigation" aria-label="Keyboard navigation, Alt plus Shift plus 9"
+                                    title="Switch to keyboard file navigation" aria-label="Keyboard navigation, access key 9"
                                     @onclick="ShowFiles">
-                                Keyboard navigation <kbd class="folder-control-key">Alt+Shift+9</kbd>
+                                Keyboard navigation <kbd class="folder-control-key">9</kbd>
                             </button>
                         </div>
                     </div>
@@ -538,6 +538,9 @@
         if (!_focusFileGridAfterRender)
             return;
 
+        // Clear the request before focusing. Focus can trigger another render;
+        // leaving this set would repeatedly call FocusAsync on every render.
+        _focusFileGridAfterRender = false;
         await _fileGrid.FocusAsync();
     }
 
@@ -971,6 +974,7 @@
 
     private void ShowFolders()
     {
+        _focusFileGridAfterRender = false;
         _showFiles = false;
         _fileGridHasKeyboardFocus = false;
         _currentPage = 0;
