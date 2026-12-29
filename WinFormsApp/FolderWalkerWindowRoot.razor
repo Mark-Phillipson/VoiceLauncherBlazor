@@ -262,6 +262,7 @@
                                             <button type="button" role="menuitem" tabindex="-1" class="dropdown-item @(_contextMenuSelectedIndex == 1 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => ToggleTag(file.Path))"><i class="bi @(IsTagged(file.Path) ? "bi-tag" : "bi-tag-fill") me-1" aria-hidden="true"></i>@(IsTagged(file.Path) ? "Untag" : "Tag")</button>
                                             <button type="button" role="menuitem" tabindex="-1" class="dropdown-item text-danger @(_contextMenuSelectedIndex == 2 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => DeleteFile(file.Path))"><i class="bi bi-trash me-1" aria-hidden="true"></i>Delete</button>
                                             <button type="button" role="menuitem" tabindex="-1" class="dropdown-item @(_contextMenuSelectedIndex == 3 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => BeginMove(file.Path))"><i class="bi bi-folder-symlink me-1" aria-hidden="true"></i>Move</button>
+                                            <button type="button" role="menuitem" tabindex="-1" class="dropdown-item @(_contextMenuSelectedIndex == 4 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => BeginRename(file.Path))"><i class="bi bi-pencil me-1" aria-hidden="true"></i>Rename</button>
                                         </div>
                                     }
 
@@ -274,6 +275,7 @@
                                                 <li><button class="dropdown-item" type="button" @onclick="() => ToggleTag(file.Path)"><i class="bi @(IsTagged(file.Path) ? "bi-tag" : "bi-tag-fill") me-1" aria-hidden="true"></i>@(IsTagged(file.Path) ? "Untag" : "Tag")</button></li>
                                                 <li><button class="dropdown-item text-danger" type="button" @onclick="() => DeleteFile(file.Path)"><i class="bi bi-trash me-1" aria-hidden="true"></i>Delete</button></li>
                                                 <li><button class="dropdown-item" type="button" @onclick="() => BeginMove(file.Path)"><i class="bi bi-folder-symlink me-1" aria-hidden="true"></i>Move</button></li>
+                                                <li><button class="dropdown-item" type="button" @onclick="() => BeginRename(file.Path)"><i class="bi bi-pencil me-1" aria-hidden="true"></i>Rename</button></li>
                                             </ul>
                                         </div>
                                     </div>
@@ -286,6 +288,15 @@
                                 <button type="button" class="btn btn-outline-secondary" accesskey="[" aria-keyshortcuts="Alt+Shift+[" @onclick="PreviousFilePage" disabled="@(_filePage == 0)"><i class="bi bi-chevron-left me-1" aria-hidden="true"></i>Previous page <kbd class="folder-control-key">[</kbd></button>
                                 <button type="button" class="btn btn-outline-secondary" accesskey="]" aria-keyshortcuts="Alt+Shift+]" @onclick="NextFilePage" disabled="@(_filePage >= FilePageCount - 1)"><i class="bi bi-chevron-right me-1" aria-hidden="true"></i>Next page <kbd class="folder-control-key">]</kbd></button>
                             </div>
+                        </div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(_renameSourcePath))
+                    {
+                        <div class="input-group mt-3">
+                            <span class="input-group-text"><i class="bi bi-pencil me-1" aria-hidden="true"></i>New name</span>
+                            <input class="form-control" aria-label="New file name" placeholder="Enter the new file name, including extension" @bind="_renameFileName" @bind:event="oninput" />
+                            <button class="btn btn-primary" type="button" @onclick="RenameFile"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>Rename file</button>
+                            <button class="btn btn-outline-secondary" type="button" @onclick="CancelRename"><i class="bi bi-x-circle me-1" aria-hidden="true"></i>Cancel</button>
                         </div>
                     }
                     @if (!string.IsNullOrWhiteSpace(_moveSourcePath))
@@ -404,6 +415,7 @@
                                             <button type="button" role="menuitem" tabindex="-1" class="dropdown-item @(_contextMenuSelectedIndex == 1 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => ToggleTag(file.Path))"><i class="bi @(IsTagged(file.Path) ? "bi-tag" : "bi-tag-fill") me-1" aria-hidden="true"></i>@(IsTagged(file.Path) ? "Untag" : "Tag")</button>
                                             <button type="button" role="menuitem" tabindex="-1" class="dropdown-item text-danger @(_contextMenuSelectedIndex == 2 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => DeleteFile(file.Path))"><i class="bi bi-trash me-1" aria-hidden="true"></i>Delete</button>
                                             <button type="button" role="menuitem" tabindex="-1" class="dropdown-item @(_contextMenuSelectedIndex == 3 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => BeginMove(file.Path))"><i class="bi bi-folder-symlink me-1" aria-hidden="true"></i>Move</button>
+                                            <button type="button" role="menuitem" tabindex="-1" class="dropdown-item @(_contextMenuSelectedIndex == 4 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => BeginRename(file.Path))"><i class="bi bi-pencil me-1" aria-hidden="true"></i>Rename</button>
                                         </div>
                                     }
 
@@ -416,6 +428,7 @@
                                             <li><button class="dropdown-item" type="button" @onclick="() => ToggleTag(file.Path)"><i class="bi @(IsTagged(file.Path) ? "bi-tag" : "bi-tag-fill") me-1" aria-hidden="true"></i>@(IsTagged(file.Path) ? "Untag" : "Tag")</button></li>
                                             <li><button class="dropdown-item text-danger" type="button" @onclick="() => DeleteFile(file.Path)"><i class="bi bi-trash me-1" aria-hidden="true"></i>Delete</button></li>
                                             <li><button class="dropdown-item" type="button" @onclick="() => BeginMove(file.Path)"><i class="bi bi-folder-symlink me-1" aria-hidden="true"></i>Move</button></li>
+                                                <li><button class="dropdown-item" type="button" @onclick="() => BeginRename(file.Path)"><i class="bi bi-pencil me-1" aria-hidden="true"></i>Rename</button></li>
                                         </ul>
                                     </div>
                                 </div>
@@ -429,6 +442,15 @@
                             <button type="button" class="btn btn-outline-secondary" accesskey="]" aria-keyshortcuts="Alt+Shift+]" @onclick="NextFilePage" disabled="@(_filePage >= FilePageCount - 1)"><i class="bi bi-chevron-right me-1" aria-hidden="true"></i>Next page <kbd class="folder-control-key">]</kbd></button>
                         </div>
                     </div>
+                    @if (!string.IsNullOrWhiteSpace(_renameSourcePath))
+                    {
+                        <div class="input-group mt-3">
+                            <span class="input-group-text"><i class="bi bi-pencil me-1" aria-hidden="true"></i>New name</span>
+                            <input class="form-control" aria-label="New file name" placeholder="Enter the new file name, including extension" @bind="_renameFileName" @bind:event="oninput" />
+                            <button class="btn btn-primary" type="button" @onclick="RenameFile"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>Rename file</button>
+                            <button class="btn btn-outline-secondary" type="button" @onclick="CancelRename"><i class="bi bi-x-circle me-1" aria-hidden="true"></i>Cancel</button>
+                        </div>
+                    }
                     @if (!string.IsNullOrWhiteSpace(_moveSourcePath))
                     {
                         <div class="input-group mt-3">
@@ -496,6 +518,8 @@
     private bool _taggedOnly;
     private bool _confirmFileActions;
     private string? _moveSourcePath;
+    private string? _renameSourcePath;
+    private string _renameFileName = string.Empty;
     private string? _contextMenuFilePath;
     private ElementReference _fileContextMenu;
     private bool _focusFileContextMenuAfterRender;
@@ -941,11 +965,11 @@
         {
             case "ArrowDown":
             case "ArrowRight":
-                _contextMenuSelectedIndex = (_contextMenuSelectedIndex + 1) % 4;
+                _contextMenuSelectedIndex = (_contextMenuSelectedIndex + 1) % 5;
                 break;
             case "ArrowUp":
             case "ArrowLeft":
-                _contextMenuSelectedIndex = (_contextMenuSelectedIndex + 3) % 4;
+                _contextMenuSelectedIndex = (_contextMenuSelectedIndex + 4) % 5;
                 break;
             case "Enter":
                 var path = _contextMenuFilePath;
@@ -956,6 +980,7 @@
                     case 1: RunContextMenuAction(() => ToggleTag(path)); break;
                     case 2: RunContextMenuAction(() => DeleteFile(path)); break;
                     case 3: RunContextMenuAction(() => BeginMove(path)); break;
+                    case 4: RunContextMenuAction(() => BeginRename(path)); break;
                 }
                 break;
             case "Escape":
@@ -1216,9 +1241,59 @@
 
     private void BeginMove(string path)
     {
+        CancelRename();
         _moveSourcePath = path;
         _moveDestination = _currentPath ?? string.Empty;
         _status = "Enter the destination folder path, then select Move file.";
+    }
+
+    private void BeginRename(string path)
+    {
+        _moveSourcePath = null;
+        _renameSourcePath = path;
+        _renameFileName = Path.GetFileName(path);
+        _status = "Enter the new file name, including its extension, then select Rename file.";
+        _error = null;
+    }
+
+    private void CancelRename()
+    {
+        _renameSourcePath = null;
+        _renameFileName = string.Empty;
+    }
+
+    private void RenameFile()
+    {
+        if (string.IsNullOrWhiteSpace(_renameSourcePath) || string.IsNullOrWhiteSpace(_renameFileName)) return;
+        try
+        {
+            var source = Path.GetFullPath(_renameSourcePath);
+            var newName = _renameFileName.Trim();
+            if (newName is "." or ".." || newName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 ||
+                newName.Contains(Path.DirectorySeparatorChar) || newName.Contains(Path.AltDirectorySeparatorChar))
+                throw new ArgumentException("Enter a valid file name without a folder path.");
+
+            var destination = Path.Combine(Path.GetDirectoryName(source)!, newName);
+            if (string.Equals(source, destination, StringComparison.OrdinalIgnoreCase))
+            {
+                _status = "The file name has not changed.";
+                CancelRename();
+                return;
+            }
+            if (File.Exists(destination)) throw new IOException("A file with that name already exists in this folder.");
+
+            File.Move(source, destination);
+            if (_taggedPaths.Remove(source)) _taggedPaths.Add(destination);
+            SaveTaggedPaths();
+            _status = "Renamed " + Path.GetFileName(source) + " to " + newName + ".";
+            _error = null;
+            CancelRename();
+            RefreshFiles();
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or System.Security.SecurityException)
+        {
+            _error = "The file could not be renamed: " + exception.Message;
+        }
     }
 
     private void CancelMove() { _moveSourcePath = null; _moveDestination = string.Empty; }
