@@ -100,7 +100,7 @@
                 <button class="btn btn-outline-secondary" type="button" accesskey="4" aria-keyshortcuts="Alt+Shift+4" @onclick="ManageStartingLocations">Manage starting locations <kbd class="folder-control-key">4</kbd></button>
                 <button class="btn btn-outline-primary" type="button" accesskey="5" aria-keyshortcuts="Alt+Shift+5" @onclick="GoToLocations">Starting folders <kbd class="folder-control-key">5</kbd></button>
             </div>
-            @if (_showFiles)
+            @if (_showFiles || _files.Count > 0)
             {
                 <div class="d-flex flex-wrap align-items-end gap-2 mt-3">
                     <div style="min-width: 9rem;">
@@ -287,14 +287,7 @@
                     {
                         <p class="text-secondary mb-0">No matching folders at this level.</p>
                     }
-                    @if (!_isDriveSearchRunning && _files.Count > 0)
-                    {
-                        <p class="mt-3 mb-2">Found @_files.Count matching files in this folder.</p>
-                        <button type="button" class="btn btn-outline-primary" accesskey="9" aria-keyshortcuts="Alt+Shift+9" @onclick="ShowFiles">
-                            Show files in this folder <kbd class="folder-control-key">9</kbd>
-                        </button>
-                    }
-                    else if (!_isDriveSearchRunning)
+                    @if (!_isDriveSearchRunning && _files.Count == 0)
                     {
                         <p class="text-secondary mt-3 mb-0">No matching files were found in this folder.</p>
                     }
@@ -335,6 +328,63 @@
                     </div>
                 }
             </div>
+            @if (!_showFiles && _files.Count > 0)
+            {
+                <section class="mt-4 pt-3 border-top">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <h2 class="h5 mb-0">Files in this folder</h2>
+                        <span class="small text-secondary">@_files.Count matching file(s)</span>
+                    </div>
+                    <div class="folder-entry-grid">
+                        @for (var i = 0; i < VisibleFiles.Count; i++)
+                        {
+                            var file = VisibleFiles[i];
+                            var key = AccessKeys[i];
+                            <div @key="file.Path" class="file-card">
+                                <button type="button"
+                                        class="btn btn-outline-primary folder-entry file-entry @(IsTagged(file.Path) ? "tagged" : "")"
+                                        accesskey="@key" aria-keyshortcuts="@($"Alt+Shift+{key}")"
+                                        title="@file.Path" @onclick="() => LaunchFile(file.Path)">
+                                    <span class="folder-access-key">@key</span>
+                                    <span class="flex-grow-1 min-w-0">
+                                        <span class="fw-semibold">@file.Name</span>
+                                        @if (IsTagged(file.Path)) { <span class="badge text-bg-success ms-1">Tagged</span> }
+                                        <span class="d-block small folder-path">@FormatFileSize(file.Size)</span>
+                                        <span class="d-block small folder-path">@file.Path</span>
+                                    </span>
+                                </button>
+                                <div class="file-card-actions mt-1">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => ToggleTag(file.Path)">@(IsTagged(file.Path) ? "Untag" : "Tag")</button>
+                                    <div class="dropdown">
+                                        <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Actions</button>
+                                        <ul class="dropdown-menu">
+                                            <li><button class="dropdown-item" type="button" @onclick="() => LaunchFile(file.Path)">Open</button></li>
+                                            <li><button class="dropdown-item" type="button" @onclick="() => ToggleTag(file.Path)">@(IsTagged(file.Path) ? "Untag" : "Tag")</button></li>
+                                            <li><button class="dropdown-item text-danger" type="button" @onclick="() => DeleteFile(file.Path)">Delete</button></li>
+                                            <li><button class="dropdown-item" type="button" @onclick="() => BeginMove(file.Path)">Move</button></li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                    <div class="folder-pagination">
+                        <span class="small text-secondary">Page @(_filePage + 1) of @FilePageCount · Showing @(_filePage * PageSize + 1)–@Math.Min((_filePage + 1) * PageSize, _files.Count) of @_files.Count files</span>
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-outline-secondary" accesskey="[" aria-keyshortcuts="Alt+Shift+[" @onclick="PreviousFilePage" disabled="@(_filePage == 0)">Previous page <kbd class="folder-control-key">[</kbd></button>
+                            <button type="button" class="btn btn-outline-secondary" accesskey="]" aria-keyshortcuts="Alt+Shift+]" @onclick="NextFilePage" disabled="@(_filePage >= FilePageCount - 1)">Next page <kbd class="folder-control-key">]</kbd></button>
+                        </div>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(_moveSourcePath))
+                    {
+                        <div class="input-group mt-3">
+                            <input class="form-control" aria-label="Destination folder" placeholder="Full destination folder path" @bind="_moveDestination" />
+                            <button class="btn btn-primary" type="button" @onclick="MoveFile">Move file</button>
+                            <button class="btn btn-outline-secondary" type="button" @onclick="CancelMove">Cancel</button>
+                        </div>
+                    }
+                </section>
+            }
         </section>
     }
 
@@ -1145,9 +1195,8 @@
             _error = $"Folders could not be listed: {exception.Message}";
         }
 
-        // Only prepare file results when there are no matching folders to display.
-        if (_entries.Count == 0)
-            RefreshFiles();
+        // Files and folders are displayed together whenever the current folder contains both.
+        RefreshFiles();
     }
 
     private List<(string Name, string Path)> ReadChildFolders(string parent)
