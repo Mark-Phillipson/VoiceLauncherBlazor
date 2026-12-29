@@ -73,7 +73,7 @@
     .folder-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin-top: 1rem; }
 </style>
 
-<div class="container-fluid p-3 folder-walker">
+<div class="container-fluid p-3 folder-walker" @onclick="CloseFileContextMenu">
     <header class="mb-3">
         <h1 class="h3 mb-1">Folder Walker</h1>
         <p class="text-secondary mb-0">Choose a starting location, then navigate folders using the displayed voice access keys.</p>
@@ -849,9 +849,9 @@
     private void RunContextMenuAction(Action action)
     {
         var path = _contextMenuFilePath;
-        _contextMenuFilePath = null;
         if (string.IsNullOrWhiteSpace(path)) return;
         action();
+        _contextMenuFilePath = null;
     }
 
     private void PreviousFilePage()
