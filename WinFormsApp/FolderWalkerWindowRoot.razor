@@ -175,7 +175,7 @@
                     @for (var i = 0; i < Math.Min(_locations.Count, AccessKeys.Length); i++)
                     {
                         var location = _locations[i];
-                        var key = AccessKeys[i % AccessKeys.Length];
+                        var key = AccessKeys[i];
                         <div class="col-12 col-md-6 col-xl-4">
                             <button type="button" class="btn btn-outline-primary w-100 folder-location-button"
                                     accesskey="@key" aria-keyshortcuts="@($"Alt+Shift+{key}")"
@@ -339,7 +339,7 @@
                         @for (var i = 0; i < VisibleFiles.Count; i++)
                         {
                             var file = VisibleFiles[i];
-                            var key = AccessKeys[(i + PageSize) % AccessKeys.Length];
+                            var key = i + PageSize < AccessKeys.Length ? AccessKeys[i + PageSize] : null;
                             <div @key="file.Path" class="file-card">
                                 <button type="button"
                                         class="btn btn-outline-primary folder-entry file-entry @(IsTagged(file.Path) ? "tagged" : "")"
@@ -424,7 +424,7 @@
     private static readonly string[] AccessKeys =
     [
         "a","s","d","f","g","h","j","k","l","q","w","e","r","t","y","u","i","o","p","z","x","c","v","b","n","m",
-        "@","#","$","%","&","*","+","=","!","?","1","2","3","4","5","6","7","8","9","0"
+        "@","#","$","%","&","*","+","=","!","?"
     ];
     private static readonly string[] DefaultIgnoredPaths =
     [
