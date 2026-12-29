@@ -126,8 +126,8 @@
             {
                 <div class="d-flex flex-wrap align-items-end gap-2 mt-3">
                     <div style="min-width: 9rem;">
-                        <label class="form-label small mb-1" for="file-extension">File type</label>
-                        <input id="file-extension" class="form-control form-control-sm" placeholder=".pdf, .docx…" @bind="_extensionFilter" @bind:event="oninput" />
+                        <label class="form-label small mb-1" for="file-extension">File type <kbd class="folder-control-key">F</kbd></label>
+                        <input id="file-extension" accesskey="f" aria-keyshortcuts="Alt+Shift+F" title="Alt+Shift+F: File type" class="form-control form-control-sm" placeholder=".pdf, .docx…" @bind="_extensionFilter" @bind:event="oninput" />
                     </div>
                     <div>
                         <label class="form-label small mb-1" for="file-from">Modified from</label>
@@ -149,10 +149,11 @@
                     <button class="btn btn-sm btn-outline-secondary" type="button" @onclick="UntagAllVisible">Untag all matching files</button>
                     <button class="btn btn-sm btn-outline-danger" type="button" @onclick="DeleteTaggedVisible">Delete tagged matching files</button>
                     <div class="input-group input-group-sm" style="max-width: 24rem;">
-                        <input class="form-control" aria-label="Bulk move destination folder" placeholder="Destination folder for tagged files" @bind="_bulkMoveDestination" />
+                        <input class="form-control" accesskey="d" aria-keyshortcuts="Alt+Shift+D" title="Alt+Shift+D: Destination folder for tagged files" aria-label="Bulk move destination folder (Alt+Shift+D)" placeholder="Destination folder for tagged files" @bind="_bulkMoveDestination" />
+                        <span class="input-group-text"><kbd>D</kbd></span>
                         <button class="btn btn-outline-primary" type="button" @onclick="MoveTaggedVisible">Move tagged</button>
                     </div>
-                    <label class="form-check-label small align-self-center"><input class="form-check-input me-1" type="checkbox" @bind="_confirmFileActions" /> Confirm delete/move</label>
+                    <label class="form-check-label small align-self-center" for="confirm-file-actions"><input id="confirm-file-actions" class="form-check-input me-1" type="checkbox" accesskey="c" aria-keyshortcuts="Alt+Shift+C" title="Alt+Shift+C: Confirm delete/move" @bind="_confirmFileActions" /> Confirm delete/move <kbd class="folder-control-key">C</kbd></label>
                 </div>
             }
             @if (!string.IsNullOrWhiteSpace(_currentPath))
