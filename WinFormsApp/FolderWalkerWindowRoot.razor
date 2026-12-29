@@ -225,7 +225,19 @@
     {
         <section class="card">
             <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-                <div class="fw-semibold">@(_showFiles ? "Files" : "Folders")</div>
+                <div class="fw-semibold">
+                    @if (_files.Count > 0)
+                    {
+                        <span accesskey="9" aria-keyshortcuts="Alt+Shift+9" tabindex="0"
+                              title="Alt+Shift+9: Switch to keyboard file navigation" @onfocus="ShowFiles">
+                            @(_showFiles ? "Files" : "Folders") <kbd class="folder-control-key">9</kbd>
+                        </span>
+                    }
+                    else
+                    {
+                        @(_showFiles ? "Files" : "Folders")
+                    }
+                </div>
                 <div class="small text-secondary">@(_showFiles ? "Blue = files · Select a file to open it" : "Green = current level · Blue = one level below")</div>
             </div>
             <div class="card-body">
@@ -255,7 +267,7 @@
                                     @if (_contextMenuFilePath == file.Path)
                                     {
                                         <div @ref="_fileContextMenu" class="file-context-menu" role="menu" aria-label="File actions for @file.Name"
-                                             tabindex="0" @onkeydown="HandleFileContextMenuKeyDown" @onkeydown:stopPropagation="true"
+                                             tabindex="0" @onkeydown="HandleFileContextMenuKeyDown" @onkeydown:preventDefault="true" @onkeydown:stopPropagation="true"
                                              @onclick:stopPropagation="true">
                                             <div class="small fw-semibold px-2 pb-1">File actions · use ↑ / ↓, Enter or Escape</div>
                                             <button type="button" role="menuitem" tabindex="-1" class="dropdown-item @(_contextMenuSelectedIndex == 0 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => LaunchFile(file.Path))"><i class="bi bi-box-arrow-up-right me-1" aria-hidden="true"></i>Open</button>
@@ -377,10 +389,7 @@
             {
                 <section class="mt-4 pt-3 border-top">
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-                        <h2 class="h5 mb-0" accesskey="9" aria-keyshortcuts="Alt+Shift+9" tabindex="0"
-                            title="Alt+Shift+9: Switch to keyboard file navigation" @onfocus="ShowFiles">
-                            Files in this folder <kbd class="folder-control-key">9</kbd>
-                        </h2>
+                        <h2 class="h5 mb-0">Files in this folder</h2>
                         <div class="d-flex align-items-center gap-2">
                             <span class="small text-secondary">@_files.Count matching file(s)</span>
                         </div>
@@ -408,7 +417,7 @@
                                     @if (_contextMenuFilePath == file.Path)
                                     {
                                         <div @ref="_fileContextMenu" class="file-context-menu" role="menu" aria-label="File actions for @file.Name"
-                                             tabindex="0" @onkeydown="HandleFileContextMenuKeyDown" @onkeydown:stopPropagation="true"
+                                             tabindex="0" @onkeydown="HandleFileContextMenuKeyDown" @onkeydown:preventDefault="true" @onkeydown:stopPropagation="true"
                                              @onclick:stopPropagation="true">
                                             <div class="small fw-semibold px-2 pb-1">File actions · use ↑ / ↓, Enter or Escape</div>
                                             <button type="button" role="menuitem" tabindex="-1" class="dropdown-item @(_contextMenuSelectedIndex == 0 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => LaunchFile(file.Path))"><i class="bi bi-box-arrow-up-right me-1" aria-hidden="true"></i>Open</button>
