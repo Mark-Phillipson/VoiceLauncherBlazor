@@ -41,8 +41,30 @@
     .folder-entry.direct { border-left: 4px solid var(--bs-success); }
     .file-entry { border-left: 4px solid var(--bs-primary); background: var(--bs-primary-bg-subtle); }
     .file-entry.tagged { border-left-color: var(--bs-success); background: var(--bs-success-bg-subtle); }
-    .file-card { position: relative; min-width: 0; }
-    .file-card-actions { display: flex; gap: .35rem; align-items: center; }
+    .file-card {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        height: 100%;
+        min-width: 0;
+        padding: .5rem;
+        border: 1px solid var(--bs-border-color);
+        border-radius: var(--bs-border-radius);
+        background: var(--bs-body-bg);
+    }
+    .file-card .file-entry {
+        flex: 1 0 auto;
+        height: auto;
+        min-height: 4.5rem;
+    }
+    .file-card-actions {
+        display: flex;
+        flex: 0 0 auto;
+        flex-wrap: wrap;
+        gap: .35rem;
+        align-items: center;
+        margin-top: .5rem;
+    }
     .file-card-actions .dropdown-menu { z-index: 20; }
     .folder-access-key { display: inline-block; flex: 0 0 auto; min-width: 1.8rem; margin-right: .65rem; padding: .15rem .35rem; border: 1px solid var(--bs-secondary); border-radius: .25rem; text-align: center; font-weight: 700; }
     .folder-path { overflow-wrap: anywhere; color: var(--bs-secondary-color); }
