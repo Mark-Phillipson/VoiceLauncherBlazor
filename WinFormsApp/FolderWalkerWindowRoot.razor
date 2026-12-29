@@ -118,12 +118,12 @@
                     <button id="folder-action" type="button" accesskey="2" aria-keyshortcuts="Alt+Shift+2"
                             class="form-control text-start" title="Alt+Shift+2: Select folder action"
                             @onclick="ShowActionFilterAsync">
-                        @CurrentActionLabel
+                        <i class="bi bi-sliders me-1" aria-hidden="true"></i>@CurrentActionLabel
                     </button>
                 </div>
-                <button class="btn btn-outline-secondary" type="button" accesskey="3" aria-keyshortcuts="Alt+Shift+3" @onclick="GoUp" disabled="@(!CanGoUp)">Up one level <kbd class="folder-control-key">3</kbd></button>
-                <button class="btn btn-outline-secondary" type="button" accesskey="4" aria-keyshortcuts="Alt+Shift+4" @onclick="ManageStartingLocations">Manage starting locations <kbd class="folder-control-key">4</kbd></button>
-                <button class="btn btn-outline-primary" type="button" accesskey="5" aria-keyshortcuts="Alt+Shift+5" @onclick="GoToLocations">Starting folders <kbd class="folder-control-key">5</kbd></button>
+                <button class="btn btn-outline-secondary" type="button" accesskey="3" aria-keyshortcuts="Alt+Shift+3" @onclick="GoUp" disabled="@(!CanGoUp)"><i class="bi bi-arrow-up me-1" aria-hidden="true"></i>Up one level <kbd class="folder-control-key">3</kbd></button>
+                <button class="btn btn-outline-secondary" type="button" accesskey="4" aria-keyshortcuts="Alt+Shift+4" @onclick="ManageStartingLocations"><i class="bi bi-gear me-1" aria-hidden="true"></i>Manage starting locations <kbd class="folder-control-key">4</kbd></button>
+                <button class="btn btn-outline-primary" type="button" accesskey="5" aria-keyshortcuts="Alt+Shift+5" @onclick="GoToLocations"><i class="bi bi-folder2-open me-1" aria-hidden="true"></i>Starting folders <kbd class="folder-control-key">5</kbd></button>
             </div>
             @if (_showFiles || _files.Count > 0)
             {
@@ -144,17 +144,17 @@
                         <input id="tagged-only" class="form-check-input" type="checkbox" @bind="_taggedOnly" />
                         <label class="form-check-label" for="tagged-only">Tagged only</label>
                     </div>
-                    <button class="btn btn-sm btn-outline-primary" type="button" @onclick="RefreshFiles">Apply filters</button>
+                    <button class="btn btn-sm btn-outline-primary" type="button" @onclick="RefreshFiles"><i class="bi bi-funnel me-1" aria-hidden="true"></i>Apply filters</button>
                     <span class="small text-secondary">Tagged: @_taggedPaths.Count total · In this folder: @CurrentFolderTagCount</span>
                 </div>
                 <div class="d-flex flex-wrap gap-2 mt-2">
-                    <button class="btn btn-sm btn-outline-success" type="button" @onclick="TagAllVisible">Tag all matching files</button>
-                    <button class="btn btn-sm btn-outline-secondary" type="button" @onclick="UntagAllVisible">Untag all matching files</button>
-                    <button class="btn btn-sm btn-outline-danger" type="button" @onclick="DeleteTaggedVisible">Delete tagged matching files</button>
+                    <button class="btn btn-sm btn-outline-success" type="button" @onclick="TagAllVisible"><i class="bi bi-tags me-1" aria-hidden="true"></i>Tag all matching files</button>
+                    <button class="btn btn-sm btn-outline-secondary" type="button" @onclick="UntagAllVisible"><i class="bi bi-tag me-1" aria-hidden="true"></i>Untag all matching files</button>
+                    <button class="btn btn-sm btn-outline-danger" type="button" @onclick="DeleteTaggedVisible"><i class="bi bi-trash me-1" aria-hidden="true"></i>Delete tagged matching files</button>
                     <div class="input-group input-group-sm" style="max-width: 24rem;">
                         <input class="form-control" accesskey="d" aria-keyshortcuts="Alt+Shift+D" title="Alt+Shift+D: Destination folder for tagged files" aria-label="Bulk move destination folder (Alt+Shift+D)" placeholder="Destination folder for tagged files" @bind="_bulkMoveDestination" />
                         <span class="input-group-text"><kbd>D</kbd></span>
-                        <button class="btn btn-outline-primary" type="button" @onclick="MoveTaggedVisible">Move tagged</button>
+                        <button class="btn btn-outline-primary" type="button" @onclick="MoveTaggedVisible"><i class="bi bi-folder-symlink me-1" aria-hidden="true"></i>Move tagged</button>
                     </div>
                     <label class="form-check-label small align-self-center" for="confirm-file-actions"><input id="confirm-file-actions" class="form-check-input me-1" type="checkbox" accesskey="x" aria-keyshortcuts="Alt+Shift+X" title="Alt+Shift+X: Confirm delete/move" @bind="_confirmFileActions" /> Confirm delete/move <kbd class="folder-control-key">X</kbd></label>
                 </div>
@@ -185,9 +185,9 @@
             <p class="mb-2">Would you like to open it in File Explorer or browse its files here?</p>
             <p class="small folder-path mb-3">@_emptyFolderPromptPath</p>
             <div class="d-flex flex-wrap gap-2">
-                <button type="button" class="btn btn-primary" accesskey="6" aria-keyshortcuts="Alt+Shift+6" @onclick="OpenPromptFolderInExplorer">Open in File Explorer <kbd class="folder-control-key">6</kbd></button>
-                <button type="button" class="btn btn-primary" accesskey="7" aria-keyshortcuts="Alt+Shift+7" @onclick="ShowPromptFolderFiles">Show files here <kbd class="folder-control-key">7</kbd></button>
-                <button type="button" class="btn btn-outline-secondary" @onclick="DismissEmptyFolderPrompt">Cancel</button>
+                <button type="button" class="btn btn-primary" accesskey="6" aria-keyshortcuts="Alt+Shift+6" @onclick="OpenPromptFolderInExplorer"><i class="bi bi-folder2-open me-1" aria-hidden="true"></i>Open in File Explorer <kbd class="folder-control-key">6</kbd></button>
+                <button type="button" class="btn btn-primary" accesskey="7" aria-keyshortcuts="Alt+Shift+7" @onclick="ShowPromptFolderFiles"><i class="bi bi-files me-1" aria-hidden="true"></i>Show files here <kbd class="folder-control-key">7</kbd></button>
+                <button type="button" class="btn btn-outline-secondary" @onclick="DismissEmptyFolderPrompt"><i class="bi bi-x-circle me-1" aria-hidden="true"></i>Cancel</button>
             </div>
         </section>
     }
@@ -258,22 +258,22 @@
                                              tabindex="0" @onkeydown="HandleFileContextMenuKeyDown" @onkeydown:stopPropagation="true"
                                              @onclick:stopPropagation="true">
                                             <div class="small fw-semibold px-2 pb-1">File actions · use ↑ / ↓, Enter or Escape</div>
-                                            <button type="button" role="menuitem" tabindex="-1" class="dropdown-item @(_contextMenuSelectedIndex == 0 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => LaunchFile(file.Path))">Open</button>
-                                            <button type="button" role="menuitem" tabindex="-1" class="dropdown-item @(_contextMenuSelectedIndex == 1 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => ToggleTag(file.Path))">@(IsTagged(file.Path) ? "Untag" : "Tag")</button>
-                                            <button type="button" role="menuitem" tabindex="-1" class="dropdown-item text-danger @(_contextMenuSelectedIndex == 2 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => DeleteFile(file.Path))">Delete</button>
-                                            <button type="button" role="menuitem" tabindex="-1" class="dropdown-item @(_contextMenuSelectedIndex == 3 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => BeginMove(file.Path))">Move</button>
+                                            <button type="button" role="menuitem" tabindex="-1" class="dropdown-item @(_contextMenuSelectedIndex == 0 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => LaunchFile(file.Path))"><i class="bi bi-box-arrow-up-right me-1" aria-hidden="true"></i>Open</button>
+                                            <button type="button" role="menuitem" tabindex="-1" class="dropdown-item @(_contextMenuSelectedIndex == 1 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => ToggleTag(file.Path))"><i class="bi @(IsTagged(file.Path) ? "bi-tag" : "bi-tag-fill") me-1" aria-hidden="true"></i>@(IsTagged(file.Path) ? "Untag" : "Tag")</button>
+                                            <button type="button" role="menuitem" tabindex="-1" class="dropdown-item text-danger @(_contextMenuSelectedIndex == 2 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => DeleteFile(file.Path))"><i class="bi bi-trash me-1" aria-hidden="true"></i>Delete</button>
+                                            <button type="button" role="menuitem" tabindex="-1" class="dropdown-item @(_contextMenuSelectedIndex == 3 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => BeginMove(file.Path))"><i class="bi bi-folder-symlink me-1" aria-hidden="true"></i>Move</button>
                                         </div>
                                     }
 
                                     <div class="file-card-actions mt-1">
-                                        <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => ToggleTag(file.Path)">@(IsTagged(file.Path) ? "Untag" : "Tag")</button>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => ToggleTag(file.Path)"><i class="bi @(IsTagged(file.Path) ? "bi-tag" : "bi-tag-fill") me-1" aria-hidden="true"></i>@(IsTagged(file.Path) ? "Untag" : "Tag")</button>
                                         <div class="dropdown">
-                                            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Actions</button>
+                                            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-three-dots me-1" aria-hidden="true"></i>Actions</button>
                                             <ul class="dropdown-menu">
-                                                <li><button class="dropdown-item" type="button" @onclick="() => LaunchFile(file.Path)">Open</button></li>
-                                                <li><button class="dropdown-item" type="button" @onclick="() => ToggleTag(file.Path)">@(IsTagged(file.Path) ? "Untag" : "Tag")</button></li>
-                                                <li><button class="dropdown-item text-danger" type="button" @onclick="() => DeleteFile(file.Path)">Delete</button></li>
-                                                <li><button class="dropdown-item" type="button" @onclick="() => BeginMove(file.Path)">Move</button></li>
+                                                <li><button class="dropdown-item" type="button" @onclick="() => LaunchFile(file.Path)"><i class="bi bi-box-arrow-up-right me-1" aria-hidden="true"></i>Open</button></li>
+                                                <li><button class="dropdown-item" type="button" @onclick="() => ToggleTag(file.Path)"><i class="bi @(IsTagged(file.Path) ? "bi-tag" : "bi-tag-fill") me-1" aria-hidden="true"></i><i class="bi @(IsTagged(file.Path) ? "bi-tag" : "bi-tag-fill") me-1" aria-hidden="true"></i>@(IsTagged(file.Path) ? "Untag" : "Tag")</button></li>
+                                                <li><button class="dropdown-item text-danger" type="button" @onclick="() => DeleteFile(file.Path)"><i class="bi bi-trash me-1" aria-hidden="true"></i>Delete</button></li>
+                                                <li><button class="dropdown-item" type="button" @onclick="() => BeginMove(file.Path)"><i class="bi bi-folder-symlink me-1" aria-hidden="true"></i>Move</button></li>
                                             </ul>
                                         </div>
                                     </div>
@@ -283,8 +283,8 @@
                         <div class="folder-pagination">
                             <span class="small text-secondary">Page @(_filePage + 1) of @FilePageCount · Showing @(_filePage * PageSize + 1)–@Math.Min((_filePage + 1) * PageSize, _files.Count) of @_files.Count files</span>
                             <div class="d-flex gap-2">
-                                <button type="button" class="btn btn-outline-secondary" accesskey="[" aria-keyshortcuts="Alt+Shift+[" @onclick="PreviousFilePage" disabled="@(_filePage == 0)">Previous page <kbd class="folder-control-key">[</kbd></button>
-                                <button type="button" class="btn btn-outline-secondary" accesskey="]" aria-keyshortcuts="Alt+Shift+]" @onclick="NextFilePage" disabled="@(_filePage >= FilePageCount - 1)">Next page <kbd class="folder-control-key">]</kbd></button>
+                                <button type="button" class="btn btn-outline-secondary" accesskey="[" aria-keyshortcuts="Alt+Shift+[" @onclick="PreviousFilePage" disabled="@(_filePage == 0)"><i class="bi bi-chevron-left me-1" aria-hidden="true"></i>Previous page <kbd class="folder-control-key">[</kbd></button>
+                                <button type="button" class="btn btn-outline-secondary" accesskey="]" aria-keyshortcuts="Alt+Shift+]" @onclick="NextFilePage" disabled="@(_filePage >= FilePageCount - 1)"><i class="bi bi-chevron-right me-1" aria-hidden="true"></i>Next page <kbd class="folder-control-key">]</kbd></button>
                             </div>
                         </div>
                     }
@@ -292,8 +292,8 @@
                     {
                         <div class="input-group mt-3">
                             <input class="form-control" aria-label="Destination folder" placeholder="Full destination folder path" @bind="_moveDestination" />
-                            <button class="btn btn-primary" type="button" @onclick="MoveFile">Move file</button>
-                            <button class="btn btn-outline-secondary" type="button" @onclick="CancelMove">Cancel</button>
+                            <button class="btn btn-primary" type="button" @onclick="MoveFile"><i class="bi bi-folder-symlink me-1" aria-hidden="true"></i>Move file</button>
+                            <button class="btn btn-outline-secondary" type="button" @onclick="CancelMove"><i class="bi bi-x-circle me-1" aria-hidden="true"></i>Cancel</button>
                         </div>
                     }
                     <button type="button" class="btn btn-outline-secondary mt-3" accesskey="0" aria-keyshortcuts="Alt+Shift+0" @onclick="ShowFolders">
@@ -356,8 +356,8 @@
                     <div class="folder-pagination">
                         <span class="small text-secondary">Page @(_currentPage + 1) of @PageCount · Showing @(_currentPage * PageSize + 1)–@Math.Min((_currentPage + 1) * PageSize, _entries.Count) of @_entries.Count folders</span>
                         <div class="d-flex gap-2">
-                            <button type="button" class="btn btn-outline-secondary" accesskey="[" aria-keyshortcuts="Alt+Shift+[" @onclick="PreviousPage" disabled="@(_currentPage == 0)">Previous page <kbd class="folder-control-key">[</kbd></button>
-                            <button type="button" class="btn btn-outline-secondary" accesskey="]" aria-keyshortcuts="Alt+Shift+]" @onclick="NextPage" disabled="@(_currentPage >= PageCount - 1)">Next page <kbd class="folder-control-key">]</kbd></button>
+                            <button type="button" class="btn btn-outline-secondary" accesskey="[" aria-keyshortcuts="Alt+Shift+[" @onclick="PreviousPage" disabled="@(_currentPage == 0)"><i class="bi bi-chevron-left me-1" aria-hidden="true"></i>Previous page <kbd class="folder-control-key">[</kbd></button>
+                            <button type="button" class="btn btn-outline-secondary" accesskey="]" aria-keyshortcuts="Alt+Shift+]" @onclick="NextPage" disabled="@(_currentPage >= PageCount - 1)"><i class="bi bi-chevron-right me-1" aria-hidden="true"></i>Next page <kbd class="folder-control-key">]</kbd></button>
                         </div>
                     </div>
                 }
@@ -400,22 +400,22 @@
                                              tabindex="0" @onkeydown="HandleFileContextMenuKeyDown" @onkeydown:stopPropagation="true"
                                              @onclick:stopPropagation="true">
                                             <div class="small fw-semibold px-2 pb-1">File actions · use ↑ / ↓, Enter or Escape</div>
-                                            <button type="button" role="menuitem" tabindex="-1" class="dropdown-item @(_contextMenuSelectedIndex == 0 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => LaunchFile(file.Path))">Open</button>
-                                            <button type="button" role="menuitem" tabindex="-1" class="dropdown-item @(_contextMenuSelectedIndex == 1 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => ToggleTag(file.Path))">@(IsTagged(file.Path) ? "Untag" : "Tag")</button>
-                                            <button type="button" role="menuitem" tabindex="-1" class="dropdown-item text-danger @(_contextMenuSelectedIndex == 2 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => DeleteFile(file.Path))">Delete</button>
-                                            <button type="button" role="menuitem" tabindex="-1" class="dropdown-item @(_contextMenuSelectedIndex == 3 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => BeginMove(file.Path))">Move</button>
+                                            <button type="button" role="menuitem" tabindex="-1" class="dropdown-item @(_contextMenuSelectedIndex == 0 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => LaunchFile(file.Path))"><i class="bi bi-box-arrow-up-right me-1" aria-hidden="true"></i>Open</button>
+                                            <button type="button" role="menuitem" tabindex="-1" class="dropdown-item @(_contextMenuSelectedIndex == 1 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => ToggleTag(file.Path))"><i class="bi @(IsTagged(file.Path) ? "bi-tag" : "bi-tag-fill") me-1" aria-hidden="true"></i>@(IsTagged(file.Path) ? "Untag" : "Tag")</button>
+                                            <button type="button" role="menuitem" tabindex="-1" class="dropdown-item text-danger @(_contextMenuSelectedIndex == 2 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => DeleteFile(file.Path))"><i class="bi bi-trash me-1" aria-hidden="true"></i>Delete</button>
+                                            <button type="button" role="menuitem" tabindex="-1" class="dropdown-item @(_contextMenuSelectedIndex == 3 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => BeginMove(file.Path))"><i class="bi bi-folder-symlink me-1" aria-hidden="true"></i>Move</button>
                                         </div>
                                     }
 
                                 <div class="file-card-actions mt-1">
-                                    <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => ToggleTag(file.Path)">@(IsTagged(file.Path) ? "Untag" : "Tag")</button>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => ToggleTag(file.Path)"><i class="bi @(IsTagged(file.Path) ? "bi-tag" : "bi-tag-fill") me-1" aria-hidden="true"></i>@(IsTagged(file.Path) ? "Untag" : "Tag")</button>
                                     <div class="dropdown">
-                                        <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Actions</button>
+                                        <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-three-dots me-1" aria-hidden="true"></i>Actions</button>
                                         <ul class="dropdown-menu">
-                                            <li><button class="dropdown-item" type="button" @onclick="() => LaunchFile(file.Path)">Open</button></li>
-                                            <li><button class="dropdown-item" type="button" @onclick="() => ToggleTag(file.Path)">@(IsTagged(file.Path) ? "Untag" : "Tag")</button></li>
-                                            <li><button class="dropdown-item text-danger" type="button" @onclick="() => DeleteFile(file.Path)">Delete</button></li>
-                                            <li><button class="dropdown-item" type="button" @onclick="() => BeginMove(file.Path)">Move</button></li>
+                                            <li><button class="dropdown-item" type="button" @onclick="() => LaunchFile(file.Path)"><i class="bi bi-box-arrow-up-right me-1" aria-hidden="true"></i>Open</button></li>
+                                            <li><button class="dropdown-item" type="button" @onclick="() => ToggleTag(file.Path)"><i class="bi @(IsTagged(file.Path) ? "bi-tag" : "bi-tag-fill") me-1" aria-hidden="true"></i><i class="bi @(IsTagged(file.Path) ? "bi-tag" : "bi-tag-fill") me-1" aria-hidden="true"></i>@(IsTagged(file.Path) ? "Untag" : "Tag")</button></li>
+                                            <li><button class="dropdown-item text-danger" type="button" @onclick="() => DeleteFile(file.Path)"><i class="bi bi-trash me-1" aria-hidden="true"></i>Delete</button></li>
+                                            <li><button class="dropdown-item" type="button" @onclick="() => BeginMove(file.Path)"><i class="bi bi-folder-symlink me-1" aria-hidden="true"></i>Move</button></li>
                                         </ul>
                                     </div>
                                 </div>
@@ -425,16 +425,16 @@
                     <div class="folder-pagination">
                         <span class="small text-secondary">Page @(_filePage + 1) of @FilePageCount · Showing @(_filePage * PageSize + 1)–@Math.Min((_filePage + 1) * PageSize, _files.Count) of @_files.Count files</span>
                         <div class="d-flex gap-2">
-                            <button type="button" class="btn btn-outline-secondary" accesskey="[" aria-keyshortcuts="Alt+Shift+[" @onclick="PreviousFilePage" disabled="@(_filePage == 0)">Previous page <kbd class="folder-control-key">[</kbd></button>
-                            <button type="button" class="btn btn-outline-secondary" accesskey="]" aria-keyshortcuts="Alt+Shift+]" @onclick="NextFilePage" disabled="@(_filePage >= FilePageCount - 1)">Next page <kbd class="folder-control-key">]</kbd></button>
+                            <button type="button" class="btn btn-outline-secondary" accesskey="[" aria-keyshortcuts="Alt+Shift+[" @onclick="PreviousFilePage" disabled="@(_filePage == 0)"><i class="bi bi-chevron-left me-1" aria-hidden="true"></i>Previous page <kbd class="folder-control-key">[</kbd></button>
+                            <button type="button" class="btn btn-outline-secondary" accesskey="]" aria-keyshortcuts="Alt+Shift+]" @onclick="NextFilePage" disabled="@(_filePage >= FilePageCount - 1)"><i class="bi bi-chevron-right me-1" aria-hidden="true"></i>Next page <kbd class="folder-control-key">]</kbd></button>
                         </div>
                     </div>
                     @if (!string.IsNullOrWhiteSpace(_moveSourcePath))
                     {
                         <div class="input-group mt-3">
                             <input class="form-control" aria-label="Destination folder" placeholder="Full destination folder path" @bind="_moveDestination" />
-                            <button class="btn btn-primary" type="button" @onclick="MoveFile">Move file</button>
-                            <button class="btn btn-outline-secondary" type="button" @onclick="CancelMove">Cancel</button>
+                            <button class="btn btn-primary" type="button" @onclick="MoveFile"><i class="bi bi-folder-symlink me-1" aria-hidden="true"></i>Move file</button>
+                            <button class="btn btn-outline-secondary" type="button" @onclick="CancelMove"><i class="bi bi-x-circle me-1" aria-hidden="true"></i>Cancel</button>
                         </div>
                     }
                 </section>
@@ -449,7 +449,7 @@
             <div class="input-group mb-2">
                 <input class="form-control" aria-label="Folder path to ignore" placeholder="For example, C:\$Recycle.Bin"
                        @bind="_ignoreInput" @bind:event="oninput" />
-                <button class="btn btn-outline-primary" type="button" @onclick="AddIgnoredPath" disabled="@string.IsNullOrWhiteSpace(_ignoreInput)">Add ignored path</button>
+                <button class="btn btn-outline-primary" type="button" @onclick="AddIgnoredPath" disabled="@string.IsNullOrWhiteSpace(_ignoreInput)"><i class="bi bi-plus-circle me-1" aria-hidden="true"></i>Add ignored path</button>
             </div>
             @if (_ignoredPaths.Count > 0)
             {
@@ -458,7 +458,7 @@
                     {
                         <li @key="path" class="list-group-item d-flex justify-content-between align-items-center gap-2 px-0">
                             <span class="folder-path">@path</span>
-                            <button type="button" class="btn btn-sm btn-outline-danger" @onclick="() => RemoveIgnoredPath(path)">Remove</button>
+                            <button type="button" class="btn btn-sm btn-outline-danger" @onclick="() => RemoveIgnoredPath(path)"><i class="bi bi-trash me-1" aria-hidden="true"></i>Remove</button>
                         </li>
                     }
                 </ul>
