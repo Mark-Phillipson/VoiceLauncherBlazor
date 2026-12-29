@@ -368,9 +368,12 @@
                             <div @key="file.Path" class="file-card">
                                 <button type="button"
                                         class="btn btn-outline-primary folder-entry file-entry @(IsTagged(file.Path) ? "tagged" : "")"
-                                        accesskey="@key" aria-keyshortcuts="@($"Alt+Shift+{key}")"
+                                        accesskey="@key" aria-keyshortcuts="@(key is null ? null : $"Alt+Shift+{key}")"
                                         title="@file.Path" @onclick="() => LaunchFile(file.Path)">
-                                    <span class="folder-access-key">@key</span>
+                                    @if (key is not null)
+                                    {
+                                        <span class="folder-access-key">@key</span>
+                                    }
                                     <span class="flex-grow-1 min-w-0">
                                         <span class="fw-semibold">@file.Name</span>
                                         @if (IsTagged(file.Path)) { <span class="badge text-bg-success ms-1">Tagged</span> }
