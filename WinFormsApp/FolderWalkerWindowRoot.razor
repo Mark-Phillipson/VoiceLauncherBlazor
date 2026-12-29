@@ -486,7 +486,6 @@
     {
         LoadIgnoredPaths();
         LoadTaggedPaths();
-        LoadSavedAction();
         await LoadLocationsAsync();
         await InvokeAsync(StateHasChanged);
     }
@@ -819,37 +818,7 @@
         if (_actionSelectionItems.Any(option => option.Id == item.Id))
             _action = item.Id;
 
-        try
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(ActionSettingsFile)!);
-            File.WriteAllText(ActionSettingsFile, _action);
-            _error = null;
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            _error = $"The folder action setting could not be saved: {exception.Message}";
-        }
-
         return InvokeAsync(StateHasChanged);
-    }
-
-    private static string ActionSettingsFile => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "VoiceLauncherBlazor", "folder-walker-action.txt");
-
-    private void LoadSavedAction()
-    {
-        try
-        {
-            if (!File.Exists(ActionSettingsFile)) return;
-            var saved = File.ReadAllText(ActionSettingsFile).Trim();
-            if (saved is "DrillDown" or "CopyName" or "Explore")
-                _action = saved;
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            _error = $"The saved folder action could not be read: {exception.Message}";
-        }
     }
 
     private Task ManageStartingLocations() => StartingLocationsRequested.InvokeAsync();
