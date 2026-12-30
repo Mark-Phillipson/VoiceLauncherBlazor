@@ -95,6 +95,7 @@
     .folder-path { overflow-wrap: anywhere; color: var(--bs-secondary-color); }
     .folder-control-key { margin-left: .35rem; font-size: .75em; }
     .folder-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin-top: 1rem; }
+    .folder-section-heading { color: inherit; font: inherit; font-weight: 600; text-decoration: none; }
 </style>
 
 <div class="container-fluid p-3 folder-walker" @onclick="CloseFileContextMenu">
@@ -225,19 +226,21 @@
     {
         <section class="card">
             <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-                <div class="fw-semibold">
+                @if (_showFiles)
+                {
                     @if (_files.Count > 0)
                     {
-                        <span accesskey="9" aria-keyshortcuts="Alt+Shift+9" tabindex="0"
-                              title="Alt+Shift+9: Switch to keyboard file navigation" @onfocus="ShowFiles">
-                            @(_showFiles ? "Files" : "Folders") <kbd class="folder-control-key">9</kbd>
-                        </span>
+                        <button type="button" class="btn btn-link p-0 folder-section-heading" accesskey="9" aria-keyshortcuts="Alt+Shift+9" title="Alt+Shift+9: Move keyboard focus to files" @onclick="FocusFileGrid">Files <kbd class="folder-control-key">9</kbd></button>
                     }
                     else
                     {
-                        @(_showFiles ? "Files" : "Folders")
+                        <div class="fw-semibold">Files</div>
                     }
-                </div>
+                }
+                else
+                {
+                    <button type="button" class="btn btn-link p-0 folder-section-heading" accesskey="8" aria-keyshortcuts="Alt+Shift+8" title="Alt+Shift+8: Move keyboard focus to folders" @onclick="FocusFolderGrid">Folders <kbd class="folder-control-key">8</kbd></button>
+                }
                 <div class="small text-secondary">@(_showFiles ? "Blue = files · Select a file to open it" : "Green = current level · Blue = one level below")</div>
             </div>
             <div class="card-body">
@@ -337,9 +340,9 @@
                     {
                         <p class="text-secondary">No matching folders at this level.</p>
                         <p>Would you like to search the whole drive instead?</p>
-                        <button type="button" class="btn btn-outline-primary" accesskey="8" aria-keyshortcuts="Alt+Shift+8"
+                        <button type="button" class="btn btn-outline-primary"
                                 @onclick="SearchWholeDriveAsync" disabled="@_isDriveSearchRunning">
-                            Search whole drive <kbd class="folder-control-key">8</kbd>
+                            Search whole drive
                         </button>
                     }
                     else
@@ -353,12 +356,12 @@
                 }
                 else
                 {
-                    <div class="folder-entry-grid keyboard-list" role="list" aria-label="Folders. Use arrow keys to select and Enter to open." tabindex="0" @onkeydown="HandleFolderGridKeyDown">
+                    <div @ref="_folderGrid" class="folder-entry-grid keyboard-list" role="list" aria-label="Folders. Use arrow keys to select and Enter to open." tabindex="0" @onkeydown="HandleFolderGridKeyDown" @onfocus="OnFolderGridFocused" @onblur="OnFolderGridBlurred">
                         @for (var i = 0; i < VisibleEntries.Count; i++)
                         {
                             var entry = VisibleEntries[i];
                             <button @key="entry.Path" type="button"
-                                    class="btn btn-outline-secondary folder-entry @(_selectedFolderIndex == i ? "keyboard-selected" : "") @(entry.IsNested ? "nested" : "direct")"
+                                    class="btn btn-outline-secondary folder-entry @(_folderGridHasKeyboardFocus && _selectedFolderIndex == i ? "keyboard-selected" : "") @(entry.IsNested ? "nested" : "direct")"
                                     tabindex="-1" aria-label="@($"Folder {i + 1}: {entry.Name}")" title="@entry.Path" @onclick="() => ActivateFolder(entry.Path)">
                                 <span class="folder-access-key">@(i + 1)</span>
                                 <span class="flex-grow-1 min-w-0">
@@ -388,8 +391,8 @@
             @if (!_showFiles && _files.Count > 0)
             {
                 <section class="mt-4 pt-3 border-top">
-                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-                        <h2 class="h5 mb-0">Files in this folder</h2>
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 ps-3">
+                        <h2 class="h6 fw-semibold mb-0"><button type="button" class="btn btn-link p-0 folder-section-heading" accesskey="9" aria-keyshortcuts="Alt+Shift+9" title="Alt+Shift+9: Switch to keyboard file navigation" @onclick="ShowFiles">Files in this folder <kbd class="folder-control-key">9</kbd></button></h2>
                         <div class="d-flex align-items-center gap-2">
                             <span class="small text-secondary">@_files.Count matching file(s)</span>
                         </div>
@@ -541,9 +544,12 @@
     private int _filePage;
     private int _selectedFileIndex;
     private int _selectedFolderIndex;
+    private ElementReference _folderGrid;
     private ElementReference _fileGrid;
     private DebounceInput _folderFilter = default!;
     private bool _focusFolderFilterAfterRender;
+    private bool _focusFolderGridAfterRender;
+    private bool _folderGridHasKeyboardFocus;
     private bool _focusFileGridAfterRender;
     private bool _fileGridHasKeyboardFocus;
     private bool _showFiles;
@@ -606,6 +612,12 @@
             await _folderFilter.FocusAsync();
         }
 
+        if (_focusFolderGridAfterRender)
+        {
+            _focusFolderGridAfterRender = false;
+            await _folderGrid.FocusAsync();
+        }
+
         if (_focusFileContextMenuAfterRender)
         {
             _focusFileContextMenuAfterRender = false;
@@ -616,6 +628,14 @@
     private void OnFileGridFocused() => _fileGridHasKeyboardFocus = true;
 
     private void OnFileGridBlurred() => _fileGridHasKeyboardFocus = false;
+
+    private void FocusFolderGrid() => _focusFolderGridAfterRender = true;
+
+    private void FocusFileGrid() => _focusFileGridAfterRender = true;
+
+    private void OnFolderGridFocused() => _folderGridHasKeyboardFocus = true;
+
+    private void OnFolderGridBlurred() => _folderGridHasKeyboardFocus = false;
 
     private async Task LoadLocationsAsync()
     {
@@ -952,7 +972,7 @@
 
     private void ShowFileContextMenu(string path, MouseEventArgs args)
     {
-        OpenFileContextMenu(path, focus: false);
+        OpenFileContextMenu(path, focus: true);
     }
 
     private void OpenFileContextMenu(string path, bool focus)
