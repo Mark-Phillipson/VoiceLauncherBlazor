@@ -62,7 +62,7 @@ internal sealed class FolderWalkerWindowForm : Form
             HostPage = Path.Combine("wwwroot", "index.html")
         };
         _blazorWebView.Services = _serviceProvider;
-        _blazorWebView.RootComponents.Add<FolderWalkerWindowRoot>(
+        _blazorWebView.RootComponents.Add<FolderWalkerErrorBoundary>(
             "#app",
             new Dictionary<string, object?>
             {

@@ -246,6 +246,15 @@
             <div class="card-body">
                 @if (_showFiles)
                 {
+                    @if (!string.IsNullOrWhiteSpace(_renameSourcePath))
+                    {
+                        <div class="input-group mb-3">
+                            <span class="input-group-text"><i class="bi bi-pencil me-1" aria-hidden="true"></i>New name</span>
+                            <input @ref="_renameFileNameInput" class="form-control" aria-label="New file name" placeholder="Enter the new file name, including extension" onfocus="this.setSelectionRange(0, this.value.lastIndexOf('.') > 0 ? this.value.lastIndexOf('.') : this.value.length)" @bind="_renameFileName" @bind:event="oninput" />
+                            <button class="btn btn-primary" type="button" @onclick="RenameFile"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>Rename file</button>
+                            <button class="btn btn-outline-secondary" type="button" @onclick="CancelRename"><i class="bi bi-x-circle me-1" aria-hidden="true"></i>Cancel</button>
+                        </div>
+                    }
                     @if (_files.Count == 0)
                     {
                         <p class="text-secondary mb-0">No matching files were found in this folder.</p>
@@ -303,15 +312,6 @@
                                 <button type="button" class="btn btn-outline-secondary" accesskey="[" aria-keyshortcuts="Alt+Shift+[" @onclick="PreviousFilePage" disabled="@(_filePage == 0)"><i class="bi bi-chevron-left me-1" aria-hidden="true"></i>Previous page <kbd class="folder-control-key">[</kbd></button>
                                 <button type="button" class="btn btn-outline-secondary" accesskey="]" aria-keyshortcuts="Alt+Shift+]" @onclick="NextFilePage" disabled="@(_filePage >= FilePageCount - 1)"><i class="bi bi-chevron-right me-1" aria-hidden="true"></i>Next page <kbd class="folder-control-key">]</kbd></button>
                             </div>
-                        </div>
-                    }
-                    @if (!string.IsNullOrWhiteSpace(_renameSourcePath))
-                    {
-                        <div class="input-group mt-3">
-                            <span class="input-group-text"><i class="bi bi-pencil me-1" aria-hidden="true"></i>New name</span>
-                            <input class="form-control" aria-label="New file name" placeholder="Enter the new file name, including extension" autofocus onfocus="this.setSelectionRange(0, this.value.lastIndexOf('.') > 0 ? this.value.lastIndexOf('.') : this.value.length)" @bind="_renameFileName" @bind:event="oninput" />
-                            <button class="btn btn-primary" type="button" @onclick="RenameFile"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>Rename file</button>
-                            <button class="btn btn-outline-secondary" type="button" @onclick="CancelRename"><i class="bi bi-x-circle me-1" aria-hidden="true"></i>Cancel</button>
                         </div>
                     }
                     @if (!string.IsNullOrWhiteSpace(_moveSourcePath))
@@ -458,7 +458,7 @@
                     {
                         <div class="input-group mt-3">
                             <span class="input-group-text"><i class="bi bi-pencil me-1" aria-hidden="true"></i>New name</span>
-                            <input class="form-control" aria-label="New file name" placeholder="Enter the new file name, including extension" autofocus onfocus="this.setSelectionRange(0, this.value.lastIndexOf('.') > 0 ? this.value.lastIndexOf('.') : this.value.length)" @bind="_renameFileName" @bind:event="oninput" />
+                            <input @ref="_renameFileNameInput" class="form-control" aria-label="New file name" placeholder="Enter the new file name, including extension" onfocus="this.setSelectionRange(0, this.value.lastIndexOf('.') > 0 ? this.value.lastIndexOf('.') : this.value.length)" @bind="_renameFileName" @bind:event="oninput" />
                             <button class="btn btn-primary" type="button" @onclick="RenameFile"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>Rename file</button>
                             <button class="btn btn-outline-secondary" type="button" @onclick="CancelRename"><i class="bi bi-x-circle me-1" aria-hidden="true"></i>Cancel</button>
                         </div>
@@ -532,6 +532,8 @@
     private string? _moveSourcePath;
     private string? _renameSourcePath;
     private string _renameFileName = string.Empty;
+    private ElementReference _renameFileNameInput;
+    private bool _focusRenameFileNameAfterRender;
     private string? _contextMenuFilePath;
     private ElementReference _firstFileContextMenuItem;
     private bool _focusFileContextMenuAfterRender;
@@ -604,6 +606,12 @@
             _focusFileGridAfterRender = false;
             await _fileGrid.FocusAsync();
             return;
+        }
+
+        if (_focusRenameFileNameAfterRender)
+        {
+            _focusRenameFileNameAfterRender = false;
+            await _renameFileNameInput.FocusAsync();
         }
 
         if (_focusFolderFilterAfterRender)
@@ -1210,6 +1218,7 @@
                 _taggedPaths.Remove(Path.GetFullPath(file.Path));
             }
             SaveTaggedPaths();
+            if (tagged.Count > 0) _confirmFileActions = false;
             _status = $"Deleted {tagged.Count} tagged matching file(s).";
             RefreshFiles();
         }
@@ -1239,6 +1248,7 @@
                 _taggedPaths.Add(Path.GetFullPath(destination));
             }
             SaveTaggedPaths();
+            if (tagged.Count > 0) _confirmFileActions = false;
             _status = $"Moved {tagged.Count} tagged matching file(s).";
             RefreshFiles();
         }
@@ -1261,6 +1271,7 @@
             File.Delete(path);
             _taggedPaths.Remove(Path.GetFullPath(path));
             SaveTaggedPaths();
+            _confirmFileActions = false;
             _status = $"Deleted {Path.GetFileName(path)}.";
             RefreshFiles();
         }
@@ -1281,6 +1292,7 @@
         _moveSourcePath = null;
         _renameSourcePath = path;
         _renameFileName = Path.GetFileName(path);
+        _focusRenameFileNameAfterRender = true;
         _status = "Enter the new file name, including its extension, then select Rename file.";
         _error = null;
     }
@@ -1340,6 +1352,7 @@
             File.Move(_moveSourcePath, destination);
             if (_taggedPaths.Remove(Path.GetFullPath(_moveSourcePath))) _taggedPaths.Add(destination);
             SaveTaggedPaths();
+            _confirmFileActions = false;
             _status = $"Moved file to {destination}.";
             CancelMove();
             RefreshFiles();

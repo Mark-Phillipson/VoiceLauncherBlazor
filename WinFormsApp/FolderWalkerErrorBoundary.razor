@@ -1,0 +1,25 @@
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Web
+
+<ErrorBoundary @ref="_boundary">
+    <ChildContent>
+        <FolderWalkerWindowRoot SearchFilesRequested="SearchFilesRequested"
+                                StartingLocationsRequested="StartingLocationsRequested" />
+    </ChildContent>
+    <ErrorContent Context="exception">
+        <section class="folder-walker-error" role="alert">
+            <h1>Folder Walker encountered an error</h1>
+            <p>The full exception details are shown below to help diagnose the problem.</p>
+            <pre>@exception.ToString()</pre>
+            <button type="button" class="btn btn-light" @onclick="Recover">Try Folder Walker again</button>
+        </section>
+    </ErrorContent>
+</ErrorBoundary>
+
+@code {
+    [Parameter] public EventCallback<string> SearchFilesRequested { get; set; }
+    [Parameter] public EventCallback StartingLocationsRequested { get; set; }
+
+    private ErrorBoundary? _boundary;
+    private void Recover() => _boundary?.Recover();
+}
