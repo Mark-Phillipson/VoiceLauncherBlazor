@@ -1121,7 +1121,6 @@
     private void RefreshFiles()
     {
         _files.Clear();
-        _filePage = 0;
         _selectedFileIndex = 0;
         if (string.IsNullOrWhiteSpace(_currentPath)) return;
 
@@ -1145,6 +1144,11 @@
             }
 
             _files.Sort((a, b) => StringComparer.OrdinalIgnoreCase.Compare(a.Name, b.Name));
+
+            // Keep the user's place while tagging, moving, or deleting files.
+            // If filtering removes enough entries that this page no longer exists,
+            // land on the last remaining page instead of an empty page.
+            _filePage = Math.Clamp(_filePage, 0, Math.Max(0, FilePageCount - 1));
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Security.SecurityException)
         {
