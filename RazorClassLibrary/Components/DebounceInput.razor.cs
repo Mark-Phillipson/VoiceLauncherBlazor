@@ -9,6 +9,7 @@ namespace RazorClassLibrary.Components
     public partial class DebounceInput : ComponentBase, IDisposable
     {
         private CancellationTokenSource? _cts;
+        private ElementReference _inputElement;
         private string CurrentValue { get; set; } = string.Empty;
         private string? _lastParentValue;
         private int _lastResetVersion;
@@ -117,6 +118,8 @@ namespace RazorClassLibrary.Components
                 await OnDebounced.InvokeAsync(value);
             }
         }
+
+        public async Task FocusAsync() => await _inputElement.FocusAsync();
 
         public void Dispose()
         {
