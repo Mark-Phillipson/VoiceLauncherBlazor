@@ -33,7 +33,8 @@
 			"commandCenter.foreground": "#e7e7e7",
 			"statusBar.debuggingBackground": "#853d81",
 			"statusBar.debuggingForeground": "#e7e7e7",
-			"statusBar.inactiveBackground": "#853d81"
+			"statusBar.inactiveBackground": "#853d81",
+			"modernActivityBarItem.activeForeground": "#e7e7e7"
 		},
 		"peacock.color": "#853d81"
 	},
