@@ -6,17 +6,73 @@
 @inject ICustomIntelliSenseDataService SnippetService
 
 <style>
-    .folder-walker { color: var(--bs-body-color); }
+    .folder-walker {
+        color: var(--bs-body-color);
+        min-height: 100vh;
+        padding: clamp(1rem, 2vw, 1.75rem) !important;
+        background: var(--bs-tertiary-bg);
+        --fw-accent: #4f8cff;
+        --fw-surface: var(--bs-body-bg);
+    }
+    .folder-walker > header {
+        padding: .25rem .25rem .5rem;
+    }
+    .folder-walker > header h1 {
+        font-size: clamp(1.65rem, 2.4vw, 2.15rem);
+        font-weight: 750;
+        letter-spacing: -.035em;
+    }
+    .folder-walker > header p { max-width: 52rem; }
+    .folder-walker > .card {
+        border-color: var(--bs-border-color);
+        border-radius: .9rem;
+        background: var(--fw-surface);
+        box-shadow: 0 .3rem 1rem rgba(0, 0, 0, .08);
+        overflow: visible;
+    }
+    .folder-walker > .card > .card-header {
+        padding: .9rem 1.1rem;
+        background: color-mix(in srgb, var(--bs-tertiary-bg) 68%, var(--fw-surface));
+        border-color: var(--bs-border-color);
+    }
+    .folder-walker > .card > .card-body { padding: clamp(.9rem, 1.5vw, 1.35rem); }
+    .folder-controls-card > .card-body > .folder-primary-controls {
+        padding-bottom: 1rem;
+        border-bottom: 1px solid var(--bs-border-color);
+    }
+    .folder-controls-card > .card-body > .folder-file-filters {
+        padding: .9rem 0 .2rem;
+    }
+    .folder-controls-card > .card-body > .folder-bulk-actions {
+        padding: .75rem;
+        border: 1px solid var(--bs-border-color);
+        border-radius: .7rem;
+        background: var(--bs-tertiary-bg);
+    }
+    .folder-walker .form-label { margin-bottom: .4rem; }
+    .folder-walker .form-control, .folder-walker .input-group-text, .folder-walker .btn {
+        border-radius: .55rem;
+    }
+    .folder-walker .input-group > :first-child { border-top-left-radius: .55rem; border-bottom-left-radius: .55rem; }
+    .folder-walker .input-group > :last-child { border-top-right-radius: .55rem; border-bottom-right-radius: .55rem; }
+    .folder-walker .btn { transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease, transform .15s ease; }
+    .folder-walker .btn:hover:not(:disabled) { transform: translateY(-1px); }
+    .folder-walker .btn:focus-visible, .folder-walker input:focus-visible {
+        outline: 3px solid color-mix(in srgb, var(--fw-accent) 68%, transparent);
+        outline-offset: 2px;
+        box-shadow: none;
+    }
     .folder-location-button { min-height: 3.25rem; height: 100%; text-align: left; }
-    .folder-entry-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: .5rem; }
+    .folder-entry-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: .7rem; }
     .folder-entry {
         display: flex;
         align-items: flex-start;
         width: 100%;
         min-width: 0;
-        min-height: 0;
+        min-height: 4.2rem;
         height: 100%;
-        padding: .55rem .7rem;
+        padding: .75rem .85rem;
+        border-radius: .7rem;
         text-align: left;
         white-space: normal;
         overflow: hidden;
@@ -38,7 +94,8 @@
         word-break: break-word;
     }
     .folder-entry.nested { border-left: 4px solid var(--bs-info); background: var(--bs-tertiary-bg); }
-    .folder-entry.direct { border-left: 4px solid var(--bs-success); }
+    .folder-entry.direct { border-left: 4px solid var(--bs-success); background: color-mix(in srgb, var(--bs-success-bg-subtle) 32%, var(--fw-surface)); }
+    .folder-entry:hover:not(.keyboard-selected) { border-color: color-mix(in srgb, var(--fw-accent) 65%, var(--bs-border-color)); box-shadow: 0 .25rem .7rem rgba(0, 0, 0, .1); }
     .file-entry { border-left: 4px solid var(--bs-primary); background: var(--bs-primary-bg-subtle); }
     .file-entry.tagged { border-left-color: var(--bs-success); background: var(--bs-success-bg-subtle); }
     .file-card {
@@ -49,8 +106,8 @@
         min-width: 0;
         padding: .5rem;
         border: 1px solid var(--bs-border-color);
-        border-radius: var(--bs-border-radius);
-        background: var(--bs-body-bg);
+        border-radius: .8rem;
+        background: var(--fw-surface);
     }
     .file-card .file-entry {
         flex: 1 0 auto;
@@ -91,22 +148,30 @@
         border: 2px solid #171717;
         font-weight: 800;
     }
-    .folder-access-key { display: inline-block; flex: 0 0 auto; min-width: 1.8rem; margin-right: .65rem; padding: .15rem .35rem; border: 1px solid var(--bs-secondary); border-radius: .25rem; text-align: center; font-weight: 700; }
+    .folder-access-key { display: inline-block; flex: 0 0 auto; min-width: 1.8rem; margin-right: .65rem; padding: .18rem .4rem; border: 1px solid var(--bs-border-color); border-radius: .45rem; text-align: center; font-weight: 700; background: var(--bs-tertiary-bg); }
     .folder-path { overflow-wrap: anywhere; color: var(--bs-secondary-color); }
     .folder-control-key { margin-left: .35rem; font-size: .75em; }
     .folder-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin-top: 1rem; }
     .folder-section-heading { color: inherit; font: inherit; font-weight: 600; text-decoration: none; }
+    .folder-walker kbd { padding: .15rem .38rem; border: 1px solid var(--bs-border-color); border-radius: .35rem; color: var(--bs-secondary-color); background: var(--bs-tertiary-bg); box-shadow: none; }
+    .folder-pagination { padding-top: .35rem; }
+    .folder-walker .alert { border-radius: .75rem; }
+    @@media (max-width: 700px) {
+        .folder-walker { padding: .85rem !important; }
+        .folder-entry-grid { grid-template-columns: 1fr; }
+        .folder-walker > .card > .card-header { align-items: flex-start !important; }
+    }
 </style>
 
 <div class="container-fluid p-3 folder-walker" @onclick="CloseFileContextMenu">
-    <header class="mb-3">
+    <header class="mb-3 folder-walker-header">
         <h1 class="h3 mb-1">Folder Walker</h1>
         <p class="text-secondary mb-0">Choose a starting location, then navigate folders using the displayed voice access keys.</p>
     </header>
 
-    <section class="card mb-3">
+    <section class="card mb-3 folder-controls-card">
         <div class="card-body">
-            <div class="d-flex flex-wrap align-items-end gap-3">
+            <div class="d-flex flex-wrap align-items-end gap-3 folder-primary-controls">
                 <div class="flex-grow-1" style="min-width: 15rem;">
                     <label class="form-label fw-semibold" for="folder-filter">Filter folders and files <kbd class="folder-control-key">1</kbd></label>
                     <DebounceInput @ref="_folderFilter" Id="folder-filter" Accesskey="1" Value="@_filter"
@@ -133,7 +198,7 @@
             </div>
             @if (_showFiles || _files.Count > 0)
             {
-                <div class="d-flex flex-wrap align-items-end gap-2 mt-3">
+                <div class="d-flex flex-wrap align-items-end gap-2 folder-file-filters">
                     <div style="min-width: 9rem;">
                         <label class="form-label small mb-1" for="file-extension">File type <kbd class="folder-control-key">F</kbd></label>
                         <input id="file-extension" accesskey="f" aria-keyshortcuts="Alt+Shift+F" title="Alt+Shift+F: File type" class="form-control form-control-sm" placeholder=".pdf, .docx…" @bind="_extensionFilter" @bind:event="oninput" />
@@ -153,7 +218,7 @@
                     <button class="btn btn-sm btn-outline-primary" type="button" accesskey="a" aria-keyshortcuts="Alt+Shift+A" title="Alt+Shift+A: Apply filters" @onclick="RefreshFiles"><i class="bi bi-funnel me-1" aria-hidden="true"></i>Apply filters <kbd class="folder-control-key">A</kbd></button>
                     <span class="small text-secondary">Tagged: @_taggedPaths.Count total · In this folder: @CurrentFolderTagCount</span>
                 </div>
-                <div class="d-flex flex-wrap gap-2 mt-2">
+                <div class="d-flex flex-wrap gap-2 mt-2 folder-bulk-actions">
                     <button class="btn btn-sm btn-outline-success" type="button" @onclick="TagAllVisible"><i class="bi bi-tags me-1" aria-hidden="true"></i>Tag all matching files</button>
                     <button class="btn btn-sm btn-outline-secondary" type="button" @onclick="UntagAllVisible"><i class="bi bi-tag me-1" aria-hidden="true"></i>Untag all matching files</button>
                     <button class="btn btn-sm btn-outline-danger" type="button" @onclick="DeleteTaggedVisible"><i class="bi bi-trash me-1" aria-hidden="true"></i>Delete tagged matching files</button>
@@ -247,7 +312,7 @@
 
     @if (!_showLocations)
     {
-        <section class="card">
+        <section class="card folder-browser-card">
             <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
                 @if (_showFiles)
                 {
