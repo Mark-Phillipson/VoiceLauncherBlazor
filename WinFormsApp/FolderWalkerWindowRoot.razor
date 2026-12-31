@@ -125,6 +125,11 @@
                 <button class="btn btn-outline-secondary" type="button" accesskey="3" aria-keyshortcuts="Alt+Shift+3" @onclick="GoUp" disabled="@(!CanGoUp)"><i class="bi bi-arrow-up me-1" aria-hidden="true"></i>Up one level <kbd class="folder-control-key">3</kbd></button>
                 <button class="btn btn-outline-secondary" type="button" accesskey="4" aria-keyshortcuts="Alt+Shift+4" @onclick="ManageStartingLocations"><i class="bi bi-gear me-1" aria-hidden="true"></i>Manage starting locations <kbd class="folder-control-key">4</kbd></button>
                 <button class="btn btn-outline-primary" type="button" accesskey="5" aria-keyshortcuts="Alt+Shift+5" @onclick="GoToLocations"><i class="bi bi-folder2-open me-1" aria-hidden="true"></i>Starting folders <kbd class="folder-control-key">5</kbd></button>
+                @if (!string.IsNullOrWhiteSpace(_currentPath))
+                {
+                    <button class="btn btn-outline-secondary" type="button" @onclick="OpenTerminalHere"><i class="bi bi-terminal me-1" aria-hidden="true"></i>Terminal here</button>
+                    <button class="btn btn-outline-secondary" type="button" @onclick="OpenCodeHere"><i class="bi bi-code-slash me-1" aria-hidden="true"></i>VS Code here</button>
+                }
             </div>
             @if (_showFiles || _files.Count > 0)
             {
@@ -180,8 +185,8 @@
                     </div>
                 }
                 <div class="input-group input-group-sm mt-2" style="max-width: 32rem">
-                    <span class="input-group-text"><i class="bi bi-folder-plus me-1" aria-hidden="true"></i>New folder</span>
-                    <input class="form-control" placeholder="Folder name" aria-label="New folder name" @bind="_newFolderName" @bind:event="oninput" />
+                    <label class="input-group-text" for="new-folder-name"><i class="bi bi-folder-plus me-1" aria-hidden="true"></i>New folder <kbd class="folder-control-key ms-1">N</kbd></label>
+                    <input id="new-folder-name" class="form-control" accesskey="n" aria-keyshortcuts="Alt+Shift+N" title="Alt+Shift+N: New folder name" placeholder="Folder name" aria-label="New folder name (Alt+Shift+N)" @bind="_newFolderName" @bind:event="oninput" />
                     <button class="btn btn-outline-primary" type="button" @onclick="CreateFolder"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Create folder</button>
                 </div>
             }
@@ -248,7 +253,7 @@
                 {
                     @if (_files.Count > 0)
                     {
-                        <div class="d-flex align-items-center gap-3"><button type="button" class="btn btn-link p-0 folder-section-heading" accesskey="9" aria-keyshortcuts="Alt+Shift+9" title="Alt+Shift+9: Move keyboard focus to files" @onclick="FocusFileGrid">Files <kbd class="folder-control-key">9</kbd></button><span class="small text-secondary">Say “select file &lt;number&gt;”, “open file &lt;number&gt;”, or “file actions &lt;number&gt;”</span></div>
+                        <div class="d-flex align-items-center gap-3"><button type="button" class="btn btn-link p-0 folder-section-heading" accesskey="9" aria-keyshortcuts="Alt+Shift+9" title="Alt+Shift+9: Move keyboard focus to files" @onclick="FocusFileGrid">Files <kbd class="folder-control-key">9</kbd></button><span class="small text-secondary">Press A for the action menu. Say “select file &lt;number&gt;”, “open file &lt;number&gt;”, or “file actions &lt;number&gt;”</span></div>
                     }
                     else
                     {
@@ -257,7 +262,7 @@
                 }
                 else
                 {
-                    <div class="d-flex align-items-center gap-3"><button type="button" class="btn btn-link p-0 folder-section-heading" accesskey="8" aria-keyshortcuts="Alt+Shift+8" title="Alt+Shift+8: Move keyboard focus to folders" @onclick="FocusFolderGrid">Folders <kbd class="folder-control-key">8</kbd></button><span class="small text-secondary">Say “select folder &lt;number&gt;” or “open folder &lt;number&gt;”</span></div>
+                    <div class="d-flex align-items-center gap-3"><button type="button" class="btn btn-link p-0 folder-section-heading" accesskey="8" aria-keyshortcuts="Alt+Shift+8" title="Alt+Shift+8: Move keyboard focus to folders" @onclick="FocusFolderGrid">Folders <kbd class="folder-control-key">8</kbd></button><span class="small text-secondary">Press A for the action menu. Say “select folder &lt;number&gt;” or “open folder &lt;number&gt;”</span></div>
                 }
                 <div class="small text-secondary">@(_showFiles ? "Blue = files · Select a file to open it" : "Green = current level · Blue = one level below")</div>
             </div>
@@ -306,22 +311,7 @@
                                             <button type="button" role="menuitem" tabindex="-1" class="dropdown-item @(_contextMenuSelectedIndex == 3 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => BeginMove(file.Path))"><i class="bi bi-folder-symlink me-1" aria-hidden="true"></i>Move</button>
                                             <button type="button" role="menuitem" tabindex="-1" class="dropdown-item @(_contextMenuSelectedIndex == 4 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => BeginRename(file.Path))"><i class="bi bi-pencil me-1" aria-hidden="true"></i>Rename</button>
                                         </div>
-                                    }
-
-                                    <div class="file-card-actions mt-1">
-                                        <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => ToggleTag(file.Path)"><i class="bi @(IsTagged(file.Path) ? "bi-tag" : "bi-tag-fill") me-1" aria-hidden="true"></i>@(IsTagged(file.Path) ? "Untag" : "Tag")</button>
-                                        <div class="dropdown">
-                                            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-three-dots me-1" aria-hidden="true"></i>Actions</button>
-                                            <ul class="dropdown-menu">
-                                                <li><button class="dropdown-item" type="button" @onclick="() => LaunchFile(file.Path)"><i class="bi bi-box-arrow-up-right me-1" aria-hidden="true"></i>Open</button></li>
-                                                <li><button class="dropdown-item" type="button" @onclick="() => ToggleTag(file.Path)"><i class="bi @(IsTagged(file.Path) ? "bi-tag" : "bi-tag-fill") me-1" aria-hidden="true"></i>@(IsTagged(file.Path) ? "Untag" : "Tag")</button></li>
-                                                <li><button class="dropdown-item text-danger" type="button" @onclick="() => DeleteFile(file.Path)"><i class="bi bi-trash me-1" aria-hidden="true"></i>Delete</button></li>
-                                                <li><button class="dropdown-item" type="button" @onclick="() => BeginMove(file.Path)"><i class="bi bi-folder-symlink me-1" aria-hidden="true"></i>Move</button></li>
-                                                <li><button class="dropdown-item" type="button" @onclick="() => BeginRename(file.Path)"><i class="bi bi-pencil me-1" aria-hidden="true"></i>Rename</button></li>
-                                            </ul>
-                                        </div>
-                                    </div>
-                                </div>
+                                    }</div>
                             }
                         </div>
                         <div class="folder-pagination">
@@ -421,7 +411,7 @@
             {
                 <section class="mt-4 pt-3 border-top">
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 ps-3">
-                        <div class="d-flex align-items-center gap-3"><h2 class="h6 fw-semibold mb-0"><button type="button" class="btn btn-link p-0 folder-section-heading" accesskey="9" aria-keyshortcuts="Alt+Shift+9" title="Alt+Shift+9: Switch to keyboard file navigation" @onclick="ShowFiles">Files in this folder <kbd class="folder-control-key">9</kbd></button></h2><span class="small text-secondary">Say “select file &lt;number&gt;”, “open file &lt;number&gt;”, or “file actions &lt;number&gt;”</span></div>
+                        <div class="d-flex align-items-center gap-3"><h2 class="h6 fw-semibold mb-0"><button type="button" class="btn btn-link p-0 folder-section-heading" accesskey="9" aria-keyshortcuts="Alt+Shift+9" title="Alt+Shift+9: Switch to keyboard file navigation" @onclick="ShowFiles">Files in this folder <kbd class="folder-control-key">9</kbd></button></h2><span class="small text-secondary">Press A for the action menu. Say “select file &lt;number&gt;”, “open file &lt;number&gt;”, or “file actions &lt;number&gt;”</span></div>
                         <div class="d-flex align-items-center gap-2">
                             <span class="small text-secondary">@_files.Count matching file(s)</span>
                         </div>
@@ -458,22 +448,7 @@
                                             <button type="button" role="menuitem" tabindex="-1" class="dropdown-item @(_contextMenuSelectedIndex == 3 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => BeginMove(file.Path))"><i class="bi bi-folder-symlink me-1" aria-hidden="true"></i>Move</button>
                                             <button type="button" role="menuitem" tabindex="-1" class="dropdown-item @(_contextMenuSelectedIndex == 4 ? "context-menu-selected" : "")" @onclick="() => RunContextMenuAction(() => BeginRename(file.Path))"><i class="bi bi-pencil me-1" aria-hidden="true"></i>Rename</button>
                                         </div>
-                                    }
-
-                                <div class="file-card-actions mt-1">
-                                    <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => ToggleTag(file.Path)"><i class="bi @(IsTagged(file.Path) ? "bi-tag" : "bi-tag-fill") me-1" aria-hidden="true"></i>@(IsTagged(file.Path) ? "Untag" : "Tag")</button>
-                                    <div class="dropdown">
-                                        <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-three-dots me-1" aria-hidden="true"></i>Actions</button>
-                                        <ul class="dropdown-menu">
-                                            <li><button class="dropdown-item" type="button" @onclick="() => LaunchFile(file.Path)"><i class="bi bi-box-arrow-up-right me-1" aria-hidden="true"></i>Open</button></li>
-                                            <li><button class="dropdown-item" type="button" @onclick="() => ToggleTag(file.Path)"><i class="bi @(IsTagged(file.Path) ? "bi-tag" : "bi-tag-fill") me-1" aria-hidden="true"></i>@(IsTagged(file.Path) ? "Untag" : "Tag")</button></li>
-                                            <li><button class="dropdown-item text-danger" type="button" @onclick="() => DeleteFile(file.Path)"><i class="bi bi-trash me-1" aria-hidden="true"></i>Delete</button></li>
-                                            <li><button class="dropdown-item" type="button" @onclick="() => BeginMove(file.Path)"><i class="bi bi-folder-symlink me-1" aria-hidden="true"></i>Move</button></li>
-                                                <li><button class="dropdown-item" type="button" @onclick="() => BeginRename(file.Path)"><i class="bi bi-pencil me-1" aria-hidden="true"></i>Rename</button></li>
-                                        </ul>
-                                    </div>
-                                </div>
-                            </div>
+                                    }</div>
                         }
                     </div>
                     <div class="folder-pagination">
@@ -541,7 +516,7 @@
     private const string DefaultLocation = @"C:\Users\MPhil\source\repos";
     private static readonly string[] AccessKeys =
     [
-        "a","s","d","f","g","h","j","k","l","q","w","e","r","t","y","u","i","o","p","z","x","c","v","b","n","m",
+        "a","s","d","f","g","h","j","k","l","q","w","e","r","t","y","u","i","o","p","z","x","c","v","b","m",
         "@","#","$","%","&","*","+","=","!","?"
     ];
     private static readonly string[] DefaultIgnoredPaths =
@@ -1074,6 +1049,18 @@
             case "Escape":
                 CloseFileContextMenu();
                 break;
+            default:
+                _contextMenuSelectedIndex = args.Key.ToLowerInvariant() switch
+                {
+                    "o" => 0,
+                    "t" => 1,
+                    "u" => 1,
+                    "d" => 2,
+                    "m" => 3,
+                    "r" => 4,
+                    _ => _contextMenuSelectedIndex
+                };
+                break;
         }
     }
 
@@ -1150,6 +1137,15 @@
                 else if (_folderMenuSelectedIndex == 1) RunFolderMenuAction(() => BeginFolderRename(path));
                 else RunFolderMenuAction(() => DeleteFolder(path));
                 break;
+            default:
+                _folderMenuSelectedIndex = args.Key.ToLowerInvariant() switch
+                {
+                    "o" => 0,
+                    "r" => 1,
+                    "d" => 2,
+                    _ => _folderMenuSelectedIndex
+                };
+                break;
         }
     }
 
@@ -1201,6 +1197,44 @@
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or System.Security.SecurityException)
         { _error = $"The folder could not be created: {exception.Message}"; }
+    }
+
+    private void OpenTerminalHere() => LaunchAtCurrentLocation("wt.exe", "Windows Terminal", terminal: true);
+
+    private void OpenCodeHere() => LaunchAtCurrentLocation("code", "Visual Studio Code", terminal: false);
+
+    private void LaunchAtCurrentLocation(string executable, string appName, bool terminal)
+    {
+        if (string.IsNullOrWhiteSpace(_currentPath) || !Directory.Exists(_currentPath))
+        {
+            _error = "Open a folder first.";
+            return;
+        }
+        try
+        {
+            var startInfo = new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = executable,
+                WorkingDirectory = _currentPath,
+                UseShellExecute = false
+            };
+            if (terminal)
+            {
+                startInfo.ArgumentList.Add("-d");
+                startInfo.ArgumentList.Add(_currentPath);
+            }
+            else
+            {
+                startInfo.ArgumentList.Add(_currentPath);
+            }
+            System.Diagnostics.Process.Start(startInfo);
+            _status = $"Opened {appName} at {_currentPath}.";
+            _error = null;
+        }
+        catch (Exception exception) when (exception is System.ComponentModel.Win32Exception or InvalidOperationException or System.Security.SecurityException)
+        {
+            _error = $"{appName} could not be started: {exception.Message}";
+        }
     }
 
     private void RunContextMenuAction(Action action)
