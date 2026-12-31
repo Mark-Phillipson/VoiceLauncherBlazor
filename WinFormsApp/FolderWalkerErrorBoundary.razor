@@ -4,7 +4,8 @@
 <ErrorBoundary @ref="_boundary">
     <ChildContent>
         <FolderWalkerWindowRoot SearchFilesRequested="SearchFilesRequested"
-                                StartingLocationsRequested="StartingLocationsRequested" />
+                                StartingLocationsRequested="StartingLocationsRequested"
+                                CurrentLocationChanged="CurrentLocationChanged" />
     </ChildContent>
     <ErrorContent Context="exception">
         <section class="folder-walker-error" role="alert">
@@ -19,6 +20,7 @@
 @code {
     [Parameter] public EventCallback<string> SearchFilesRequested { get; set; }
     [Parameter] public EventCallback StartingLocationsRequested { get; set; }
+    [Parameter] public EventCallback<string> CurrentLocationChanged { get; set; }
 
     private ErrorBoundary? _boundary;
     private void Recover() => _boundary?.Recover();

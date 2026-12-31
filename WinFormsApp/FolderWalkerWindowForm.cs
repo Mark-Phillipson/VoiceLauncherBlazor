@@ -67,7 +67,8 @@ internal sealed class FolderWalkerWindowForm : Form
             new Dictionary<string, object?>
             {
                 ["SearchFilesRequested"] = EventCallback.Factory.Create<string>(this, RaiseSearchFilesRequested),
-                ["StartingLocationsRequested"] = EventCallback.Factory.Create(this, RaiseStartingLocationsRequested)
+                ["StartingLocationsRequested"] = EventCallback.Factory.Create(this, RaiseStartingLocationsRequested),
+                ["CurrentLocationChanged"] = EventCallback.Factory.Create<string>(this, UpdateCurrentLocation)
             });
 
         var webViewHost = new Panel
@@ -87,6 +88,8 @@ internal sealed class FolderWalkerWindowForm : Form
 
     private void RaiseStartingLocationsRequested() =>
         StartingLocationsRequested?.Invoke(this, EventArgs.Empty);
+
+    private void UpdateCurrentLocation(string path) => Text = string.IsNullOrWhiteSpace(path) ? "Folder Walker" : $"Folder Walker — {path}";
 
     protected override void Dispose(bool disposing)
     {
