@@ -224,15 +224,18 @@
                                             </div>
                                         }
                                     </td>
-                                    }    
+                                    }
                                     @if (!_compactView)
                                     {
                                         <td class="" style='min-width:80px'>
                                             <div class="btn-group">
-                                                <button title="Copy and switch and paste" class="btn btn-outline-info btn-sm"
-                                                        @onclick="@(() => CopyAndPasteAsync(customIntelliSense.Id))">
-                                                    <i class="bi bi-clipboard"></i>
-                                                </button>
+                                                @if (System.OperatingSystem.IsWindows())
+                                                {
+                                                    <button title="Copy and switch and paste" class="btn btn-outline-info btn-sm"
+                                                            @onclick="@(() => CopyAndPasteAsync(customIntelliSense.Id))">
+                                                        <i class="bi bi-clipboard"></i>
+                                                    </button>
+                                                }
                                                 <button class="btn btn-outline-warning btn-sm"
                                                         @onclick="@(() => EditCustomIntelliSense(customIntelliSense.Id))">
                                                     <i class="bi bi-pencil"></i>
