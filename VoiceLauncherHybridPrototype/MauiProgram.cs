@@ -14,6 +14,8 @@ using Blazored.Toast;
 using Blazored.Modal;
 using VoiceLauncher.Repositories;
 using VoiceLauncher.Services;
+using RazorClassLibrary.Services;
+using VoiceLauncherHybridPrototype.Services;
 
 namespace VoiceLauncherHybridPrototype;
 
@@ -43,6 +45,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<ApplicationMappingService>();
         builder.Services.AddSingleton<IWindowsService, MauiWindowsService>();
         builder.Services.AddSingleton<IExternalUriLauncher, MauiExternalUriLauncher>();
+        builder.Services.AddSingleton<IFolderWalkerPlatformService, MauiFolderWalkerPlatformService>();
 
         builder.Services.AddScoped<ICustomIntelliSenseRepository, CustomIntelliSenseRepository>();
         builder.Services.AddScoped<ICustomIntelliSenseDataService, CustomIntelliSenseDataService>();
