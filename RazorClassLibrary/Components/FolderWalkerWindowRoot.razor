@@ -756,26 +756,36 @@
     {
         _locations.Clear();
         AddLocation(DefaultLocation, "Repositories");
-        AddLocation(@"C:\", "C: (System drive)");
+        if (OperatingSystem.IsWindows())
+            AddLocation(@"C:\", "C: (System drive)");
+        else
+            AddLocation(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Home");
 
         // Include ready local and removable volumes. USB hard drives are often
         // reported by Windows as Fixed rather than Removable, so include both.
-        foreach (var drive in DriveInfo.GetDrives())
+        try
         {
-            try
+            foreach (var drive in DriveInfo.GetDrives())
             {
-                if (!drive.IsReady || drive.DriveType is not (DriveType.Fixed or DriveType.Removable))
-                    continue;
+                try
+                {
+                    if (!drive.IsReady || drive.DriveType is not (DriveType.Fixed or DriveType.Removable))
+                        continue;
 
-                var label = drive.Name.Equals(@"C:\", StringComparison.OrdinalIgnoreCase)
-                    ? "C: (System drive)"
-                    : $"{drive.Name.TrimEnd(Path.DirectorySeparatorChar)} ({(drive.DriveType == DriveType.Removable ? "Removable drive" : "Local drive")})";
-                AddLocation(drive.RootDirectory.FullName, label);
+                    var label = drive.Name.Equals(@"C:\", StringComparison.OrdinalIgnoreCase)
+                        ? "C: (System drive)"
+                        : $"{drive.Name.TrimEnd(Path.DirectorySeparatorChar)} ({(drive.DriveType == DriveType.Removable ? "Removable drive" : "Local drive")})";
+                    AddLocation(drive.RootDirectory.FullName, label);
+                }
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+                {
+                    // Skip drives that become unavailable while locations are being loaded.
+                }
             }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Security.SecurityException)
-            {
-                // Skip drives that become unavailable while locations are being loaded.
-            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Security.SecurityException or PlatformNotSupportedException)
+        {
+            _error = $"Local drives could not be listed: {exception.Message}";
         }
 
         try
