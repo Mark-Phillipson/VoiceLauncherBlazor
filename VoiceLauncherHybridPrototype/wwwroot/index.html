@@ -30,6 +30,21 @@
         <span class="dismiss">🗙</span>
     </div>
 
+    <script>
+        // Calculator shortcut: Ctrl+Alt+1. Use a captured handler so the browser's
+        // native access-key handling cannot consume it before the app sees it.
+        window.addEventListener("keydown", event => {
+            if (event.ctrlKey && event.altKey && !event.shiftKey &&
+                event.key === "1" && !event.repeat) {
+                const calculator = document.querySelector("[data-shortcut='calculator']");
+                if (calculator) {
+                    event.preventDefault();
+                    event.stopImmediatePropagation();
+                    calculator.click();
+                }
+            }
+        }, true);
+    </script>
     <script src="_framework/blazor.webview.js" autostart="false"></script>
     <script src="lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
 
