@@ -13,6 +13,7 @@ using RazorClassLibrary.Services;
 using Blazored.Toast;
 using Blazored.Modal;
 using VoiceLauncher.Repositories;
+using VoiceLauncher.Services;
 
 namespace VoiceLauncherHybridPrototype;
 
@@ -34,6 +35,7 @@ public static class MauiProgram
         builder.Services.AddBlazoredToast();
         builder.Services.AddBlazoredModal();
         builder.Services.AddMemoryCache();
+        builder.Services.AddSingleton<ComponentCacheService>();
 
         var dbPath = DatabaseConfiguration.GetDatabasePath();
         builder.Services.AddDbContextFactory<ApplicationDbContext>(options => options.UseSqlite($"Data Source={dbPath}"));
@@ -41,6 +43,14 @@ public static class MauiProgram
         builder.Services.AddSingleton<ApplicationMappingService>();
         builder.Services.AddSingleton<IWindowsService, MauiWindowsService>();
         builder.Services.AddSingleton<IExternalUriLauncher, MauiExternalUriLauncher>();
+
+        builder.Services.AddScoped<ICustomIntelliSenseRepository, CustomIntelliSenseRepository>();
+        builder.Services.AddScoped<ICustomIntelliSenseDataService, CustomIntelliSenseDataService>();
+        builder.Services.AddScoped<ILanguageRepository, LanguageRepository>();
+        builder.Services.AddScoped<ILanguageDataService, LanguageDataService>();
+        builder.Services.AddScoped<LanguageService>();
+        builder.Services.AddScoped<GeneralLookupService>();
+
         builder.Services.AddScoped<IPromptRepository, PromptRepository>();
         builder.Services.AddScoped<IQuickPromptRepository, QuickPromptRepository>();
         builder.Services.AddScoped<IPromptDataService, PromptDataService>();
@@ -48,9 +58,8 @@ public static class MauiProgram
         builder.Services.AddScoped<ITalonVoiceCommandDataService, TalonVoiceCommandDataService>();
         builder.Services.AddScoped<ILauncherRepository, LauncherRepository>();
         builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
-        builder.Services.AddScoped<ILanguageRepository, LanguageRepository>();
-        builder.Services.AddScoped<ILauncherDataService, LauncherDataService>();
         builder.Services.AddScoped<ICategoryDataService, CategoryDataService>();
+        builder.Services.AddScoped<ILauncherDataService, LauncherDataService>();
         builder.Services.AddScoped<CategoryService>();
         builder.Services.AddScoped<LauncherMultipleLauncherBridgeDataService>();
         builder.Services.AddScoped<LauncherService>();
@@ -62,15 +71,3 @@ public static class MauiProgram
         return builder.Build();
     }
 }
-
-
-
-
-
-
-
-
-
-
-
-
