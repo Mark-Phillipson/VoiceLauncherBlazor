@@ -196,11 +196,14 @@
                         "./_content/RazorClassLibrary/selectionModalInterop.js");
                 }
 
-                await _module?.InvokeVoidAsyncSafe(
-                    "focusElement",
-                    "#selectionModal .selection-card",
-                    0,
-                    false)!;
+                if (_module != null)
+                {
+                    await _module.InvokeVoidAsyncSafe(
+                        "focusElement",
+                        "#selectionModal .selection-card",
+                        0,
+                        false);
+                }
             }
             catch { }
         }
