@@ -17,6 +17,7 @@ namespace RazorClassLibrary.Components
         [Parameter] public string? Id { get; set; }
         [Parameter] public bool AutoFocus { get; set; } = false;
         [Parameter] public bool PreserveLocalValue { get; set; } = false;
+        [Parameter] public bool ManualCommit { get; set; } = false;
         [Parameter] public string? Accesskey { get; set; }
         [Parameter] public string Autocomplete { get; set; } = "off";
         [Parameter] public string CssClass { get; set; } = "form-control selection-filter";
@@ -62,7 +63,7 @@ namespace RazorClassLibrary.Components
                 await OnInputChanged.InvokeAsync(inputValue);
             }
 
-            if (UpdateOnBlurOnly)
+            if (ManualCommit || UpdateOnBlurOnly)
             {
                 return;
             }
@@ -87,7 +88,7 @@ namespace RazorClassLibrary.Components
 
         private Task OnBlur(FocusEventArgs _)
         {
-            if (!UpdateOnBlurOnly)
+            if (ManualCommit || !UpdateOnBlurOnly)
             {
                 return Task.CompletedTask;
             }
@@ -121,6 +122,8 @@ namespace RazorClassLibrary.Components
         }
 
         public async Task FocusAsync() => await _inputElement.FocusAsync();
+
+        public Task CommitAsync() => CommitValueAsync(CurrentValue);
 
         public void Dispose()
         {
