@@ -82,6 +82,13 @@ MinimumSize = new Size(950, 650);
             Dock = DockStyle.Fill,
             HostPage = Path.Combine("wwwroot", "index.html")
         };
+
+#if DEBUG
+        _blazorWebView.BlazorWebViewInitialized += (_, e) =>
+        {
+            e.WebView.CoreWebView2.OpenDevToolsWindow();
+        };
+#endif
         _blazorWebView.Services = _serviceProvider;
         _blazorWebView.RootComponents.Add<GlobalWindowRoot>("#app");
 
