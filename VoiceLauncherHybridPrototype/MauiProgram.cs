@@ -45,6 +45,8 @@ public static class MauiProgram
         builder.Services.AddSingleton<IWindowsService, MauiWindowsService>();
         builder.Services.AddSingleton<IExternalUriLauncher, MauiExternalUriLauncher>();
         builder.Services.AddSingleton<IFolderWalkerPlatformService, MauiFolderWalkerPlatformService>();
+        builder.Services.AddSingleton<SpeechFileSearchService>();
+        builder.Services.AddSingleton<ISpeechFileSearchPlatformService, MauiSpeechFileSearchPlatformService>();
 
         builder.Services.AddScoped<ICustomIntelliSenseRepository, CustomIntelliSenseRepository>();
         builder.Services.AddScoped<ICustomIntelliSenseDataService, CustomIntelliSenseDataService>();
