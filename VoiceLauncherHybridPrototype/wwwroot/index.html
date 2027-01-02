@@ -15,14 +15,25 @@
     <link rel="stylesheet" href="css/edge-light-normalize.css" />
     <link rel="stylesheet" href="css/bootstrap-icons.min.css" />
     <link rel="stylesheet" href="VoiceLauncherHybridPrototype.styles.css" />
-    <link rel="icon" href="data:,">
+    <link rel="icon" href="voice-launcher-icon.svg" type="image/svg+xml">
+    <style>
+        #app:empty { display: none; }
+        #app.app-loading {
+            position: fixed; inset: 0; z-index: 9999;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            gap: 22px; background: #0B1C31; color: #F7FBFF;
+            font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+            font-size: 1.15rem; font-weight: 500; letter-spacing: .04em;
+        }
+        #app.app-loading img { display: block; width: 180px; height: 180px; }
+    </style>
 </head>
 
 <body>
 
     <div class="status-bar-safe-area"></div>
 
-    <div id="app">Loading...</div>
+    <div id="app" class="app-loading" role="status" aria-live="polite">\n        <img src="voice-launcher-icon.svg" alt="Voice Launcher" width="180" height="180" />\n        <span>Loading...</span>\n    </div>
 
     <div id="blazor-error-ui" data-nosnippet>
         An unhandled error has occurred.
