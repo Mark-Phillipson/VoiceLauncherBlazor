@@ -7,7 +7,7 @@ using Microsoft.JSInterop;
 
 namespace RazorClassLibrary.Components
 {
-    public partial class DebounceInput : ComponentBase, IDisposable
+    public partial class DebounceInput : ComponentBase, IAsyncDisposable
     {
         [Inject] private IJSRuntime JSRuntime { get; set; } = default!;
         private CancellationTokenSource? _cts;
@@ -135,18 +135,29 @@ namespace RazorClassLibrary.Components
             {
                 // Use the existing Razor Class Library ES module. It is already
                 // imported by SelectionModal and does not depend on a window global.
-                _jsModule ??= await JSRuntime.InvokeAsync<IJSObjectReference>(
-                    "import",
-                    "./_content/RazorClassLibrary/selectionModalInterop.js");
+                try
+                {
+                    _jsModule ??= await JSRuntime.InvokeAsync<IJSObjectReference>(
+                        "import",
+                        "./_content/RazorClassLibrary/selectionModalInterop.js");
 
-                value = await _jsModule.InvokeAsync<string>("getInputValue", _inputElement);
+                    value = await _jsModule.InvokeAsync<string>("getInputValue", _inputElement);
+                }
+                catch (JSDisconnectedException)
+                {
+                    return;
+                }
+                catch (JSException)
+                {
+                    return;
+                }
             }
 
             CurrentValue = value ?? string.Empty;
             await CommitValueAsync(CurrentValue);
         }
 
-        public void Dispose()
+        public async ValueTask DisposeAsync()
         {
             _cts?.Cancel();
             _cts?.Dispose();
@@ -159,6 +170,7 @@ namespace RazorClassLibrary.Components
                     await _jsModule.DisposeAsync();
                 }
                 catch (JSDisconnectedException) { }
+                catch (JSException) { }
                 _jsModule = null;
             }
         }
