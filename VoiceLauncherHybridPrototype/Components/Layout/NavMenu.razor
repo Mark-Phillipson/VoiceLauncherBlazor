@@ -1,15 +1,36 @@
 @inject VoiceLauncherHybridPrototype.PrototypeWindowService WindowService
-<div class="top-row ps-3 navbar navbar-dark"><div class="container-fluid"><a class="navbar-brand" href="">Voice Launcher</a></div></div>
-<div class="nav-scrollable"><nav class="nav flex-column" aria-label="Prototype screens">
-<div class="nav-section">Tools</div>
-<button class="nav-link text-start" @onclick='() => WindowService.Open("/calculator", "Calculator")'>Calculator <span class="ms-auto">↗</span></button>
-<button class="nav-link text-start" @onclick='() => WindowService.Open("/ai-chat", "AI Chat")'>AI Chat <span class="ms-auto">↗</span></button>
-<NavLink class="nav-link" href="speech-file-search">Speech File Search</NavLink>
-<NavLink class="nav-link" href="global-search">Global Search</NavLink>
-<NavLink class="nav-link" href="display-search">Display Search</NavLink>
-<button class="nav-link text-start" @onclick='() => WindowService.Open("/talon-search", "Talon Search")'>Talon Search <span class="ms-auto">↗</span></button>
-<NavLink class="nav-link" href="snippets">Snippets</NavLink>
-<button class="nav-link text-start" @onclick='() => WindowService.Open("/launcher", "Launcher")'>Launcher <span class="ms-auto">↗</span></button>
-</nav></div>
 
-
+<nav class="menu-toolbar" aria-label="Main menu">
+    <button type="button" class="toolbar-button" accesskey="c" aria-keyshortcuts="Alt+Shift+C"
+            title="Calculator (Alt+Shift+C)" @onclick='() => WindowService.Open("/calculator", "Calculator")'>
+        Calculator <kbd>C</kbd>
+    </button>
+    <button type="button" class="toolbar-button" accesskey="a" aria-keyshortcuts="Alt+Shift+A"
+            title="AI Chat (Alt+Shift+A)" @onclick='() => WindowService.Open("/ai-chat", "AI Chat")'>
+        AI Chat <kbd>A</kbd>
+    </button>
+    <NavLink class="toolbar-button" href="speech-file-search" accesskey="s" aria-keyshortcuts="Alt+Shift+S"
+             title="Speech File Search (Alt+Shift+S)">
+        Speech File Search <kbd>S</kbd>
+    </NavLink>
+    <NavLink class="toolbar-button" href="global-search" accesskey="g" aria-keyshortcuts="Alt+Shift+G"
+             title="Global Search (Alt+Shift+G)">
+        Global Search <kbd>G</kbd>
+    </NavLink>
+    <NavLink class="toolbar-button" href="display-search" accesskey="d" aria-keyshortcuts="Alt+Shift+D"
+             title="Display Search (Alt+Shift+D)">
+        Display Search <kbd>D</kbd>
+    </NavLink>
+    <button type="button" class="toolbar-button" accesskey="t" aria-keyshortcuts="Alt+Shift+T"
+            title="Talon Search (Alt+Shift+T)" @onclick='() => WindowService.Open("/talon-search", "Talon Search")'>
+        Talon Search <kbd>T</kbd>
+    </button>
+    <NavLink class="toolbar-button" href="snippets" accesskey="n" aria-keyshortcuts="Alt+Shift+N"
+             title="Snippets (Alt+Shift+N)">
+        Snippets <kbd>N</kbd>
+    </NavLink>
+    <button type="button" class="toolbar-button" accesskey="l" aria-keyshortcuts="Alt+Shift+L"
+            title="Launcher (Alt+Shift+L)" @onclick='() => WindowService.Open("/launcher", "Launcher")'>
+        Launcher <kbd>L</kbd>
+    </button>
+</nav>
