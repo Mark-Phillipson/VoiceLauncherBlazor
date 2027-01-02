@@ -21,10 +21,10 @@
              title="Display Search (Alt+Shift+D)">
         Display Search <kbd>D</kbd>
     </NavLink>
-    <NavLink class="toolbar-button" href="folder-walker" accesskey="f" aria-keyshortcuts="Alt+Shift+F"
-             title="Folder Walker (Alt+Shift+F)">
+    <button type="button" class="toolbar-button" accesskey="f" aria-keyshortcuts="Alt+Shift+F"
+            title="Folder Walker (Alt+Shift+F)" @onclick='() => WindowService.Open("/folder-walker", "Folder Walker")'>
         Folder Walker <kbd>F</kbd>
-    </NavLink>
+    </button>
     <button type="button" class="toolbar-button" accesskey="t" aria-keyshortcuts="Alt+Shift+T"
             title="Talon Search (Alt+Shift+T)" @onclick='() => WindowService.Open("/talon-search", "Talon Search")'>
         Talon Search <kbd>T</kbd>
