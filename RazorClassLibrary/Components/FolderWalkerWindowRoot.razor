@@ -1107,7 +1107,7 @@
                 if (string.IsNullOrWhiteSpace(path)) return;
                 switch (_contextMenuSelectedIndex)
                 {
-                    case 0: RunContextMenuAction(() => LaunchFile(path)); break;
+                    case 0: RunContextMenuAction(() => _ = LaunchFile(path)); break;
                     case 1: RunContextMenuAction(() => ToggleTag(path)); break;
                     case 2: RunContextMenuAction(() => DeleteFile(path)); break;
                     case 3: RunContextMenuAction(() => BeginMove(path)); break;
