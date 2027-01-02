@@ -1,0 +1,29 @@
+@page "/speech-file-search"
+@using Blazored.Modal
+@using Blazored.Toast.Configuration
+@using RazorClassLibrary.Components
+@using RazorClassLibrary.Services
+@inject NavigationManager Navigation
+@inject ISpeechFileSearchPlatformService PlatformService
+
+<CascadingBlazoredModal>
+    <BlazoredToasts Position="ToastPosition.BottomRight" Timeout="5" ShowProgressBar="true" />
+    <SpeechFileSearchWindowRoot
+        InitialSearchRoot="@InitialSearchRoot"
+        RequestFolderAsync="RequestFolderAsync"
+        SelectFileAsync="SelectFileAsync" />
+</CascadingBlazoredModal>
+
+@code {
+    [SupplyParameterFromQuery(Name = "root")]
+    public string? InitialSearchRoot { get; set; }
+
+    private Task<string?> RequestFolderAsync()
+    {
+        Navigation.NavigateTo("/folder-walker?returnTo=speech-file-search");
+        return Task.FromResult<string?>(null);
+    }
+
+    private Task<string> SelectFileAsync(string path, bool openDirectly) =>
+        PlatformService.SelectFileAsync(path, openDirectly);
+}
