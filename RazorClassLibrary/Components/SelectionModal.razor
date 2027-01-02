@@ -19,7 +19,7 @@
             <div class="modal-body">
                 <div class="mb-3">
                     <div class="d-flex gap-2">
-                        <DebounceInput Id="selectionFilterInput" Value="@FilterText" ResetVersion="@_filterResetVersion" DebounceMilliseconds="550" OnDebounced="OnFilterDebounced" Placeholder="Filter..." AriaLabel="Filter items" CssClass="form-control selection-filter" />
+                        <DebounceInput @ref="_filterInput" Id="selectionFilterInput" Value="@FilterText" ResetVersion="@_filterResetVersion" DebounceMilliseconds="550" OnDebounced="OnFilterDebounced" Placeholder="Filter..." AriaLabel="Filter items" CssClass="form-control selection-filter" />
                         <button type="button" class="btn btn-outline-secondary" title="Clear filter" @onclick="ClearFilter">Clear</button>
                     </div>
                 </div>
@@ -59,6 +59,8 @@
     [Parameter] public EventCallback<SelectionItem> OnSelected { get; set; }
 
     private IJSObjectReference? _module;
+    private DebounceInput? _filterInput;
+    private bool _focusFilterAfterRender;
     private string FilterText { get; set; } = string.Empty;
     private string _latestInputValue = string.Empty;
     private int _inputRevision;
@@ -192,6 +194,7 @@
     public Task ShowAsync()
     {
         _isVisible = true;
+        _focusFilterAfterRender = true;
 
         // Reset the filter when the modal opens or the item source changes.
         if (!ReferenceEquals(Items, _previousItemsReference))
@@ -214,6 +217,19 @@
         _isVisible = false;
         CancelPendingAutoSelection();
         return InvokeAsync(StateHasChanged);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // The input does not exist until the visible modal has rendered.
+        // Focus it here rather than from ShowAsync, which runs before that render.
+        if (_isVisible && _focusFilterAfterRender && _filterInput != null)
+        {
+            _focusFilterAfterRender = false;
+            await _filterInput.FocusAsync();
+        }
+
+        await base.OnAfterRenderAsync(firstRender);
     }
 
     // Ensure we populate the filtered list whenever parameters change
