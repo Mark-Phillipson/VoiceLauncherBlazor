@@ -16,6 +16,7 @@ namespace RazorClassLibrary.Components
         [Parameter] public int ResetVersion { get; set; }
         [Parameter] public string? Id { get; set; }
         [Parameter] public bool AutoFocus { get; set; } = false;
+        [Parameter] public bool PreserveLocalValue { get; set; } = false;
         [Parameter] public string? Accesskey { get; set; }
         [Parameter] public string Autocomplete { get; set; } = "off";
         [Parameter] public string CssClass { get; set; } = "form-control selection-filter";
@@ -40,7 +41,7 @@ namespace RazorClassLibrary.Components
 
             var resetRequested = ResetVersion != _lastResetVersion;
 
-            if (valueChanged || resetRequested)
+            if (resetRequested || (valueChanged && !PreserveLocalValue))
             {
                 CurrentValue = incomingValue;
             }
