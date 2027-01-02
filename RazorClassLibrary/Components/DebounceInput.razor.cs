@@ -12,6 +12,7 @@ namespace RazorClassLibrary.Components
         [Inject] private IJSRuntime JSRuntime { get; set; } = default!;
         private CancellationTokenSource? _cts;
         private ElementReference _inputElement;
+        private IJSObjectReference? _jsModule;
         private string CurrentValue { get; set; } = string.Empty;
         private string? _lastParentValue;
         private int _lastResetVersion;
@@ -129,9 +130,17 @@ namespace RazorClassLibrary.Components
         {
             // In manual mode, CurrentValue is intentionally not updated for every
             // browser input event. Read the DOM value once when the user commits.
-            var value = ManualCommit
-                ? await JSRuntime.InvokeAsync<string>("selectionModalInterop.getInputValue", _inputElement)
-                : CurrentValue;
+            var value = CurrentValue;
+            if (ManualCommit)
+            {
+                // Use the existing Razor Class Library ES module. It is already
+                // imported by SelectionModal and does not depend on a window global.
+                _jsModule ??= await JSRuntime.InvokeAsync<IJSObjectReference>(
+                    "import",
+                    "./_content/RazorClassLibrary/selectionModalInterop.js");
+
+                value = await _jsModule.InvokeAsync<string>("getInputValue", _inputElement);
+            }
 
             CurrentValue = value ?? string.Empty;
             await CommitValueAsync(CurrentValue);
@@ -142,6 +151,16 @@ namespace RazorClassLibrary.Components
             _cts?.Cancel();
             _cts?.Dispose();
             _cts = null;
+
+            if (_jsModule != null)
+            {
+                try
+                {
+                    await _jsModule.DisposeAsync();
+                }
+                catch (JSDisconnectedException) { }
+                _jsModule = null;
+            }
         }
     }
 }
