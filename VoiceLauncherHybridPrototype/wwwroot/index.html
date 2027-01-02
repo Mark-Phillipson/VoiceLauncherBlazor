@@ -35,6 +35,21 @@
 
     <div id="app" class="app-loading" role="status" aria-live="polite">\n        <img src="voice-launcher-icon.svg" alt="Voice Launcher" width="180" height="180" />\n        <span>Loading...</span>\n    </div>
 
+    <script>
+        // Remove the startup presentation as soon as Blazor replaces its fallback content.
+        (() => {
+            const app = document.getElementById("app");
+            if (!app) return;
+            const observer = new MutationObserver(() => {
+                if (app.childNodes.length && !app.querySelector("img[alt='Voice Launcher']")) {
+                    app.classList.remove("app-loading");
+                    observer.disconnect();
+                }
+            });
+            observer.observe(app, { childList: true, subtree: true });
+        })();
+    </script>
+
     <div id="blazor-error-ui" data-nosnippet>
         An unhandled error has occurred.
         <a href="." class="reload">Reload</a>
