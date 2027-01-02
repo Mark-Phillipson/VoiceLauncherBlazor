@@ -95,11 +95,17 @@
         }
     }
 
-    private Task OnFilterApplied(string value)
+    private async Task OnFilterApplied(string value)
     {
         FilterText = value ?? string.Empty;
         UpdateFilteredItems();
-        return Task.CompletedTask;
+
+        // Preserve the fast path: once the user explicitly applies the filter,
+        // automatically select the only matching item and close the modal.
+        if (FilteredItems.Count == 1)
+        {
+            await SelectItem(FilteredItems[0]);
+        }
     }
 
     private Task ApplyFilter()
