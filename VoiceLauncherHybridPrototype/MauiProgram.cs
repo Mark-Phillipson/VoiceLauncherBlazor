@@ -59,6 +59,8 @@ public static class MauiProgram
         builder.Services.AddScoped<ILauncherRepository, LauncherRepository>();
         builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
         builder.Services.AddScoped<ICategoryDataService, CategoryDataService>();
+        builder.Services.AddScoped<IValueToInsertRepository, ValueToInsertRepository>();
+        builder.Services.AddScoped<IValueToInsertDataService, ValueToInsertDataService>();
         builder.Services.AddScoped<ILauncherDataService, LauncherDataService>();
         builder.Services.AddScoped<CategoryService>();
         builder.Services.AddScoped<LauncherMultipleLauncherBridgeDataService>();
