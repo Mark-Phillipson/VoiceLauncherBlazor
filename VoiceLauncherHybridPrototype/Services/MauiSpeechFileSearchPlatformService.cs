@@ -41,8 +41,7 @@ internal sealed class MauiSpeechFileSearchPlatformService : ISpeechFileSearchPla
             {
 #if WINDOWS
                 var start = new ProcessStartInfo("explorer.exe") { UseShellExecute = true };
-                start.ArgumentList.Add("/select,");
-                start.ArgumentList.Add(filePath);
+                start.ArgumentList.Add($"/select,\"{filePath}\"");
                 Process.Start(start);
 #else
                 await Launcher.Default.OpenAsync(new OpenFileRequest
