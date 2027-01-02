@@ -598,7 +598,7 @@
     private readonly List<FolderLocation> _locations = [];
     private readonly List<FolderEntry> _entries = [];
     private const int PageSize = 22;
-    private readonly List<FileEntry> _files = [];
+    private readonly List<FolderWalkerFileEntry> _files = [];
     private readonly HashSet<string> _taggedPaths = new(StringComparer.OrdinalIgnoreCase);
     private string _extensionFilter = string.Empty;
     private DateTime? _modifiedFrom;
@@ -650,7 +650,7 @@
     private int PageCount => Math.Max(1, (int)Math.Ceiling(_entries.Count / (double)PageSize));
     private IReadOnlyList<FolderEntry> VisibleEntries => _entries.Skip(_currentPage * PageSize).Take(PageSize).ToList();
     private int FilePageCount => Math.Max(1, (int)Math.Ceiling(_files.Count / (double)PageSize));
-    private IReadOnlyList<FileEntry> VisibleFiles => _files.Skip(_filePage * PageSize).Take(PageSize).ToList();
+    private IReadOnlyList<FolderWalkerFileEntry> VisibleFiles => _files.Skip(_filePage * PageSize).Take(PageSize).ToList();
     private readonly List<string> _ignoredPaths = [];
     private readonly CancellationTokenSource _lifetime = new();
     private SelectionModal? _actionSelectionModal;
@@ -1385,7 +1385,7 @@
                 var modified = File.GetLastWriteTime(path);
                 if (_modifiedFrom.HasValue && modified.Date < _modifiedFrom.Value.Date) continue;
                 if (_modifiedTo.HasValue && modified.Date > _modifiedTo.Value.Date) continue;
-                _files.Add(new FileEntry(name, path, new FileInfo(path).Length));
+                _files.Add(new FolderWalkerFileEntry(name, path, new FileInfo(path).Length));
             }
 
             _files.Sort((a, b) => StringComparer.OrdinalIgnoreCase.Compare(a.Name, b.Name));
@@ -1905,5 +1905,5 @@
 
     private sealed record FolderLocation(string Name, string Path);
     private sealed record FolderEntry(string Name, string Path, bool IsNested);
-    private sealed record FileEntry(string Name, string Path, long Size);
+    private sealed record FolderWalkerFileEntry(string Name, string Path, long Size);
 }
