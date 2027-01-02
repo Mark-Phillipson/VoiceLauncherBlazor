@@ -12,7 +12,7 @@ public partial class App : Application
 		return new Window(new MainPage())
 		{
 			Title = "Voice Admin Hybrid",
-			Height = 84
+			Height = 100
 		};
 	}
 }
