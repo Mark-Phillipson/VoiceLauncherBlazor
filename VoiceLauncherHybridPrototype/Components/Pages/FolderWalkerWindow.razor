@@ -14,12 +14,34 @@
 
 <CascadingBlazoredModal>
     <BlazoredToasts Position="ToastPosition.BottomRight" Timeout="5" ShowProgressBar="true" />
-    <FolderWalkerErrorBoundary
-        StartingLocationsRequested="OpenStartingLocations"
-        CurrentLocationChanged="UpdateCurrentLocation" />
+    @if (IsSelectingForSpeechSearch)
+    {
+        <FolderWalkerErrorBoundary
+            SearchFilesRequested="SelectFolderForSpeechSearch"
+            StartingLocationsRequested="OpenStartingLocations"
+            CurrentLocationChanged="UpdateCurrentLocation" />
+    }
+    else
+    {
+        <FolderWalkerErrorBoundary
+            StartingLocationsRequested="OpenStartingLocations"
+            CurrentLocationChanged="UpdateCurrentLocation" />
+    }
 </CascadingBlazoredModal>
 
 @code {
+    [SupplyParameterFromQuery(Name = "returnTo")]
+    public string? ReturnTo { get; set; }
+
+    private bool IsSelectingForSpeechSearch =>
+        string.Equals(ReturnTo, "speech-file-search", StringComparison.OrdinalIgnoreCase);
+
+    private Task SelectFolderForSpeechSearch(string path)
+    {
+        Navigation.NavigateTo($"/speech-file-search?root={Uri.EscapeDataString(path)}");
+        return Task.CompletedTask;
+    }
+
     private double _previousWidth;
     private double _previousHeight;
     private bool _hasPreviousSize;
@@ -42,7 +64,7 @@
     private Task ReturnToToolbar()
     {
         RestoreWindowSize();
-        Navigation.NavigateTo("/");
+        Navigation.NavigateTo(IsSelectingForSpeechSearch ? "/speech-file-search" : "/");
         return Task.CompletedTask;
     }
 
