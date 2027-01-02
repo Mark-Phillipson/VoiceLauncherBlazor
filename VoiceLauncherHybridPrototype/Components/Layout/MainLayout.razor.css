@@ -1,0 +1,11 @@
+.home-shell {
+    height: 100vh;
+    min-height: 0;
+    width: 100%;
+    overflow: hidden;
+}
+
+.standalone-screen {
+    min-height: 100vh;
+    width: 100%;
+}

@@ -1,23 +1,24 @@
 @using RazorClassLibrary.Models
 @using System
 @using System.Linq
-@using System.Threading
 @using System.Threading.Tasks
 @inject IJSRuntime JSRuntime
 @namespace RazorClassLibrary.Components
-@implements IDisposable
 
-<div class="modal fade" tabindex="-1" role="dialog" id="selectionModal" aria-modal="true" aria-labelledby="selectionModalTitle">
+@if (_isVisible)
+{
+<div class="modal fade show d-block" tabindex="-1" role="dialog" id="selectionModal" aria-modal="true" aria-labelledby="selectionModalTitle" style="background:rgba(0,0,0,.55)">
     <div class="modal-dialog modal-dialog-centered modal-lg" role="document">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title" id="selectionModalTitle">@Title</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close" @onclick="HideAsync" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <div class="mb-3">
                     <div class="d-flex gap-2">
-                        <DebounceInput Id="selectionFilterInput" Value="@FilterText" ResetVersion="@_filterResetVersion" DebounceMilliseconds="550" OnDebounced="OnFilterDebounced" Placeholder="Filter..." AriaLabel="Filter items" CssClass="form-control selection-filter" />
+                        <DebounceInput @ref="_filterInput" Id="selectionFilterInput" Value="@FilterText" ResetVersion="@_filterResetVersion" PreserveLocalValue="true" ManualCommit="true" OnDebounced="OnFilterApplied" Placeholder="Filter..." AriaLabel="Filter items" CssClass="form-control selection-filter" />
+                        <button type="button" class="btn btn-primary" accesskey="a" title="Apply filter (Alt+A)" @onclick="ApplyFilter">Apply <kbd>A</kbd></button>
                         <button type="button" class="btn btn-outline-secondary" title="Clear filter" @onclick="ClearFilter">Clear</button>
                     </div>
                 </div>
@@ -44,11 +45,12 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-secondary" @onclick="HideAsync">Close</button>
             </div>
         </div>
     </div>
 </div>
+}
 
 @code {
     [Parameter] public string Title { get; set; } = "Select";
@@ -56,12 +58,12 @@
     [Parameter] public EventCallback<SelectionItem> OnSelected { get; set; }
 
     private IJSObjectReference? _module;
+    private DebounceInput? _filterInput;
+    private bool _focusFilterAfterRender;
+    private bool _focusFirstResultAfterRender;
     private string FilterText { get; set; } = string.Empty;
-    private string _latestInputValue = string.Empty;
-    private int _inputRevision;
     private int _filterResetVersion;
-    private bool _disposedForSelection;
-    private CancellationTokenSource? _autoSelectCts;
+    private bool _isVisible;
     private List<SelectionItem> FilteredItems { get; set; } = new();
     // Keep track of the previous Items reference so we can clear filter when switching item sets
     private List<SelectionItem>? _previousItemsReference;
@@ -94,62 +96,27 @@
         }
     }
 
-    private Task OnFilterDebounced(string value)
+    private async Task OnFilterApplied(string value)
     {
-        // The input component keeps keystrokes local. Only a stable, debounced
-        // value reaches this component, avoiding a parent render for every character.
-        var stableValue = value ?? string.Empty;
-        _latestInputValue = stableValue;
-        _inputRevision++;
-        CancelPendingAutoSelection();
-        FilterText = stableValue;
+        FilterText = value ?? string.Empty;
         UpdateFilteredItems();
 
-        if (FilteredItems.Count != 1)
+        // Preserve the fast path: once the user explicitly applies the filter,
+        // automatically select the only matching item and close the modal.
+        if (FilteredItems.Count == 1)
         {
-            CancelPendingAutoSelection();
-            return Task.CompletedTask;
+            await SelectItem(FilteredItems[0]);
         }
-
-        var only = FilteredItems[0];
-        var revisionAtDebounce = _inputRevision;
-        CancelPendingAutoSelection();
-        _autoSelectCts = new CancellationTokenSource();
-
-        // Keep the debounce input event free while waiting for remaining dictated characters.
-        _ = TryAutoSelectAsync(only, stableValue, revisionAtDebounce, _autoSelectCts.Token);
-        return Task.CompletedTask;
-    }
-
-    private async Task TryAutoSelectAsync(SelectionItem item, string value, int revisionAtDebounce, CancellationToken cancellationToken)
-    {
-        try
+        else if (FilteredItems.Count > 1)
         {
-            // Require a further 1.2 seconds of silence after debounce before auto-selecting.
-            await Task.Delay(1200, cancellationToken);
-
-            if (!_disposedForSelection &&
-                !cancellationToken.IsCancellationRequested &&
-                revisionAtDebounce == _inputRevision &&
-                string.Equals(_latestInputValue, value, StringComparison.Ordinal) &&
-                string.Equals(FilterText, value, StringComparison.Ordinal) &&
-                FilteredItems.Count == 1 &&
-                FilteredItems[0].Id == item.Id)
-            {
-                await SelectItem(item);
-            }
-        }
-        catch (OperationCanceledException)
-        {
-            // New input, reset, or disposal invalidated this pending selection.
+            // Wait until the updated result buttons have rendered before moving focus.
+            _focusFirstResultAfterRender = true;
         }
     }
 
-    private void CancelPendingAutoSelection()
+    private Task ApplyFilter()
     {
-        _autoSelectCts?.Cancel();
-        _autoSelectCts?.Dispose();
-        _autoSelectCts = null;
+        return _filterInput?.CommitAsync() ?? Task.CompletedTask;
     }
 
     private async Task OnKeyPress(KeyboardEventArgs e, SelectionItem item)
@@ -163,9 +130,6 @@
     private async Task ClearFilter()
     {
         FilterText = string.Empty;
-        _latestInputValue = string.Empty;
-        _inputRevision++;
-        CancelPendingAutoSelection();
         _filterResetVersion++;
         UpdateFilteredItems();
         // After clearing, focus and select the filter input
@@ -185,55 +149,66 @@
         catch { }
     }
 
-    public async Task ShowAsync()
+    public Task ShowAsync()
     {
-    // reset filter each time modal opens
-    // Ensure we clear the filter when the Items source changed (switching filter type)
-    if (!ReferenceEquals(Items, _previousItemsReference))
-    {
-        FilterText = string.Empty;
-        _latestInputValue = string.Empty;
-        _inputRevision++;
-        CancelPendingAutoSelection();
-        _filterResetVersion++;
-        _previousItemsReference = Items;
-    }
-    UpdateFilteredItems();
-    StateHasChanged();
-        try
-        {
-            if (_module == null)
-            {
-                _module = await JSRuntime.InvokeAsyncSafe<IJSObjectReference>("import", "./_content/RazorClassLibrary/selectionModalInterop.js");
-            }
-            if (_module != null &&
-                await _module.InvokeVoidAsyncSafe("showModal", "#selectionModal"))
-            {
-                return;
-            }
-        }
-        catch { }
+        _isVisible = true;
+        _focusFilterAfterRender = true;
 
-        await JSRuntime.InvokeVoidAsyncSafe("bootstrapInterop.showModal", "#selectionModal");
+        // Reset the filter when the modal opens or the item source changes.
+        if (!ReferenceEquals(Items, _previousItemsReference))
+        {
+            FilterText = string.Empty;
+            _filterResetVersion++;
+            _previousItemsReference = Items;
+        }
+
+        UpdateFilteredItems();
+        StateHasChanged();
+        return Task.CompletedTask;
     }
 
-    public async Task HideAsync()
+    public Task HideAsync()
     {
-        try
-        {
-            if (_module == null)
-            {
-                _module = await JSRuntime.InvokeAsyncSafe<IJSObjectReference>("import", "./_content/RazorClassLibrary/selectionModalInterop.js");
-            }
-            if (_module != null &&
-                await _module.InvokeVoidAsyncSafe("hideModal", "#selectionModal"))
-            {
-                return;
-            }
-        }
-        catch { }
+        _isVisible = false;
+        return InvokeAsync(StateHasChanged);
+    }
 
-        await JSRuntime.InvokeVoidAsyncSafe("bootstrapInterop.hideModal", "#selectionModal");
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // The input does not exist until the visible modal has rendered.
+        // Focus it here rather than from ShowAsync, which runs before that render.
+        if (_isVisible && _focusFilterAfterRender && _filterInput != null)
+        {
+            _focusFilterAfterRender = false;
+            await _filterInput.FocusAsync();
+        }
+
+        if (_isVisible && _focusFirstResultAfterRender)
+        {
+            _focusFirstResultAfterRender = false;
+
+            try
+            {
+                if (_module == null)
+                {
+                    _module = await JSRuntime.InvokeAsyncSafe<IJSObjectReference>(
+                        "import",
+                        "./_content/RazorClassLibrary/selectionModalInterop.js");
+                }
+
+                if (_module != null)
+                {
+                    await _module.InvokeVoidAsyncSafe(
+                        "focusElement",
+                        "#selectionModal .selection-card",
+                        0,
+                        false);
+                }
+            }
+            catch { }
+        }
+
+        await base.OnAfterRenderAsync(firstRender);
     }
 
     // Ensure we populate the filtered list whenever parameters change
@@ -246,10 +221,4 @@
         base.OnParametersSet();
     }
 
-    public void Dispose()
-    {
-        _disposedForSelection = true;
-        _inputRevision++;
-        CancelPendingAutoSelection();
-    }
 }

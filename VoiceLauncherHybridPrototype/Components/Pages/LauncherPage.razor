@@ -1,0 +1,21 @@
+@page "/launcher"
+@using Blazored.Modal
+@using Blazored.Toast
+@using Blazored.Toast.Configuration
+@using DataAccessLibrary.Services
+@using RazorClassLibrary.Pages
+@inject CategoryService Categories
+<PageTitle>Launcher</PageTitle>
+<CascadingBlazoredModal>
+    <BlazoredToasts Position="ToastPosition.BottomRight" Timeout="5" ShowProgressBar="true" />
+    <div class="container-fluid py-3"><LauncherTable CategoryId="@categoryId" RunningInBlazorHybrid="true" LaunchSingleMatchOnSearchBlur="false" IsActive="true" /></div>
+</CascadingBlazoredModal>
+@code {
+    private int categoryId;
+    protected override async Task OnInitializedAsync()
+    {
+        var category = await Categories.GetCategoryAsync("Code Projects", "Launch Applications");
+        categoryId = category?.Id ?? 0;
+    }
+}
+

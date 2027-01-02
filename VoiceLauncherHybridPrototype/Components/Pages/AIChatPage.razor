@@ -1,0 +1,24 @@
+@page "/ai-chat"
+@using RazorClassLibrary.Pages
+@using Blazored.Toast
+@using Blazored.Toast.Configuration
+<PageTitle>AI Chat</PageTitle>
+<BlazoredToasts Position="ToastPosition.BottomRight" Timeout="5" ShowProgressBar="true" />
+<DiagnosticErrorBoundary @ref="chatBoundary">
+    <ChildContent>
+        <div class="container-fluid py-3"><AIChatComponent RunningInBlazorHybrid="true" IsActive="true" /></div>
+    </ChildContent>
+    <ErrorContent Context="exception">
+        <section class="container-fluid py-3" role="alert">
+            <h1 class="h3 text-danger">AI Chat failed to load</h1>
+            <p>Copy or share this exception so we can diagnose the problem.</p>
+            <pre class="border rounded bg-light text-dark p-3" style="white-space:pre-wrap;overflow-wrap:anywhere">@exception.ToString()</pre>
+            <button class="btn btn-primary" @onclick="Recover">Retry AI Chat</button>
+        </section>
+    </ErrorContent>
+</DiagnosticErrorBoundary>
+@code {
+    private ErrorBoundary? chatBoundary;
+    private void Recover() => chatBoundary?.Recover();
+}
+

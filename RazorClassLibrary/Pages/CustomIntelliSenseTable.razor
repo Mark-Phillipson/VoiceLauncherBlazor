@@ -5,7 +5,7 @@
     @if (RunningInBlazorHybrid)
     {
         <div class="col-12 d-flex justify-content-end mb-1">
-            <button type="button" class="btn btn-sm btn-outline-secondary" accesskey="@(IsActive ? "m" : null)"
+            <button type="button" class="btn btn-sm btn-outline-secondary" accesskey="@(IsActive && !_isAddEditModalOpen ? "m" : null)"
                     aria-keyshortcuts="Alt+M"
                     title="@(_compactView ? "Switch to full view (Alt+M)" : "Switch to compact view (Alt+M)")"
                     @onclick="ToggleCompactView">
@@ -23,7 +23,7 @@
                             <label for="LanguageInput" class="form-label mb-1">Language <small class="text-muted"><kbd>L</kbd></small></label>
                             @if (RunningInBlazorHybrid)
                             {
-                                <button id="LanguageInput" type="button" accesskey="@(IsActive ? "l" : null)"
+                                <button id="LanguageInput" type="button" accesskey="@(IsActive && !_isAddEditModalOpen ? "l" : null)"
                                         aria-keyshortcuts="Alt+L" title="Alt+L: Select Language"
                                         class="form-control form-control-sm text-start text-truncate"
                                         @onclick="ShowLanguageFilterAsync">
@@ -33,7 +33,7 @@
                             }
                             else
                             {
-                                <input id="LanguageInput" accesskey="@(IsActive ? "l" : null)" aria-keyshortcuts="Alt+L"
+                                <input id="LanguageInput" accesskey="@(IsActive && !_isAddEditModalOpen ? "l" : null)" aria-keyshortcuts="Alt+L"
                                        title="Alt+L: Focus Language" class="form-control form-control-sm"
                                        placeholder="Type language name" @bind="LanguageQuery" />
                             }
@@ -43,7 +43,7 @@
                             <label for="CategoryInput" class="form-label mb-1">Category <small class="text-muted"><kbd>G</kbd></small></label>
                             @if (RunningInBlazorHybrid)
                             {
-                                <button id="CategoryInput" type="button" accesskey="@(IsActive ? "g" : null)"
+                                <button id="CategoryInput" type="button" accesskey="@(IsActive && !_isAddEditModalOpen ? "g" : null)"
                                         aria-keyshortcuts="Alt+G" title="Alt+G: Select Category"
                                         class="form-control form-control-sm text-start text-truncate"
                                         @onclick="ShowCategoryFilterAsync">
@@ -53,7 +53,7 @@
                             }
                             else
                             {
-                                <input id="CategoryInput" accesskey="@(IsActive ? "g" : null)" aria-keyshortcuts="Alt+G"
+                                <input id="CategoryInput" accesskey="@(IsActive && !_isAddEditModalOpen ? "g" : null)" aria-keyshortcuts="Alt+G"
                                        title="Alt+G: Focus Category" class="form-control form-control-sm"
                                        placeholder="Type category name" @bind="CategoryQuery" />
                             }
@@ -69,19 +69,19 @@
                             class="text-muted"><kbd>I</kbd></small></label>
                             <div class="input-group w-100"
                                  style="display:flex; width:100%; flex-wrap:nowrap; white-space:nowrap; gap:8px;">
-                                <DebounceInput Accesskey="@(IsActive ? "i" : null)" Id="SearchInput"
+                                <DebounceInput Accesskey="@(IsActive && !_isAddEditModalOpen ? "i" : null)" Id="SearchInput"
                                                Value="@SearchInputText" ValueChanged="OnSearchInputTextChanged"
                                                DebounceMilliseconds="350" Placeholder="Filter"
                                                AriaLabel="Filter snippets" CssClass="form-control form-control-sm"
                                                />
                                 <button id="btnApplyFilterCustomIntelliSense" class="btn btn-outline-primary" type="button"
-                                        accesskey="@(IsActive ? "a" : null)" title="Apply Filter (Alt+A)" aria-label="Apply Filter (Alt+A)"
+                                        accesskey="@(IsActive && !_isAddEditModalOpen ? "a" : null)" title="Apply Filter (Alt+A)" aria-label="Apply Filter (Alt+A)"
                                         @onclick="ApplyFilterButton" style="flex:0 0 auto;">
                                     <i class="fas fa-filter" aria-hidden="true"></i>
                                     <span class="ms-1"><kbd>A</kbd>pply</span>
                                 </button>
                                 <button id="btnResetFilterCustomIntelliSense" class="btn btn-outline-secondary" type="button"
-                                        accesskey="@(IsActive ? "r" : null)" title="Reset filter (Alt+R)" aria-label="Reset filter (Alt+R)"
+                                        accesskey="@(IsActive && !_isAddEditModalOpen ? "r" : null)" title="Reset filter (Alt+R)" aria-label="Reset filter (Alt+R)"
                                         @onclick="ResetFilter"
                                         style="flex:0 0 auto; min-width:38px; padding-left:0.5rem; padding-right:0.5rem;">
                                     <i class="fas fa-redo" aria-hidden="true"></i>
@@ -132,7 +132,7 @@
                                     @if (!_compactView)
                                     {
                                 <th>
-                                        <button accesskey="@(IsActive ? "0" : null)" @onclick="AddNewCustomIntelliSense"
+                                        <button accesskey="@(IsActive && !_isAddEditModalOpen ? "0" : null)" @onclick="AddNewCustomIntelliSense"
                                                 class="btn btn-outline-success text-success " title="Add new (Alt+0)">
                                             <i class="bi bi-plus"></i>
                                         </button>
@@ -159,7 +159,7 @@
                                 }
                                 <tr>
                                     <td>
-                                        <button accesskey="@(IsActive ? shortcutValue.ToString() : null)"
+                                        <button accesskey="@(IsActive && !_isAddEditModalOpen ? shortcutValue.ToString() : null)"
                                                 title="@GetSnippetTooltip(customIntelliSense, currentCategory?.Sensitive == true)"
                                                 style='width:100%; display:flex; justify-content:space-between; align-items:center;'
                                                 class="btn btn-outline-primary" type="button"
@@ -224,15 +224,18 @@
                                             </div>
                                         }
                                     </td>
-                                    }    
+                                    }
                                     @if (!_compactView)
                                     {
                                         <td class="" style='min-width:80px'>
                                             <div class="btn-group">
-                                                <button title="Copy and switch and paste" class="btn btn-outline-info btn-sm"
-                                                        @onclick="@(() => CopyAndPasteAsync(customIntelliSense.Id))">
-                                                    <i class="bi bi-clipboard"></i>
-                                                </button>
+                                                @if (System.OperatingSystem.IsWindows())
+                                                {
+                                                    <button title="Copy and switch and paste" class="btn btn-outline-info btn-sm"
+                                                            @onclick="@(() => CopyAndPasteAsync(customIntelliSense.Id))">
+                                                        <i class="bi bi-clipboard"></i>
+                                                    </button>
+                                                }
                                                 <button class="btn btn-outline-warning btn-sm"
                                                         @onclick="@(() => EditCustomIntelliSense(customIntelliSense.Id))">
                                                     <i class="bi bi-pencil"></i>
@@ -254,7 +257,7 @@
                     {
                         <div class="d-flex justify-content-between align-items-center mt-3">
                             <div>
-                                <button accesskey="@(IsActive ? "p" : null)" class="btn btn-outline-success" type="button"
+                                <button accesskey="@(IsActive && !_isAddEditModalOpen ? "p" : null)" class="btn btn-outline-success" type="button"
                                         disabled="@_isLoading" @onclick="@( ( ) => PreviousPageAsync(  ) )">
                                     @if (_isLoading)
                                     {
@@ -262,7 +265,7 @@
                                     }
                                     <kbd>P</kbd>revious Page
                                 </button>
-                                <button accesskey="@(IsActive ? "n" : null)" class="btn btn-outline-success ms-2" type="button"
+                                <button accesskey="@(IsActive && !_isAddEditModalOpen ? "n" : null)" class="btn btn-outline-success ms-2" type="button"
                                         disabled="@_isLoading" @onclick="@( ( ) => NextPageAsync(  ) )">
                                     @if (_isLoading)
                                     {

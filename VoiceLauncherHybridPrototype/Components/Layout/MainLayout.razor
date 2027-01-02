@@ -1,0 +1,66 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+@inject NavigationManager Navigation
+
+@if (IsStandaloneScreen)
+{
+    <main class="standalone-screen">
+        @Body
+    </main>
+}
+else
+{
+    <div class="home-shell">
+        <NavMenu />
+    </div>
+}
+
+@code {
+    private bool IsStandaloneScreen =>
+        new Uri(Navigation.Uri).AbsolutePath.TrimEnd('/') is var path && path.Length > 0;
+
+    protected override void OnInitialized()
+    {
+        Navigation.LocationChanged += HandleLocationChanged;
+        UpdateWindowTitle(Navigation.Uri);
+    }
+
+    private void HandleLocationChanged(object? sender, LocationChangedEventArgs args)
+    {
+        UpdateWindowTitle(args.Location);
+    }
+
+    private static void UpdateWindowTitle(string location)
+    {
+        if (!Uri.TryCreate(location, UriKind.Absolute, out var uri))
+        {
+            return;
+        }
+
+        var route = uri.AbsolutePath.Trim('/').ToLowerInvariant();
+        var title = route switch
+        {
+            "calculator" => "Calculator",
+            "ai-chat" => "AI Chat",
+            "speech-file-search" => "Speech File Search",
+            "global-search" => "Global Search",
+            "display-search" => "Display Search",
+            "folder-walker" => "Folder Walker",
+            "talon-search" => "Talon Search",
+            "snippets" => "Snippets",
+            "launcher" => "Launcher",
+            _ => string.IsNullOrEmpty(route) ? "Voice Admin Hybrid" : "Voice Admin Hybrid"
+        };
+
+        var window = Microsoft.Maui.Controls.Application.Current?.Windows.LastOrDefault();
+        if (window is not null)
+        {
+            window.Title = title;
+        }
+    }
+
+    public void Dispose()
+    {
+        Navigation.LocationChanged -= HandleLocationChanged;
+    }
+}

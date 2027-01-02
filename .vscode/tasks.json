@@ -1,60 +1,63 @@
 {
-	"version": "2.0.0",
-	"tasks": [
-		{
-			"type": "shell",
-			"command": "dotnet watch --project VoiceAdmin/VoiceAdmin.csproj --urls http://localhost:5008",
-			"group": "build",
-			"problemMatcher": [],
-			"label": "dotnet: watch VoiceAdmin (http://localhost:5008)"
-		},
-		{
-			"label": "Check App Running On Port 7264",
-			"type": "shell",
-			"command": "powershell.exe -ExecutionPolicy Bypass -File \"${workspaceFolder}/.vscode/check-port.ps1\" -PortNumber 7264",
-			"problemMatcher": [],
-			"presentation": {
-				"reveal": "silent",
-				"panel": "shared",
-				"clear": true
-			}
-		},
-		{
-			"label": "Build and Run WinFormsApp (Debug)",
-			"type": "shell",
-			"command": "dotnet build --configuration Debug && dotnet run --project WinFormsApp/WinFormsApp.csproj --configuration Debug",
-			"isBackground": false,
-			"problemMatcher": [],
-			"group": "build"
-		},
-		{
-			"label": "Stop WinFormsApp",
-			"type": "shell",
-			"command": "powershell.exe -ExecutionPolicy Bypass -File \"${workspaceFolder}/stop-winformsapp.ps1\"",
-			"problemMatcher": [],
-			"presentation": {
-				"reveal": "silent",
-				"panel": "shared",
-				"clear": true
-			}
-		},
-		{
-			"label": "Build WinFormsApp (Release)",
-			"type": "shell",
-			"command": "dotnet build --configuration Release",
-			"dependsOn": "Stop WinFormsApp",
-			"dependsOrder": "sequence",
-			"isBackground": false,
-			"problemMatcher": [],
-			"group": "build"
-		},
-		{
-    "label": "Restart Hybrid Prototype (Debug)",
-    "type": "shell",
-    "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"${workspaceFolder}/VoiceLauncherHybridPrototype/restart-prototype.ps1\"",
-    "problemMatcher": [],
-    "isBackground": false,
-    "group": "build"
-}
-	]
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "type": "shell",
+      "command": "dotnet watch --project VoiceAdmin/VoiceAdmin.csproj --urls http://localhost:5008",
+      "group": "build",
+      "problemMatcher": [],
+      "label": "dotnet: watch VoiceAdmin (http://localhost:5008)"
+    },
+    {
+      "label": "Check App Running On Port 7264",
+      "type": "shell",
+      "command": "powershell.exe -ExecutionPolicy Bypass -File \"${workspaceFolder}/.vscode/check-port.ps1\" -PortNumber 7264",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "silent",
+        "panel": "shared",
+        "clear": true
+      }
+    },
+    {
+      "label": "Build and Run WinFormsApp (Debug)",
+      "type": "shell",
+      "command": "dotnet build --configuration Debug && dotnet run --project WinFormsApp/WinFormsApp.csproj --configuration Debug",
+      "isBackground": false,
+      "problemMatcher": [],
+      "group": "build"
+    },
+    {
+      "label": "Stop WinFormsApp",
+      "type": "shell",
+      "command": "powershell.exe -ExecutionPolicy Bypass -File \"${workspaceFolder}/stop-winformsapp.ps1\"",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "silent",
+        "panel": "shared",
+        "clear": true
+      }
+    },
+    {
+      "label": "Build WinFormsApp (Release)",
+      "type": "shell",
+      "command": "dotnet build --configuration Release",
+      "dependsOn": "Stop WinFormsApp",
+      "dependsOrder": "sequence",
+      "isBackground": false,
+      "problemMatcher": [],
+      "group": "build"
+    },
+    {
+      "label": "Restart MAUI hybrid prototype (Windows)",
+      "type": "shell",
+      "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"${workspaceFolder}/VoiceLauncherHybridPrototype/restart-prototype.ps1\"",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true
+      }
+    }
+  ]
 }

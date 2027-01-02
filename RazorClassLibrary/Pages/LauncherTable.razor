@@ -1,4 +1,4 @@
-﻿@page "/launcherstable/{CategoryID:int}"
+@page "/launcherstable/{CategoryID:int}"
 @using RazorClassLibrary.Components
 <PageTitle>Launchers</PageTitle>
 @if (RunningInBlazorHybrid)
@@ -163,13 +163,13 @@ else
             {
                 <div class="card m-1">
                     <a title="Launch Application or Website" accesskey="@currentLetter" class="btn btn-outline-success"
-                        target="_blank" href="@launcher.CommandLine">
+                        target="_blank" href="@launcher.CommandLine" @onclick="() => RunningInBlazorHybrid ? ProcessLaunching(launcher.Id) : Task.CompletedTask" @onclick:preventDefault="RunningInBlazorHybrid">
                         @if (launcher.Icon != null && launcher.Icon.Length > 0)
                         {
                             var iconSrc = launcher.Icon.StartsWith("http", StringComparison.OrdinalIgnoreCase)
                             ? launcher.Icon
                             : $"/images/{launcher.Icon}";
-                            <img alt='Icon' src='@iconSrc' class="mb-2" style="width: 100%; height: 100%;" />
+                            <img alt='Icon' src='@iconSrc' class="mb-2" style="width: 100%; height: auto; max-height: 100px; object-fit: contain;" />
                         }
                         else
                         {
@@ -261,3 +261,4 @@ else
 
 
 <SelectionModal @ref="_selectionModal" Title="Select Launcher Category" Items="@_categorySelectionItems" OnSelected="OnCategoryFilterItemSelected" />
+

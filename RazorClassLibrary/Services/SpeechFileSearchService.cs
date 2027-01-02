@@ -1,0 +1,116 @@
+using System.Security;
+
+namespace RazorClassLibrary.Services;
+
+/// <summary>
+/// Searches for files by name in a selected folder, optionally including subfolders.
+/// Inaccessible directories are skipped so one protected folder does not stop the search.
+/// </summary>
+public sealed class SpeechFileSearchService
+{
+    public Task<FileSearchResult> SearchAsync(
+        string rootPath,
+        string searchText,
+        bool includeSubfolders,
+        bool sortAlphabetically,
+        bool sortByModifiedDate,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(rootPath);
+
+        if (!Directory.Exists(rootPath))
+            throw new DirectoryNotFoundException($"The selected folder does not exist: {rootPath}");
+
+        return Task.Run(
+            () => Search(rootPath, searchText?.Trim() ?? string.Empty, includeSubfolders, sortAlphabetically, sortByModifiedDate, cancellationToken),
+            cancellationToken);
+    }
+
+    private static FileSearchResult Search(
+        string rootPath,
+        string searchText,
+        bool includeSubfolders,
+        bool sortAlphabetically,
+        bool sortByModifiedDate,
+        CancellationToken cancellationToken)
+    {
+        var matches = new List<FileSearchMatch>();
+        var pendingFolders = new Stack<string>();
+        var skippedFolderCount = 0;
+        pendingFolders.Push(rootPath);
+
+        while (pendingFolders.Count > 0)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var currentPath = pendingFolders.Pop();
+
+            try
+            {
+                foreach (var filePath in Directory.EnumerateFiles(currentPath))
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    try
+                    {
+                        var fileName = Path.GetFileName(filePath);
+                        if (!fileName.Contains(searchText, StringComparison.OrdinalIgnoreCase))
+                            continue;
+
+                        matches.Add(new FileSearchMatch(filePath, File.GetLastWriteTimeUtc(filePath), new FileInfo(filePath).Length));
+                    }
+                    catch (Exception exception) when (IsFileSystemAccessException(exception))
+                    {
+                        skippedFolderCount++;
+                    }
+                }
+            }
+            catch (Exception exception) when (IsFileSystemAccessException(exception))
+            {
+                skippedFolderCount++;
+            }
+
+            if (!includeSubfolders)
+                continue;
+
+            try
+            {
+                foreach (var childPath in Directory.EnumerateDirectories(currentPath))
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    try
+                    {
+                        var attributes = File.GetAttributes(childPath);
+                        if ((attributes & FileAttributes.ReparsePoint) == 0)
+                            pendingFolders.Push(childPath);
+                    }
+                    catch (Exception exception) when (IsFileSystemAccessException(exception))
+                    {
+                        skippedFolderCount++;
+                    }
+                }
+            }
+            catch (Exception exception) when (IsFileSystemAccessException(exception))
+            {
+                skippedFolderCount++;
+            }
+        }
+
+        IEnumerable<FileSearchMatch> orderedMatches;
+        if (sortByModifiedDate && sortAlphabetically)
+            orderedMatches = matches.OrderByDescending(match => match.LastModifiedUtc).ThenBy(match => Path.GetFileName(match.FullPath), StringComparer.OrdinalIgnoreCase);
+        else if (sortByModifiedDate)
+            orderedMatches = matches.OrderByDescending(match => match.LastModifiedUtc);
+        else if (sortAlphabetically)
+            orderedMatches = matches.OrderBy(match => Path.GetFileName(match.FullPath), StringComparer.OrdinalIgnoreCase);
+        else
+            orderedMatches = matches;
+
+        return new FileSearchResult(orderedMatches.ToArray(), skippedFolderCount, matches.Count);
+    }
+
+    private static bool IsFileSystemAccessException(Exception exception) =>
+        exception is UnauthorizedAccessException or IOException or SecurityException;
+}
+
+public sealed record FileSearchMatch(string FullPath, DateTime LastModifiedUtc, long SizeBytes);
+
+public sealed record FileSearchResult(IReadOnlyList<FileSearchMatch> Files, int SkippedFolderCount, int TotalMatchCount);

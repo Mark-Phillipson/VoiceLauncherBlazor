@@ -1,0 +1,1 @@
+<ContentPage xmlns:local="clr-namespace:VoiceLauncherHybridPrototype" x:Class="VoiceLauncherHybridPrototype.MainPage"><BlazorWebView x:Name="blazorWebView" HostPage="wwwroot/index.html" /></ContentPage>

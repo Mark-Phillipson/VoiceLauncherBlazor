@@ -3,17 +3,35 @@
 
 @* <input autocomplete="@Autocomplete" accesskey="@Accesskey" id="@Id" class="@CssClass" type="text" placeholder="@Placeholder" value="@CurrentValue" @oninput="OnInput" @onkeydown="OnKeyDown" aria-label="@AriaLabel" /> *@
 
-<input
-    @ref="_inputElement"
-    autocomplete="off"
-    autofocus="@AutoFocus"
-    accesskey="@Accesskey"
-    id="@Id"
-    class="@CssClass"
-    type="text"
-    placeholder="@Placeholder"
-    @oninput="OnInput"
-    @onkeydown="OnKeyDown"
-    @onblur="OnBlur"
-    aria-label="@AriaLabel"
-    value="@CurrentValue" />
+@if (ManualCommit)
+{
+    @* Leave dictation input events in the browser; read the complete value only on commit. *@
+    <input
+        @ref="_inputElement"
+        autocomplete="off"
+        autofocus="@AutoFocus"
+        accesskey="@Accesskey"
+        id="@Id"
+        class="@CssClass"
+        type="text"
+        placeholder="@Placeholder"
+        aria-label="@AriaLabel"
+        value="@CurrentValue" />
+}
+else
+{
+    <input
+        @ref="_inputElement"
+        autocomplete="off"
+        autofocus="@AutoFocus"
+        accesskey="@Accesskey"
+        id="@Id"
+        class="@CssClass"
+        type="text"
+        placeholder="@Placeholder"
+        @oninput="OnInput"
+        @onkeydown="OnKeyDown"
+        @onblur="OnBlur"
+        aria-label="@AriaLabel"
+        value="@CurrentValue" />
+}

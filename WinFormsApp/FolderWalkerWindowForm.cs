@@ -13,6 +13,8 @@ using System.Runtime.Versioning;
 using System.Windows.Forms;
 using VoiceLauncher.Repositories;
 using VoiceLauncher.Services;
+using RazorClassLibrary.Components;
+using RazorClassLibrary.Services;
 
 namespace WinFormsApp;
 
@@ -50,6 +52,7 @@ internal sealed class FolderWalkerWindowForm : Form
         services.AddScoped<ICustomIntelliSenseRepository, CustomIntelliSenseRepository>();
         services.AddScoped<ICustomIntelliSenseDataService, CustomIntelliSenseDataService>();
         services.AddSingleton(FolderWalkerService.Shared);
+        services.AddSingleton<IFolderWalkerPlatformService, WindowsFolderWalkerPlatformService>();
         services.AddWindowsFormsBlazorWebView();
 #if DEBUG
         services.AddBlazorWebViewDeveloperTools();
@@ -62,7 +65,7 @@ internal sealed class FolderWalkerWindowForm : Form
             HostPage = Path.Combine("wwwroot", "index.html")
         };
         _blazorWebView.Services = _serviceProvider;
-        _blazorWebView.RootComponents.Add<FolderWalkerErrorBoundary>(
+        _blazorWebView.RootComponents.Add<RazorClassLibrary.Components.FolderWalkerErrorBoundary>(
             "#app",
             new Dictionary<string, object?>
             {
