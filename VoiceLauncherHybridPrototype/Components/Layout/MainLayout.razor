@@ -52,7 +52,7 @@ else
             _ => string.IsNullOrEmpty(route) ? "Voice Admin Hybrid" : "Voice Admin Hybrid"
         };
 
-        var window = Microsoft.Maui.Controls.Application.Current?.Windows.FirstOrDefault();
+        var window = Microsoft.Maui.Controls.Application.Current?.Windows.LastOrDefault();
         if (window is not null)
         {
             window.Title = title;
