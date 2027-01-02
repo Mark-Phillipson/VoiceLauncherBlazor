@@ -1385,7 +1385,7 @@
                 var modified = File.GetLastWriteTime(path);
                 if (_modifiedFrom.HasValue && modified.Date < _modifiedFrom.Value.Date) continue;
                 if (_modifiedTo.HasValue && modified.Date > _modifiedTo.Value.Date) continue;
-                _files.Add(new FolderWalkerFileEntry(name, path, new FileInfo(path).Length));
+                _files.Add(new FolderWalkerFileEntry(name, path, new System.IO.FileInfo(path).Length));
             }
 
             _files.Sort((a, b) => StringComparer.OrdinalIgnoreCase.Compare(a.Name, b.Name));
