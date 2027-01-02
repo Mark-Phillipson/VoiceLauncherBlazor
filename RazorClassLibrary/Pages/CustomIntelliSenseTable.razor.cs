@@ -41,6 +41,7 @@ namespace RazorClassLibrary.Pages
       [Parameter] public EventCallback<bool> CompactViewChanged { get; set; }
 
       private bool _compactView;
+      private bool _isAddEditModalOpen;
 
       private async Task ToggleCompactView()
       {
@@ -696,27 +697,37 @@ namespace RazorClassLibrary.Pages
       private async Task AddNewCustomIntelliSense()
       {
          await MaximizeApplication.InvokeAsync();
-         var parameters = new ModalParameters();
+         _isAddEditModalOpen = true;
+         await SafeStateHasChangedAsync();
 
-         parameters.Add(nameof(CategoryId), CategoryId);
-         parameters.Add(nameof(LanguageId), LanguageId);
-         parameters.Add("RunningInBlazorHybrid", RunningInBlazorHybrid);
-         var options = new ModalOptions()
+         try
          {
-            Class = "blazored-modal-custom",
-            Size = ModalSize.ExtraLarge
-         };
-
-         var formModal = Modal?.Show<CustomIntelliSenseAddEdit>("Add Custom Intelli Sense", parameters, options);
-         if (formModal != null)
-         {
-            var result = await formModal.Result;
-            if (!result.Cancelled)
+            var parameters = new ModalParameters();
+            parameters.Add(nameof(CategoryId), CategoryId);
+            parameters.Add(nameof(LanguageId), LanguageId);
+            parameters.Add("RunningInBlazorHybrid", RunningInBlazorHybrid);
+            var options = new ModalOptions()
             {
-               await InvalidateCache();
+               Class = "blazored-modal-custom",
+               Size = ModalSize.ExtraLarge
+            };
+
+            var formModal = Modal?.Show<CustomIntelliSenseAddEdit>("Add Custom Intelli Sense", parameters, options);
+            if (formModal != null)
+            {
+               var result = await formModal.Result;
+               if (!result.Cancelled)
+               {
+                  await InvalidateCache();
+               }
             }
          }
-         CustomIntelliSenseId = 0;
+         finally
+         {
+            _isAddEditModalOpen = false;
+            await SafeStateHasChangedAsync();
+            CustomIntelliSenseId = 0;
+         }
       }
       private async Task ApplyFilterButton()
       {
@@ -924,27 +935,38 @@ namespace RazorClassLibrary.Pages
          CustomIntelliSenseId = Id;
       }
 
-      private async void EditCustomIntelliSense(int Id)
+      private async Task EditCustomIntelliSense(int Id)
       {
          await MaximizeApplication.InvokeAsync();
-         var parameters = new ModalParameters();
-         parameters.Add("Id", Id);
-         parameters.Add("RunningInBlazorHybrid", RunningInBlazorHybrid);
-         var options = new ModalOptions()
+         _isAddEditModalOpen = true;
+         await SafeStateHasChangedAsync();
+
+         try
          {
-            Class = "blazored-modal-custom",
-            Size = ModalSize.ExtraLarge
-         };
-         var formModal = Modal?.Show<CustomIntelliSenseAddEdit>("Edit Custom Intelli Sense", parameters, options);
-         if (formModal != null)
-         {
-            var result = await formModal.Result;
-            if (!result.Cancelled)
+            var parameters = new ModalParameters();
+            parameters.Add("Id", Id);
+            parameters.Add("RunningInBlazorHybrid", RunningInBlazorHybrid);
+            var options = new ModalOptions()
             {
-               await InvalidateCache();
+               Class = "blazored-modal-custom",
+               Size = ModalSize.ExtraLarge
+            };
+            var formModal = Modal?.Show<CustomIntelliSenseAddEdit>("Edit Custom Intelli Sense", parameters, options);
+            if (formModal != null)
+            {
+               var result = await formModal.Result;
+               if (!result.Cancelled)
+               {
+                  await InvalidateCache();
+               }
             }
          }
-         CustomIntelliSenseId = Id;
+         finally
+         {
+            _isAddEditModalOpen = false;
+            await SafeStateHasChangedAsync();
+            CustomIntelliSenseId = Id;
+         }
       }
       private async Task CopyItemAsync(int customIntellisenseId)
       {
