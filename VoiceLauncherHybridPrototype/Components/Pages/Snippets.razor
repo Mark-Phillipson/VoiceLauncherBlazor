@@ -3,6 +3,7 @@
 @using Blazored.Toast.Configuration
 @using RazorClassLibrary.Pages
 @inject NavigationManager Navigation
+@implements IDisposable
 
 <CascadingBlazoredModal>
     <BlazoredToasts Position="ToastPosition.BottomRight" Timeout="5" ShowProgressBar="true" />
@@ -11,13 +12,95 @@
         LanguageId="0"
         RunningInBlazorHybrid="true"
         CloseApplication="ReturnToToolbar"
+        MaximizeApplication="MaximizeWindow"
+        CompactViewChanged="SetCompactView"
         IsActive="true" />
 </CascadingBlazoredModal>
 
 @code {
+    private double _previousWidth;
+    private double _previousHeight;
+    private bool _hasPreviousSize;
+
+    protected override void OnInitialized()
+    {
+        var window = GetWindow();
+        if (window is not null)
+        {
+            _previousWidth = window.Width;
+            _previousHeight = window.Height;
+            _hasPreviousSize = true;
+            SetWindowSize(425, 850);
+        }
+
+        Navigation.LocationChanged += HandleLocationChanged;
+    }
+
     private Task ReturnToToolbar()
     {
+        RestoreWindowSize();
         Navigation.NavigateTo("/");
         return Task.CompletedTask;
+    }
+
+    private Task MaximizeWindow()
+    {
+        SetWindowSize(1250, 850);
+        return Task.CompletedTask;
+    }
+
+    private Task SetCompactView(bool compact)
+    {
+        SetWindowSize(compact ? 425 : 1250, 850);
+        return Task.CompletedTask;
+    }
+
+    private void HandleLocationChanged(object? sender, LocationChangedEventArgs args)
+    {
+        if (Uri.TryCreate(args.Location, UriKind.Absolute, out var uri) &&
+            string.IsNullOrEmpty(uri.AbsolutePath.Trim('/')))
+        {
+            _ = InvokeAsync(RestoreWindowSize);
+        }
+    }
+
+    private static Microsoft.Maui.Controls.Window? GetWindow()
+    {
+        return Microsoft.Maui.Controls.Application.Current?.Windows.FirstOrDefault();
+    }
+
+    private static void SetWindowSize(double width, double height)
+    {
+        var window = GetWindow();
+        if (window is null)
+        {
+            return;
+        }
+
+        window.Width = width;
+        window.Height = height;
+    }
+
+    private void RestoreWindowSize()
+    {
+        if (!_hasPreviousSize)
+        {
+            return;
+        }
+
+        var window = GetWindow();
+        if (window is null)
+        {
+            return;
+        }
+
+        window.Width = _previousWidth;
+        window.Height = _previousHeight;
+        _hasPreviousSize = false;
+    }
+
+    public void Dispose()
+    {
+        Navigation.LocationChanged -= HandleLocationChanged;
     }
 }
