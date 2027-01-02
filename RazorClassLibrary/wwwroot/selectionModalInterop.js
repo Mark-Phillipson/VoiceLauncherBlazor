@@ -56,7 +56,6 @@ async function focusAndSelectFilter(selector) {
         if (!root) return;
         const input = root.querySelector('.selection-filter');
         if (!input) return;
-        // Focus and select all content
         input.focus();
         if (typeof input.select === 'function') {
             input.select();
@@ -114,7 +113,6 @@ async function focusElement(selector, delayMs = 0, select = false) {
 
         if (attemptFocus()) return;
 
-        // try a few times in case the element isn't yet interactive
         for (let i = 0; i < 20; i++) {
             await new Promise(r => setTimeout(r, 50));
             if (attemptFocus()) return;
@@ -129,5 +127,5 @@ window.blazorFocus = {
     focusElement: focusElement
 };
 
-export { showModal, hideModal, focusAndSelectFilter };
+export { getInputValue, showModal, hideModal, focusAndSelectFilter };
 export { focusElement };
