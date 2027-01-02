@@ -1,3 +1,13 @@
+// Read the current input value only when a manual-commit field is submitted.
+function getInputValue(input) {
+    return input ? input.value : "";
+}
+
+window.selectionModalInterop = {
+    ...(window.selectionModalInterop || {}),
+    getInputValue: getInputValue
+};
+
 function waitForBootstrap(retries = 10, delayMs = 100) {
     return new Promise((resolve, reject) => {
         let attempts = 0;
