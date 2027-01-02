@@ -36,10 +36,15 @@
         Navigation.LocationChanged += HandleLocationChanged;
     }
 
+    [SupplyParameterFromQuery(Name = "returnTo")]
+    public string? ReturnTo { get; set; }
+
     private Task ReturnToToolbar()
     {
         RestoreWindowSize();
-        Navigation.NavigateTo("/");
+        Navigation.NavigateTo(string.Equals(ReturnTo, "folder-walker", StringComparison.OrdinalIgnoreCase)
+            ? "/folder-walker"
+            : "/");
         return Task.CompletedTask;
     }
 
