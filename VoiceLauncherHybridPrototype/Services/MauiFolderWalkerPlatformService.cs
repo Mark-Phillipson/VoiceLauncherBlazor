@@ -19,7 +19,7 @@ internal sealed class MauiFolderWalkerPlatformService : IFolderWalkerPlatformSer
         Process.Start(start);
         return Task.CompletedTask;
 #else
-        throw new PlatformNotSupportedException("Opening folders in the system file browser is not available on this platform.");
+        throw new InvalidOperationException("Opening folders in the system file browser is not available on this platform.");
 #endif
     }
 
@@ -38,7 +38,7 @@ internal sealed class MauiFolderWalkerPlatformService : IFolderWalkerPlatformSer
         Process.Start(start);
         return Task.CompletedTask;
 #else
-        throw new PlatformNotSupportedException("Opening Windows Terminal is only available on Windows.");
+        throw new InvalidOperationException("Opening Windows Terminal is only available on Windows.");
 #endif
     }
 
@@ -50,7 +50,7 @@ internal sealed class MauiFolderWalkerPlatformService : IFolderWalkerPlatformSer
         Process.Start(start);
         return Task.CompletedTask;
 #else
-        throw new PlatformNotSupportedException("Launching the VS Code command-line tool is only available on Windows.");
+        throw new InvalidOperationException("Launching the VS Code command-line tool is only available on Windows.");
 #endif
     }
 }
