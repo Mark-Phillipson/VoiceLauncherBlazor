@@ -3,14 +3,6 @@
 @using Blazored.Toast.Configuration
 @using RazorClassLibrary.Components
 @inject NavigationManager Navigation
-@implements IDisposable
-
-<div class="d-flex justify-content-end p-2">
-    <button type="button" class="btn btn-outline-secondary" accesskey="b" aria-keyshortcuts="Alt+Shift+B"
-            title="Return to toolbar (Alt+Shift+B)" @onclick="ReturnToToolbar">
-        Toolbar <kbd>B</kbd>
-    </button>
-</div>
 
 <CascadingBlazoredModal>
     <BlazoredToasts Position="ToastPosition.BottomRight" Timeout="5" ShowProgressBar="true" />
@@ -42,30 +34,14 @@
         return Task.CompletedTask;
     }
 
-    private double _previousWidth;
-    private double _previousHeight;
-    private bool _hasPreviousSize;
-
     protected override void OnInitialized()
     {
         var window = GetWindow();
         if (window is not null)
         {
-            _previousWidth = window.Width;
-            _previousHeight = window.Height;
-            _hasPreviousSize = true;
             SetWindowSize(1100, 760);
             window.Title = "Folder Walker";
         }
-
-        Navigation.LocationChanged += HandleLocationChanged;
-    }
-
-    private Task ReturnToToolbar()
-    {
-        RestoreWindowSize();
-        Navigation.NavigateTo(IsSelectingForSpeechSearch ? "/speech-file-search" : "/");
-        return Task.CompletedTask;
     }
 
     private Task OpenStartingLocations()
@@ -82,15 +58,6 @@
         return Task.CompletedTask;
     }
 
-    private void HandleLocationChanged(object? sender, LocationChangedEventArgs args)
-    {
-        if (Uri.TryCreate(args.Location, UriKind.Absolute, out var uri) &&
-            string.IsNullOrEmpty(uri.AbsolutePath.Trim('/')))
-        {
-            _ = InvokeAsync(RestoreWindowSize);
-        }
-    }
-
     private static Microsoft.Maui.Controls.Window? GetWindow() =>
         Microsoft.Maui.Controls.Application.Current?.Windows.LastOrDefault();
 
@@ -102,24 +69,5 @@
             window.Width = width;
             window.Height = height;
         }
-    }
-
-    private void RestoreWindowSize()
-    {
-        if (!_hasPreviousSize)
-            return;
-
-        var window = GetWindow();
-        if (window is null)
-            return;
-
-        window.Width = _previousWidth;
-        window.Height = _previousHeight;
-        _hasPreviousSize = false;
-    }
-
-    public void Dispose()
-    {
-        Navigation.LocationChanged -= HandleLocationChanged;
     }
 }
