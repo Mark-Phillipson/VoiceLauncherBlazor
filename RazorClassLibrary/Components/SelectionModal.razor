@@ -60,6 +60,7 @@
     private IJSObjectReference? _module;
     private DebounceInput? _filterInput;
     private bool _focusFilterAfterRender;
+    private bool _focusFirstResultAfterRender;
     private string FilterText { get; set; } = string.Empty;
     private int _filterResetVersion;
     private bool _isVisible;
@@ -105,6 +106,11 @@
         if (FilteredItems.Count == 1)
         {
             await SelectItem(FilteredItems[0]);
+        }
+        else if (FilteredItems.Count > 1)
+        {
+            // Wait until the updated result buttons have rendered before moving focus.
+            _focusFirstResultAfterRender = true;
         }
     }
 
@@ -175,6 +181,28 @@
         {
             _focusFilterAfterRender = false;
             await _filterInput.FocusAsync();
+        }
+
+        if (_isVisible && _focusFirstResultAfterRender)
+        {
+            _focusFirstResultAfterRender = false;
+
+            try
+            {
+                if (_module == null)
+                {
+                    _module = await JSRuntime.InvokeAsyncSafe<IJSObjectReference>(
+                        "import",
+                        "./_content/RazorClassLibrary/selectionModalInterop.js");
+                }
+
+                await _module?.InvokeVoidAsyncSafe(
+                    "focusElement",
+                    "#selectionModal .selection-card",
+                    0,
+                    false)!;
+            }
+            catch { }
         }
 
         await base.OnAfterRenderAsync(firstRender);
