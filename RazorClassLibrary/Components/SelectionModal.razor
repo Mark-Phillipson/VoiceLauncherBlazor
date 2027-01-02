@@ -18,7 +18,7 @@
                 <div class="mb-3">
                     <div class="d-flex gap-2">
                         <DebounceInput @ref="_filterInput" Id="selectionFilterInput" Value="@FilterText" ResetVersion="@_filterResetVersion" PreserveLocalValue="true" ManualCommit="true" OnDebounced="OnFilterApplied" Placeholder="Filter..." AriaLabel="Filter items" CssClass="form-control selection-filter" />
-                        <button type="button" class="btn btn-primary" accesskey="a" title="Apply filter (access key: A)" @onclick="ApplyFilter"><u>A</u>pply</button>
+                        <button type="button" class="btn btn-primary" accesskey="a" title="Apply filter (Alt+A)" @onclick="ApplyFilter">Apply <kbd>A</kbd></button>
                         <button type="button" class="btn btn-outline-secondary" title="Clear filter" @onclick="ClearFilter">Clear</button>
                     </div>
                 </div>
