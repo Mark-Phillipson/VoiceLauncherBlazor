@@ -6,6 +6,19 @@
 @inject NavigationManager Navigation
 @inject ISpeechFileSearchPlatformService PlatformService
 
+@code {
+    protected override void OnInitialized()
+    {
+        var window = Microsoft.Maui.Controls.Application.Current?.Windows.FirstOrDefault();
+        if (window is not null)
+        {
+            window.Width = 1600;
+            window.Height = 900;
+            window.Title = "Speech File Search";
+        }
+    }
+}
+
 <CascadingBlazoredModal>
     <BlazoredToasts Position="ToastPosition.BottomRight" Timeout="5" ShowProgressBar="true" />
     <SpeechFileSearchWindowRoot
