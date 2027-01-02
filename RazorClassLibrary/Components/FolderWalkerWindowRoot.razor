@@ -676,6 +676,16 @@
 
     protected override async Task OnInitializedAsync()
     {
+        if (SearchFilesRequested.HasDelegate &&
+            !_actionSelectionItems.Any(item => item.Id == "SelectFolder"))
+        {
+            _actionSelectionItems.Add(new SelectionItem
+            {
+                Id = "SelectFolder",
+                Label = "Select folder for Speech File Search"
+            });
+        }
+
         LoadIgnoredPaths();
         LoadTaggedPaths();
         await LoadLocationsAsync();
@@ -1817,6 +1827,9 @@
                 case "Explore":
                     await PlatformService.OpenFolderAsync(path, selectFolder: true);
                     _status = "Opened File Explorer with the folder selected.";
+                    break;
+                case "SelectFolder":
+                    await SearchFilesRequested.InvokeAsync(Path.GetFullPath(path));
                     break;
                 default:
                     if (ReadChildFolders(path).Count == 0)
