@@ -9,10 +9,10 @@
             title="AI Chat (Alt+Shift+A)" @onclick='() => WindowService.Open("/ai-chat", "AI Chat")'>
         AI Chat <kbd>A</kbd>
     </button>
-    <NavLink class="toolbar-button" href="speech-file-search" accesskey="s" aria-keyshortcuts="Alt+Shift+S"
-             title="Speech File Search (Alt+Shift+S)">
+    <button type="button" class="toolbar-button" accesskey="s" aria-keyshortcuts="Alt+Shift+S"
+            title="Speech File Search (Alt+Shift+S)" @onclick='() => WindowService.Open("/speech-file-search", "Speech File Search")'>
         Speech File Search <kbd>S</kbd>
-    </NavLink>
+    </button>
     <NavLink class="toolbar-button" href="global-search" accesskey="g" aria-keyshortcuts="Alt+Shift+G"
              title="Global Search (Alt+Shift+G)">
         Global Search <kbd>G</kbd>
