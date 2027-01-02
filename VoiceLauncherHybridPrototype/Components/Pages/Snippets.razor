@@ -1,0 +1,23 @@
+@page "/snippets"
+@using Blazored.Modal
+@using Blazored.Toast.Configuration
+@using RazorClassLibrary.Pages
+@inject NavigationManager Navigation
+
+<CascadingBlazoredModal>
+    <BlazoredToasts Position="ToastPosition.BottomRight" Timeout="5" ShowProgressBar="true" />
+    <CustomIntelliSenseTable
+        CategoryId="0"
+        LanguageId="0"
+        RunningInBlazorHybrid="true"
+        CloseApplication="ReturnToToolbar"
+        IsActive="true" />
+</CascadingBlazoredModal>
+
+@code {
+    private Task ReturnToToolbar()
+    {
+        Navigation.NavigateTo("/");
+        return Task.CompletedTask;
+    }
+}
