@@ -581,17 +581,19 @@
     [Parameter] public EventCallback StartingLocationsRequested { get; set; }
     [Parameter] public EventCallback<string> CurrentLocationChanged { get; set; }
 
-    private const string DefaultLocation = @"C:\Users\MPhil\source\repos";
+    private static readonly string DefaultLocation = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "source", "repos");
     private static readonly string[] AccessKeys =
     [
         "a","s","d","f","g","h","j","k","l","q","w","e","r","t","y","u","i","o","p","z","x","c","v","b","m",
         "@","#","$","%","&","*","+","=","!","?"
     ];
-    private static readonly string[] DefaultIgnoredPaths =
-    [
-        @"C:\$*",
-        @"C:\System Volume Information", @"C:\Windows\Temp"
-    ];
+    private static readonly string[] DefaultIgnoredPaths = OperatingSystem.IsWindows()
+        ?
+        [
+            @"C:\$*",
+            @"C:\System Volume Information", @"C:\Windows\Temp"
+        ]
+        : [];
     private readonly List<FolderLocation> _locations = [];
     private readonly List<FolderEntry> _entries = [];
     private const int PageSize = 22;
