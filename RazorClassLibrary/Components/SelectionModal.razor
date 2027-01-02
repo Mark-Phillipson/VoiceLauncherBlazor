@@ -8,6 +8,7 @@
 @implements IDisposable
 
 @if (_isVisible)
+{
 <div class="modal fade show d-block" tabindex="-1" role="dialog" id="selectionModal" aria-modal="true" aria-labelledby="selectionModalTitle" style="background:rgba(0,0,0,.55)">
     <div class="modal-dialog modal-dialog-centered modal-lg" role="document">
         <div class="modal-content">
@@ -50,6 +51,7 @@
         </div>
     </div>
 </div>
+}
 
 @code {
     [Parameter] public string Title { get; set; } = "Select";
@@ -187,58 +189,31 @@
         catch { }
     }
 
-    public async Task ShowAsync()
+    public Task ShowAsync()
     {
         _isVisible = true;
-    // reset filter each time modal opens
-    // Ensure we clear the filter when the Items source changed (switching filter type)
-    if (!ReferenceEquals(Items, _previousItemsReference))
-    {
-        FilterText = string.Empty;
-        _latestInputValue = string.Empty;
-        _inputRevision++;
-        CancelPendingAutoSelection();
-        _filterResetVersion++;
-        _previousItemsReference = Items;
-    }
-    UpdateFilteredItems();
-    StateHasChanged();
-        try
+
+        // Reset the filter when the modal opens or the item source changes.
+        if (!ReferenceEquals(Items, _previousItemsReference))
         {
-            if (_module == null)
-            {
-                _module = await JSRuntime.InvokeAsyncSafe<IJSObjectReference>("import", "./_content/RazorClassLibrary/selectionModalInterop.js");
-            }
-            if (_module != null &&
-                await _module.InvokeVoidAsyncSafe("showModal", "#selectionModal"))
-            {
-                return;
-            }
+            FilterText = string.Empty;
+            _latestInputValue = string.Empty;
+            _inputRevision++;
+            CancelPendingAutoSelection();
+            _filterResetVersion++;
+            _previousItemsReference = Items;
         }
-        catch { }
 
-        await JSRuntime.InvokeVoidAsyncSafe("bootstrapInterop.showModal", "#selectionModal");
+        UpdateFilteredItems();
+        StateHasChanged();
+        return Task.CompletedTask;
     }
 
-    public async Task HideAsync()
+    public Task HideAsync()
     {
         _isVisible = false;
-        await InvokeAsync(StateHasChanged);
-        try
-        {
-            if (_module == null)
-            {
-                _module = await JSRuntime.InvokeAsyncSafe<IJSObjectReference>("import", "./_content/RazorClassLibrary/selectionModalInterop.js");
-            }
-            if (_module != null &&
-                await _module.InvokeVoidAsyncSafe("hideModal", "#selectionModal"))
-            {
-                return;
-            }
-        }
-        catch { }
-
-        await JSRuntime.InvokeVoidAsyncSafe("bootstrapInterop.hideModal", "#selectionModal");
+        CancelPendingAutoSelection();
+        return InvokeAsync(StateHasChanged);
     }
 
     // Ensure we populate the filtered list whenever parameters change
