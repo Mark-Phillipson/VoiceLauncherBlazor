@@ -48,5 +48,13 @@
 			"problemMatcher": [],
 			"group": "build"
 		},
+		{
+    "label": "Restart Hybrid Prototype (Debug)",
+    "type": "shell",
+    "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"${workspaceFolder}/VoiceLauncherHybridPrototype/restart-prototype.ps1\"",
+    "problemMatcher": [],
+    "isBackground": false,
+    "group": "build"
+}
 	]
 }
