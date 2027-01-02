@@ -32,12 +32,14 @@ namespace RazorClassLibrary.Pages
 		[Inject] public NavigationManager? NavigationManager { get; set; }
 		[Inject] public ILogger<LauncherTable>? Logger { get; set; }
 		[Inject] public IToastService? ToastService { get; set; }
+        [Inject] public RazorClassLibrary.Services.IExternalUriLauncher? ExternalUriLauncher { get; set; }
 		[CascadingParameter] public IModalService? Modal { get; set; }
 		public string Title { get; set; } = "Launcher Items (Launchers)";
 		private List<CategoryDTO> _categories = new List<CategoryDTO>();
 		[Parameter] public int CategoryId { get; set; } = 0;
 		[Parameter] public EventCallback CloseApplication { get; set; }
 		[Parameter] public bool RunningInBlazorHybrid { get; set; }
+		[Parameter] public bool LaunchSingleMatchOnSearchBlur { get; set; } = true;
         
 		[Parameter] public string GlobalSearchTerm { get; set; } = "";
 		public required AlphabetHelper Alphabet { get; set; } = new AlphabetHelper();
@@ -282,7 +284,7 @@ namespace RazorClassLibrary.Pages
 					 )
 					 .ToList();
 				Title = $"Filtered Launchers ({FilteredLauncherDTO.Count})";
-				if (FilteredLauncherDTO.Count == 1 && RunningInBlazorHybrid)
+				if (FilteredLauncherDTO.Count == 1 && RunningInBlazorHybrid && LaunchSingleMatchOnSearchBlur)
 				{
 					// Fire and Forget
 					_ = ProcessLaunching(FilteredLauncherDTO.First().Id);
@@ -410,9 +412,25 @@ namespace RazorClassLibrary.Pages
 			}
 			var lower = cmd.ToLowerInvariant();
 			// If it's an HTTP link, navigate to it
-			if (lower.StartsWith("http") && NavigationManager != null)
+			if (lower.StartsWith("http") && Uri.TryCreate(cmd, UriKind.Absolute, out var launchUri))
 			{
-				NavigationManager.NavigateTo(launcher.CommandLine ?? string.Empty, true, false);
+				try
+				{
+					if (RunningInBlazorHybrid && ExternalUriLauncher != null)
+						await ExternalUriLauncher.OpenAsync(launchUri);
+					else if (NavigationManager != null)
+						NavigationManager.NavigateTo(launchUri.ToString(), true, false);
+					else
+						throw new InvalidOperationException("No browser navigation service is available.");
+					return;
+				}
+				catch (Exception exception)
+				{
+					Message = exception.Message;
+					Logger?.LogError(exception, "Failed to open launcher URL {Url}", launchUri);
+					ToastService?.ShowError($"Failed to open {launcher.Name}: {exception.Message}");
+					return;
+				}
 			}
 			// If it's a markdown file, navigate to the MarkdownViewer page with the file path as a query parameter
 			else if ((lower.EndsWith(".md") || lower.EndsWith(".markdown")) && NavigationManager != null)
@@ -442,6 +460,7 @@ namespace RazorClassLibrary.Pages
 					Logger?.LogInformation(
 						"Launcher started. Name={Name}; CommandLine={CommandLine}; WorkingDirectory={WorkingDirectory}; ProcessId={ProcessId}",
 						launcher.Name, cmd, workingDirectory, process.Id);
+					ToastService?.ShowSuccess($"Launching {launcher.Name}");
 				}
 				catch (Exception exception)
 				{
@@ -527,3 +546,4 @@ namespace RazorClassLibrary.Pages
 		}
 	}
 }
+

@@ -18,6 +18,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Content Include="..\WinFormsApp\wwwroot\images\**\*" Link="wwwroot\images\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="wwwroot\voicelauncher-azure.db">
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
     </Content>

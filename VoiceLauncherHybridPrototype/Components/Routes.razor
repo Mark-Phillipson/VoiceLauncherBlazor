@@ -1,0 +1,23 @@
+@using Microsoft.AspNetCore.Components.Web
+<DiagnosticErrorBoundary @ref="rootBoundary">
+    <ChildContent>
+        <Router AppAssembly="typeof(MauiProgram).Assembly" NotFoundPage="typeof(Pages.NotFound)">
+            <Found Context="routeData">
+                <RouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)" />
+                <FocusOnNavigate RouteData="routeData" Selector="h1" />
+            </Found>
+        </Router>
+    </ChildContent>
+    <ErrorContent Context="exception">
+        <main class="container-fluid p-3" role="alert">
+            <h1 class="h3 text-danger">Screen error</h1>
+            <pre class="border rounded bg-light text-dark p-3" style="white-space:pre-wrap;overflow-wrap:anywhere">@exception.ToString()</pre>
+            <button class="btn btn-primary" @onclick="Retry">Retry</button>
+        </main>
+    </ErrorContent>
+</DiagnosticErrorBoundary>
+@code {
+    private ErrorBoundary? rootBoundary;
+    private void Retry() => rootBoundary?.Recover();
+}
+

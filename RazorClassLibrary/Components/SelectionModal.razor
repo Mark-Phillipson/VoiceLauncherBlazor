@@ -7,12 +7,13 @@
 @namespace RazorClassLibrary.Components
 @implements IDisposable
 
-<div class="modal fade" tabindex="-1" role="dialog" id="selectionModal" aria-modal="true" aria-labelledby="selectionModalTitle">
+@if (_isVisible)
+<div class="modal fade show d-block" tabindex="-1" role="dialog" id="selectionModal" aria-modal="true" aria-labelledby="selectionModalTitle" style="background:rgba(0,0,0,.55)">
     <div class="modal-dialog modal-dialog-centered modal-lg" role="document">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title" id="selectionModalTitle">@Title</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close" @onclick="HideAsync" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <div class="mb-3">
@@ -44,7 +45,7 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-secondary" @onclick="HideAsync">Close</button>
             </div>
         </div>
     </div>
@@ -61,6 +62,7 @@
     private int _inputRevision;
     private int _filterResetVersion;
     private bool _disposedForSelection;
+    private bool _isVisible;
     private CancellationTokenSource? _autoSelectCts;
     private List<SelectionItem> FilteredItems { get; set; } = new();
     // Keep track of the previous Items reference so we can clear filter when switching item sets
@@ -187,6 +189,7 @@
 
     public async Task ShowAsync()
     {
+        _isVisible = true;
     // reset filter each time modal opens
     // Ensure we clear the filter when the Items source changed (switching filter type)
     if (!ReferenceEquals(Items, _previousItemsReference))
@@ -219,6 +222,8 @@
 
     public async Task HideAsync()
     {
+        _isVisible = false;
+        await InvokeAsync(StateHasChanged);
         try
         {
             if (_module == null)

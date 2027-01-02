@@ -1,0 +1,15 @@
+@inject VoiceLauncherHybridPrototype.PrototypeWindowService WindowService
+<div class="top-row ps-3 navbar navbar-dark"><div class="container-fluid"><a class="navbar-brand" href="">Voice Launcher</a></div></div>
+<div class="nav-scrollable"><nav class="nav flex-column" aria-label="Prototype screens">
+<div class="nav-section">Tools</div>
+<button class="nav-link text-start" @onclick='() => WindowService.Open("/calculator", "Calculator")'>Calculator <span class="ms-auto">↗</span></button>
+<button class="nav-link text-start" @onclick='() => WindowService.Open("/ai-chat", "AI Chat")'>AI Chat <span class="ms-auto">↗</span></button>
+<NavLink class="nav-link" href="speech-file-search">Speech File Search</NavLink>
+<NavLink class="nav-link" href="global-search">Global Search</NavLink>
+<NavLink class="nav-link" href="display-search">Display Search</NavLink>
+<button class="nav-link text-start" @onclick='() => WindowService.Open("/talon-search", "Talon Search")'>Talon Search <span class="ms-auto">↗</span></button>
+<NavLink class="nav-link" href="snippets">Snippets</NavLink>
+<button class="nav-link text-start" @onclick='() => WindowService.Open("/launcher", "Launcher")'>Launcher <span class="ms-auto">↗</span></button>
+</nav></div>
+
+
