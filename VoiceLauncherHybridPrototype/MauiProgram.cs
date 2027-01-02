@@ -50,6 +50,9 @@ public static class MauiProgram
         builder.Services.AddScoped<ILanguageDataService, LanguageDataService>();
         builder.Services.AddScoped<LanguageService>();
         builder.Services.AddScoped<GeneralLookupService>();
+        builder.Services.AddScoped<ComputerService>();
+        builder.Services.AddScoped<AdditionalCommandService>();
+        builder.Services.AddScoped<CustomIntellisenseService>();
 
         builder.Services.AddScoped<IPromptRepository, PromptRepository>();
         builder.Services.AddScoped<IQuickPromptRepository, QuickPromptRepository>();
