@@ -3,11 +3,13 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.JSInterop;
 
 namespace RazorClassLibrary.Components
 {
     public partial class DebounceInput : ComponentBase, IDisposable
     {
+        [Inject] private IJSRuntime JSRuntime { get; set; } = default!;
         private CancellationTokenSource? _cts;
         private ElementReference _inputElement;
         private string CurrentValue { get; set; } = string.Empty;
@@ -98,9 +100,9 @@ namespace RazorClassLibrary.Components
 
         private async Task OnKeyDown(KeyboardEventArgs e)
         {
-            if (ImmediateOnEnter && (e.Key == "Enter"))
+            if (ImmediateOnEnter && e.Key == "Enter")
             {
-                await CommitValueAsync(CurrentValue);
+                await CommitAsync();
             }
         }
 
@@ -123,7 +125,17 @@ namespace RazorClassLibrary.Components
 
         public async Task FocusAsync() => await _inputElement.FocusAsync();
 
-        public Task CommitAsync() => CommitValueAsync(CurrentValue);
+        public async Task CommitAsync()
+        {
+            // In manual mode, CurrentValue is intentionally not updated for every
+            // browser input event. Read the DOM value once when the user commits.
+            var value = ManualCommit
+                ? await JSRuntime.InvokeAsync<string>("selectionModalInterop.getInputValue", _inputElement)
+                : CurrentValue;
+
+            CurrentValue = value ?? string.Empty;
+            await CommitValueAsync(CurrentValue);
+        }
 
         public void Dispose()
         {
