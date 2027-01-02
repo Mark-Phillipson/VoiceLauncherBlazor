@@ -45,9 +45,26 @@
                 }
             }
         }, true);
+
+        // JavaScript helpers required by the shared RazorClassLibrary components.
+        window.CallChange = elementId => {
+            const element = document.getElementById(elementId);
+            element?.dispatchEvent(new Event("change"));
+        };
+
+        window.setFocus = elementId => {
+            window.setTimeout(() => document.getElementById(elementId)?.focus(), 10);
+        };
+
+        window.clipboardCopy = {
+            copyText: async text => {
+                await navigator.clipboard.writeText(text);
+            }
+        };
     </script>
     <script src="_framework/blazor.webview.js" autostart="false"></script>
     <script src="lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://kit.fontawesome.com/4ec6a2fd0a.js" crossorigin="anonymous" defer></script>
 
 </body>
 
