@@ -49,6 +49,7 @@ MinimumSize = new Size(950, 650);
         services.AddSingleton<ComponentCacheService>();
         services.AddSingleton<ApplicationMappingService>();
         services.AddSingleton<IWindowsService, WindowsService>();
+        services.AddSingleton<IExternalUriLauncher, WinFormsExternalUriLauncher>();
 
         var sqliteConnection = DataAccessLibrary.Configuration.DatabaseConfiguration.GetConnectionString();
         services.AddDbContextFactory<ApplicationDbContext>(options => options.UseSqlite(sqliteConnection));
