@@ -31,11 +31,12 @@
     </div>
 
     <script>
-        // Calculator shortcut: Ctrl+Alt+1. Use a captured handler so the browser's
-        // native access-key handling cannot consume it before the app sees it.
+        // Calculator shortcut: Alt+1 ("option one"). Capture it before browser
+        // access-key handling and route it through the calculator button.
         window.addEventListener("keydown", event => {
-            if (event.ctrlKey && event.altKey && !event.shiftKey &&
-                event.key === "1" && !event.repeat) {
+            const isOneKey = event.code === "Digit1" || event.code === "Numpad1";
+            if (event.altKey && !event.ctrlKey && !event.shiftKey &&
+                isOneKey && !event.repeat) {
                 const calculator = document.querySelector("[data-shortcut='calculator']");
                 if (calculator) {
                     event.preventDefault();
