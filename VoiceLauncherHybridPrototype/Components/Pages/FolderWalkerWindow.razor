@@ -92,7 +92,7 @@
     }
 
     private static Microsoft.Maui.Controls.Window? GetWindow() =>
-        Microsoft.Maui.Controls.Application.Current?.Windows.FirstOrDefault();
+        Microsoft.Maui.Controls.Application.Current?.Windows.LastOrDefault();
 
     private static void SetWindowSize(double width, double height)
     {
